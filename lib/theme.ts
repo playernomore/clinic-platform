@@ -1,26 +1,61 @@
 import type { Json } from "@/types/database";
 
+/** One opening window on a weekday. `day` is 0 = Sunday … 6 = Saturday; times are "HH:MM" Manila time. */
+export type ScheduleWindow = { day: number; open: string; close: string };
+
+export type ClinicDoctor = {
+  id: string;
+  name: string;
+  title: string;
+  bio: string | null;
+  /** Branch ids this doctor sees patients at. Empty = all branches. */
+  branches: string[];
+};
+
+export type ClinicBranch = {
+  id: string;
+  name: string;
+  address: string;
+  phone: string | null;
+  /** Branch-specific schedule; falls back to the clinic schedule when empty. */
+  schedule: ScheduleWindow[];
+};
+
+export type ClinicService = { name: string; description: string };
+export type GalleryItem = { caption: string; url: string | null };
+
 /** Typed view of clinics.theme_config with safe defaults. */
 export type ClinicTheme = {
   specialty: string | null;
   tagline: string | null;
+  about: string | null;
   primaryColor: string;
   accentColor: string;
   city: string | null;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
   hours: { days: string; time: string }[];
+  schedule: ScheduleWindow[];
+  slotMinutes: number;
   hmos: string[];
-  doctors: { name: string; title: string }[];
-  branches: { name: string; address: string }[];
+  services: ClinicService[];
+  gallery: GalleryItem[];
+  doctors: ClinicDoctor[];
+  branches: ClinicBranch[];
 };
 
 const HEX_COLOR = /^#[0-9a-f]{3,8}$/i;
+const HH_MM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-function asRecord(value: Json | undefined): Record<string, Json | undefined> {
+type JsonRecord = Record<string, Json | undefined>;
+
+function asRecord(value: Json | undefined): JsonRecord {
   return value && typeof value === "object" && !Array.isArray(value) ? value : {};
 }
 
 function asString(value: Json | undefined): string | null {
-  return typeof value === "string" && value.trim() ? value : null;
+  return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
 function asColor(value: Json | undefined, fallback: string): string {
@@ -28,36 +63,154 @@ function asColor(value: Json | undefined, fallback: string): string {
   return color && HEX_COLOR.test(color) ? color : fallback;
 }
 
-function asList<T>(value: Json | undefined, map: (item: Record<string, Json | undefined>) => T | null): T[] {
+function asStringList(value: Json | undefined): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string" && !!item.trim())
+    : [];
+}
+
+function asList<T>(value: Json | undefined, map: (item: JsonRecord, index: number) => T | null): T[] {
   if (!Array.isArray(value)) return [];
-  return value.map((item) => map(asRecord(item))).filter((item): item is T => item !== null);
+  return value.map((item, index) => map(asRecord(item), index)).filter((item): item is T => item !== null);
+}
+
+/** "Dra. Maria Santos" -> "dra-maria-santos". Used for doctor/branch ids and URLs. */
+export function slugify(value: string): string {
+  return value
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60);
+}
+
+function parseSchedule(value: Json | undefined): ScheduleWindow[] {
+  return asList(value, (row) => {
+    const day = typeof row.day === "number" ? row.day : NaN;
+    const open = asString(row.open);
+    const close = asString(row.close);
+    if (!Number.isInteger(day) || day < 0 || day > 6) return null;
+    if (!open || !close || !HH_MM.test(open) || !HH_MM.test(close) || open >= close) return null;
+    return { day, open, close };
+  });
+}
+
+function uniqueIds<T extends { id: string }>(items: T[]): T[] {
+  const seen = new Set<string>();
+  return items.filter((item) => item.id && !seen.has(item.id) && seen.add(item.id));
 }
 
 export function parseThemeConfig(raw: Json): ClinicTheme {
   const theme = asRecord(raw);
-  const hmos = Array.isArray(theme.hmos)
-    ? theme.hmos.filter((hmo): hmo is string => typeof hmo === "string")
-    : [];
+  const slotMinutes = typeof theme.slotMinutes === "number" ? theme.slotMinutes : 30;
 
   return {
     specialty: asString(theme.specialty),
     tagline: asString(theme.tagline),
+    about: asString(theme.about),
     primaryColor: asColor(theme.primaryColor, "#0f172a"),
     accentColor: asColor(theme.accentColor, "#f8fafc"),
     city: asString(theme.city),
+    phone: asString(theme.phone),
+    email: asString(theme.email),
+    address: asString(theme.address),
     hours: asList(theme.hours, (row) => {
       const days = asString(row.days);
       const time = asString(row.time);
       return days && time ? { days, time } : null;
     }),
-    hmos,
-    doctors: asList(theme.doctors, (row) => {
+    schedule: parseSchedule(theme.schedule),
+    slotMinutes: [15, 20, 30, 45, 60].includes(slotMinutes) ? slotMinutes : 30,
+    hmos: asStringList(theme.hmos),
+    services: asList(theme.services, (row) => {
       const name = asString(row.name);
-      return name ? { name, title: asString(row.title) ?? "" } : null;
+      return name ? { name, description: asString(row.description) ?? "" } : null;
     }),
-    branches: asList(theme.branches, (row) => {
-      const name = asString(row.name);
-      return name ? { name, address: asString(row.address) ?? "" } : null;
+    gallery: asList(theme.gallery, (row) => {
+      const caption = asString(row.caption);
+      const url = asString(row.url);
+      // Only https URLs or clinic-public bucket paths are allowed as image sources.
+      return caption ? { caption, url: url && /^https:\/\//.test(url) ? url : null } : null;
     }),
+    doctors: uniqueIds(
+      asList(theme.doctors, (row) => {
+        const name = asString(row.name);
+        if (!name) return null;
+        return {
+          id: asString(row.id) ?? slugify(name),
+          name,
+          title: asString(row.title) ?? "",
+          bio: asString(row.bio),
+          branches: asStringList(row.branches),
+        };
+      }),
+    ),
+    branches: uniqueIds(
+      asList(theme.branches, (row) => {
+        const name = asString(row.name);
+        if (!name) return null;
+        return {
+          id: asString(row.id) ?? slugify(name),
+          name,
+          address: asString(row.address) ?? "",
+          phone: asString(row.phone),
+          schedule: parseSchedule(row.schedule),
+        };
+      }),
+    ),
   };
+}
+
+/** Doctors who see patients at a branch (doctors with no branch list work everywhere). */
+export function doctorsForBranch(theme: ClinicTheme, branchId: string | null): ClinicDoctor[] {
+  if (!branchId) return theme.doctors;
+  return theme.doctors.filter((doctor) => !doctor.branches.length || doctor.branches.includes(branchId));
+}
+
+/** The weekly schedule that applies to a branch. */
+export function scheduleForBranch(theme: ClinicTheme, branchId: string | null): ScheduleWindow[] {
+  const branch = theme.branches.find((item) => item.id === branchId);
+  return branch?.schedule.length ? branch.schedule : theme.schedule;
+}
+
+const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/** "13:30" -> "1:30 PM", "12:00" -> "12:00 NN". */
+export function formatClock(hhmm: string): string {
+  const [h, m] = hhmm.split(":").map(Number);
+  if (h === 12 && m === 0) return "12:00 NN";
+  const suffix = h < 12 ? "AM" : "PM";
+  const hour12 = h % 12 === 0 ? 12 : h % 12;
+  return `${hour12}:${String(m).padStart(2, "0")} ${suffix}`;
+}
+
+/** Groups consecutive days with the same hours: Mon–Fri 9:00 AM – 5:00 PM. */
+export function describeSchedule(schedule: ScheduleWindow[]): { days: string; time: string }[] {
+  const byDay = new Map<number, string>();
+  for (const window of [...schedule].sort((a, b) => a.day - b.day || a.open.localeCompare(b.open))) {
+    const label = `${formatClock(window.open)} – ${formatClock(window.close)}`;
+    byDay.set(window.day, byDay.has(window.day) ? `${byDay.get(window.day)}, ${label}` : label);
+  }
+
+  // Monday-first week, Sunday last (common for PH clinics).
+  const order = [1, 2, 3, 4, 5, 6, 0].filter((day) => byDay.has(day));
+  const rows: { days: string; time: string }[] = [];
+  let start = 0;
+  for (let i = 1; i <= order.length; i++) {
+    const contiguous = i < order.length && (order[i] === order[i - 1] + 1 || (order[i] === 0 && order[i - 1] === 6));
+    if (i < order.length && contiguous && byDay.get(order[i]) === byDay.get(order[start])) continue;
+    const first = DAY_NAMES[order[start]];
+    const last = DAY_NAMES[order[i - 1]];
+    rows.push({ days: first === last ? first : `${first}–${last}`, time: byDay.get(order[start])! });
+    start = i;
+  }
+  return rows;
+}
+
+/** Display hours: explicit `hours` text wins, else derived from the schedule. */
+export function displayHours(theme: ClinicTheme, branchId: string | null = null) {
+  const branch = theme.branches.find((item) => item.id === branchId);
+  if (branch?.schedule.length) return describeSchedule(branch.schedule);
+  return theme.hours.length ? theme.hours : describeSchedule(theme.schedule);
 }

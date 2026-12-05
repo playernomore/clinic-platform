@@ -1,0 +1,63 @@
+import { Suspense, type CSSProperties, type ReactNode } from "react";
+import type { Metadata } from "next";
+
+import { SiteFooter } from "@/components/site/site-footer";
+import { SiteHeader } from "@/components/site/site-header";
+import { getSiteClinic, loadSite } from "@/lib/site";
+import { isDemoModeEnabled } from "@/lib/tenant";
+
+export async function generateMetadata({ params }: LayoutProps<"/sites/[clinicSlug]">): Promise<Metadata> {
+  const { clinicSlug } = await params;
+  const site = await getSiteClinic(clinicSlug);
+  if (!site) return { title: "Clinic not found" };
+
+  const { clinic, theme } = site;
+  const description =
+    theme.tagline ?? `${clinic.name}${theme.specialty ? `, ${theme.specialty}` : ""}. Book your appointment online.`;
+  return {
+    title: { default: clinic.name, template: `%s · ${clinic.name}` },
+    description,
+    openGraph: { title: clinic.name, description, type: "website", siteName: clinic.name },
+  };
+}
+
+/** Shared shell for every public clinic page: theme colours, header, footer. */
+export default function ClinicSiteLayout({ children, params }: LayoutProps<"/sites/[clinicSlug]">) {
+  return (
+    <Suspense fallback={<SiteSkeleton />}>
+      <SiteShell params={params}>{children}</SiteShell>
+    </Suspense>
+  );
+}
+
+async function SiteShell({ params, children }: { params: Promise<{ clinicSlug: string }>; children: ReactNode }) {
+  const { clinicSlug } = await params;
+  const site = await loadSite(clinicSlug);
+  const style = {
+    "--clinic-primary": site.theme.primaryColor,
+    "--clinic-accent": site.theme.accentColor,
+  } as CSSProperties;
+
+  return (
+    <div style={style} className="flex min-h-full flex-1 flex-col">
+      <SiteHeader site={site} />
+      <main className="flex-1">{children}</main>
+      <SiteFooter site={site} />
+      {/* Room for the floating Sales Demo Bar so it never covers the footer. */}
+      {isDemoModeEnabled() && <div aria-hidden className="h-28 bg-muted/40" />}
+    </div>
+  );
+}
+
+function SiteSkeleton() {
+  return (
+    <div className="flex-1">
+      <div className="h-16 border-b" />
+      <div className="mx-auto max-w-6xl animate-pulse px-6 py-16">
+        <div className="h-6 w-40 rounded bg-muted" />
+        <div className="mt-4 h-12 w-2/3 rounded bg-muted" />
+        <div className="mt-4 h-5 w-1/2 rounded bg-muted" />
+      </div>
+    </div>
+  );
+}

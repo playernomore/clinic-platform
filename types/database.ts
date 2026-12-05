@@ -1,4 +1,4 @@
-// Hand-written to match supabase/migrations/001_init.sql.
+// Hand-written to match supabase/migrations/001_init.sql and 002_public_booking.sql.
 // Regenerate with `supabase gen types typescript --local > types/database.ts`
 // once a Supabase project is linked.
 
@@ -69,6 +69,10 @@ export type AppointmentRow = {
   status: AppointmentStatus;
   hmo_provider: string | null;
   fee_php: number | null;
+  /** 002: public booking fields (display names from theme_config). */
+  branch_name: string | null;
+  requested_doctor: string | null;
+  booking_ref: string | null;
   created_at: string;
 };
 
@@ -134,6 +138,24 @@ export type Database = {
       get_public_clinic: {
         Args: { p_slug?: string | null; p_domain?: string | null };
         Returns: PublicClinic[];
+      };
+      get_booked_slots: {
+        Args: { p_clinic_id: string; p_date: string; p_branch?: string | null };
+        Returns: { scheduled_at: string; requested_doctor: string | null }[];
+      };
+      book_public_appointment: {
+        Args: {
+          p_clinic_id: string;
+          p_full_name: string;
+          p_mobile: string;
+          p_scheduled_at: string;
+          p_consent: boolean;
+          p_birth_date?: string | null;
+          p_branch?: string | null;
+          p_doctor?: string | null;
+          p_hmo?: string | null;
+        };
+        Returns: string;
       };
     };
     Enums: { [_ in never]: never };
