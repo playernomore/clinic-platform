@@ -1,0 +1,110 @@
+import { NextResponse, type NextRequest } from "next/server";
+
+import { getPublicClinicByDomain } from "@/lib/clinic-directory";
+import { updateSession } from "@/lib/supabase/proxy";
+import {
+  DEMO_COOKIE,
+  DEMO_PARAM,
+  TENANT_HEADER,
+  getRequestHost,
+  isDemoModeEnabled,
+  isValidSlug,
+  resolveTenantFromHost,
+} from "@/lib/tenant";
+
+/** Paths that belong to the platform itself and are never rewritten to a clinic site. */
+function isPlatformPath(pathname: string): boolean {
+  return ["/app", "/login", "/auth", "/api", "/sites"].some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
+
+function isAppPath(pathname: string): boolean {
+  return pathname === "/app" || pathname.startsWith("/app/");
+}
+
+export async function proxy(request: NextRequest) {
+  const { pathname, searchParams } = request.nextUrl;
+  const demoEnabled = isDemoModeEnabled();
+
+  // 1. Demo switcher: ?demo=<slug> selects a tenant, ?demo=off clears it.
+  const demoParam = demoEnabled ? searchParams.get(DEMO_PARAM) : null;
+  let demoSlug: string | null = demoEnabled ? request.cookies.get(DEMO_COOKIE)?.value ?? null : null;
+  let demoCookieChange: "set" | "clear" | null = null;
+  if (demoParam === "off") {
+    demoSlug = null;
+    demoCookieChange = "clear";
+  } else if (isValidSlug(demoParam)) {
+    demoSlug = demoParam;
+    demoCookieChange = "set";
+  }
+  if (!isValidSlug(demoSlug)) demoSlug = null;
+
+  let response: NextResponse;
+
+  if (isPlatformPath(pathname)) {
+    // 2. Platform routes: refresh the auth session and guard /app/*.
+    const { response: sessionResponse, userId } = await updateSession(request);
+    response = sessionResponse;
+
+    if (isAppPath(pathname) && !userId) {
+      const loginUrl = new URL("/login", request.url);
+      loginUrl.searchParams.set("next", pathname);
+      response = redirectWithCookies(loginUrl, sessionResponse);
+    } else if (pathname === "/login" && userId) {
+      response = redirectWithCookies(new URL("/app", request.url), sessionResponse);
+    }
+  } else {
+    // 3. Public traffic: resolve the clinic and rewrite to /sites/[clinicSlug].
+    const hostTenant = resolveTenantFromHost(getRequestHost(request.headers));
+    let clinicSlug: string | null = null;
+
+    if (demoParam && demoSlug) {
+      clinicSlug = demoSlug; // an explicit switch always wins
+    } else if (hostTenant?.kind === "slug") {
+      clinicSlug = hostTenant.value;
+    } else if (hostTenant?.kind === "domain") {
+      clinicSlug = (await getPublicClinicByDomain(hostTenant.value))?.slug ?? null;
+    } else {
+      clinicSlug = demoSlug; // platform host with an active demo
+    }
+
+    if (clinicSlug) {
+      const rewriteUrl = request.nextUrl.clone();
+      rewriteUrl.pathname = `/sites/${clinicSlug}${pathname === "/" ? "" : pathname}`;
+      rewriteUrl.searchParams.delete(DEMO_PARAM);
+      const headers = new Headers(request.headers);
+      headers.set(TENANT_HEADER, clinicSlug);
+      response = NextResponse.rewrite(rewriteUrl, { request: { headers } });
+    } else {
+      response = NextResponse.next();
+    }
+  }
+
+  if (demoCookieChange === "set" && demoSlug) {
+    response.cookies.set(DEMO_COOKIE, demoSlug, {
+      path: "/",
+      httpOnly: true,
+      sameSite: "lax",
+      maxAge: 60 * 60 * 8,
+    });
+  } else if (demoCookieChange === "clear") {
+    response.cookies.delete(DEMO_COOKIE);
+  }
+
+  return response;
+}
+
+/** Redirect while keeping any refreshed Supabase session cookies. */
+function redirectWithCookies(url: URL, from: NextResponse): NextResponse {
+  const redirect = NextResponse.redirect(url);
+  from.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+  return redirect;
+}
+
+export const config = {
+  matcher: [
+    // Everything except Next.js internals and static files.
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml)$).*)",
+  ],
+};
