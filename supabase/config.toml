@@ -1,0 +1,28 @@
+# Minimal Supabase CLI config for local development (`supabase start`).
+# Unlisted settings use the CLI defaults.
+project_id = "clinic-platform"
+
+[api]
+port = 54321
+schemas = ["public", "graphql_public"]
+
+[db]
+port = 54322
+major_version = 17
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[storage]
+enabled = true
+file_size_limit = "200MiB"
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000", "http://*.localhost:3000"]
+
+[auth.email]
+enable_signup = false
+enable_confirmations = false

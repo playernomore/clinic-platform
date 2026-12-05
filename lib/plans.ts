@@ -1,0 +1,91 @@
+import type { PlanTier } from "@/types/database";
+
+export type Plan = {
+  tier: PlanTier;
+  name: string;
+  launchPricePhp: number;
+  regularPricePhp: number;
+  setupFeePhp: number;
+  term: string;
+  maxDoctors: number;
+  maxStaff: number;
+  branches: string;
+  storageQuotaBytes: number;
+  driveSync: "none" | "optional" | "realtime";
+  features: string[];
+};
+
+/** Canonical subscription tiers. Keep limits in sync with supabase/seed.sql. */
+export const PLANS: Record<PlanTier, Plan> = {
+  A: {
+    tier: "A",
+    name: "Solo Practice",
+    launchPricePhp: 2490,
+    regularPricePhp: 2990,
+    setupFeePhp: 0,
+    term: "Month-to-month",
+    maxDoctors: 1,
+    maxStaff: 2,
+    branches: "1 branch",
+    storageQuotaBytes: 16106127360,
+    driveSync: "none",
+    features: [
+      "Branded booking & doctor profile page",
+      "Live waiting-room queue",
+      "Digital patient charts",
+      "1-click patient PDF/ZIP export",
+    ],
+  },
+  B: {
+    tier: "B",
+    name: "Growth Clinic",
+    launchPricePhp: 4990,
+    regularPricePhp: 5990,
+    setupFeePhp: 0,
+    term: "6-month term",
+    maxDoctors: 5,
+    maxStaff: 5,
+    branches: "1–2 branches",
+    storageQuotaBytes: 53687091200,
+    driveSync: "optional",
+    features: [
+      "Everything in Solo Practice",
+      "Custom 5-page clinic website + photoshoot gallery",
+      "Multi-doctor calendar routing",
+      "HMO & Senior/PWD (20%) billing logs",
+      "Optional one-way Google Drive backup",
+    ],
+  },
+  C: {
+    tier: "C",
+    name: "Managed Multi-Branch",
+    launchPricePhp: 9990,
+    regularPricePhp: 11990,
+    setupFeePhp: 0,
+    term: "12-month term",
+    maxDoctors: 999,
+    maxStaff: 999,
+    branches: "3+ branches",
+    storageQuotaBytes: 161061273600,
+    driveSync: "realtime",
+    features: [
+      "Everything in Growth Clinic",
+      "Bespoke multi-branch website",
+      "Custom branch analytics dashboards",
+      "Real-time Google Drive sync",
+    ],
+  },
+};
+
+export const PLAN_LIST: Plan[] = [PLANS.A, PLANS.B, PLANS.C];
+
+export const DEMO_SLUGS: Record<PlanTier, string> = {
+  A: "demo-tier-a",
+  B: "demo-tier-b",
+  C: "demo-tier-c",
+};
+
+/** Displays 999 as "Unlimited". */
+export function formatLimit(value: number): string {
+  return value >= 999 ? "Unlimited" : String(value);
+}
