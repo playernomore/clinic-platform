@@ -1,4 +1,5 @@
-// Hand-written to match supabase/migrations/001_init.sql and 002_public_booking.sql.
+// Hand-written to match supabase/migrations/001_init.sql, 002_public_booking.sql
+// and 003_queue_and_records.sql.
 // Regenerate with `supabase gen types typescript --local > types/database.ts`
 // once a Supabase project is linked.
 
@@ -73,6 +74,11 @@ export type AppointmentRow = {
   branch_name: string | null;
   requested_doctor: string | null;
   booking_ref: string | null;
+  /** 003: live queue. queue_number is unique per clinic, branch and queue_date. */
+  queue_date: string | null;
+  checked_in_at: string | null;
+  consult_started_at: string | null;
+  completed_at: string | null;
   created_at: string;
 };
 
@@ -156,6 +162,32 @@ export type Database = {
           p_hmo?: string | null;
         };
         Returns: string;
+      };
+      set_queue_status: {
+        Args: { p_appointment_id: string; p_status: AppointmentStatus };
+        Returns: AppointmentRow;
+      };
+      add_walk_in: {
+        Args: {
+          p_clinic_id: string;
+          p_full_name: string;
+          p_mobile?: string | null;
+          p_birth_date?: string | null;
+          p_branch?: string | null;
+          p_doctor?: string | null;
+          p_hmo?: string | null;
+        };
+        Returns: AppointmentRow;
+      };
+      finalize_record_upload: {
+        Args: {
+          p_patient_id: string;
+          p_storage_path: string;
+          p_record_type: RecordType;
+          p_title: string;
+          p_appointment_id?: string | null;
+        };
+        Returns: MedicalRecordRow;
       };
     };
     Enums: { [_ in never]: never };

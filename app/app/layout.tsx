@@ -1,23 +1,48 @@
+import { Suspense } from "react";
 import Link from "next/link";
 
+import { AppNav, AppNavFallback } from "@/components/staff/app-nav";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { getStaffContext } from "@/lib/staff/context";
 
 export default function ClinicAppLayout({ children }: LayoutProps<"/app">) {
   return (
     <div className="flex flex-1 flex-col">
       <header className="border-b">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
-          <Link href="/app" className="font-bold">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-1 px-4 py-2 sm:px-6 sm:py-3">
+          <Link href="/app" className="order-1 font-bold">
             ClinicSuite PH
           </Link>
-          <form action="/auth/signout" method="post">
-            <Button type="submit" variant="ghost" size="sm">
-              Sign out
-            </Button>
-          </form>
+          <div className="order-3 w-full sm:order-2 sm:w-auto">
+            <Suspense fallback={<AppNavFallback />}>
+              <AppNav />
+            </Suspense>
+          </div>
+          <div className="order-2 ml-auto flex items-center gap-3 sm:order-3">
+            <Suspense fallback={null}>
+              <ActiveClinic />
+            </Suspense>
+            <form action="/auth/signout" method="post">
+              <Button type="submit" variant="ghost" size="sm">
+                Sign out
+              </Button>
+            </form>
+          </div>
         </div>
       </header>
-      <div className="mx-auto w-full max-w-6xl flex-1 px-6 pt-8 pb-32">{children}</div>
+      <div className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-32 sm:px-6 sm:pt-8">{children}</div>
     </div>
+  );
+}
+
+async function ActiveClinic() {
+  const ctx = await getStaffContext();
+  if (!ctx) return null;
+  return (
+    <span className="hidden items-center gap-2 text-sm text-muted-foreground sm:flex">
+      {ctx.mode === "demo" && <Badge variant="secondary">Demo data</Badge>}
+      <span className="max-w-56 truncate">{ctx.clinic.name}</span>
+    </span>
   );
 }

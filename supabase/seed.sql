@@ -579,13 +579,21 @@ INSERT INTO public.patients (id, clinic_id, full_name, birth_date, sex, mobile_n
   ('c2000000-0000-4000-8000-000000000003', 'c0000000-0000-4000-8000-00000000000c', 'Demo Patient Hotel', '2001-07-17', 'F', '09170000008', 'PWD-DEMO-0001')
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO public.appointments (id, clinic_id, patient_id, scheduled_at, visit_type, queue_number, status, hmo_provider, fee_php) VALUES
-  ('e3000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-00000000000a', 'a2000000-0000-4000-8000-000000000001', (date_trunc('day', NOW() AT TIME ZONE 'Asia/Manila') AT TIME ZONE 'Asia/Manila') + INTERVAL '9 hours', 'online_booking', 1, 'waiting',   NULL,          800.00),
-  ('e3000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-00000000000a', 'a2000000-0000-4000-8000-000000000002', (date_trunc('day', NOW() AT TIME ZONE 'Asia/Manila') AT TIME ZONE 'Asia/Manila') + INTERVAL '10 hours', 'walk_in',        2, 'scheduled', 'Maxicare',    800.00),
-  ('e3000000-0000-4000-8000-000000000003', 'b0000000-0000-4000-8000-00000000000b', 'b2000000-0000-4000-8000-000000000001', (date_trunc('day', NOW() AT TIME ZONE 'Asia/Manila') AT TIME ZONE 'Asia/Manila') + INTERVAL '9 hours', 'online_booking', 1, 'in_consult', 'Intellicare', 700.00),
-  ('e3000000-0000-4000-8000-000000000004', 'b0000000-0000-4000-8000-00000000000b', 'b2000000-0000-4000-8000-000000000002', (date_trunc('day', NOW() AT TIME ZONE 'Asia/Manila') AT TIME ZONE 'Asia/Manila') + INTERVAL '10 hours', 'walk_in',        2, 'waiting',   NULL,          700.00),
-  ('e3000000-0000-4000-8000-000000000005', 'b0000000-0000-4000-8000-00000000000b', 'b2000000-0000-4000-8000-000000000003', (date_trunc('day', NOW() AT TIME ZONE 'Asia/Manila') AT TIME ZONE 'Asia/Manila') + INTERVAL '11 hours', 'online_booking', 3, 'scheduled', NULL,          560.00),
-  ('e3000000-0000-4000-8000-000000000006', 'c0000000-0000-4000-8000-00000000000c', 'c2000000-0000-4000-8000-000000000001', (date_trunc('day', NOW() AT TIME ZONE 'Asia/Manila') AT TIME ZONE 'Asia/Manila') + INTERVAL '9 hours', 'online_booking', 1, 'completed', 'MediCard',   1000.00),
-  ('e3000000-0000-4000-8000-000000000007', 'c0000000-0000-4000-8000-00000000000c', 'c2000000-0000-4000-8000-000000000002', (date_trunc('day', NOW() AT TIME ZONE 'Asia/Manila') AT TIME ZONE 'Asia/Manila') + INTERVAL '10 hours', 'walk_in',        2, 'waiting',   NULL,          800.00),
-  ('e3000000-0000-4000-8000-000000000008', 'c0000000-0000-4000-8000-00000000000c', 'c2000000-0000-4000-8000-000000000003', (date_trunc('day', NOW() AT TIME ZONE 'Asia/Manila') AT TIME ZONE 'Asia/Manila') + INTERVAL '11 hours', 'online_booking', 3, 'scheduled', 'PhilCare',    800.00)
+INSERT INTO public.appointments (id, clinic_id, patient_id, scheduled_at, visit_type, queue_number, status, hmo_provider, fee_php, requested_doctor, branch_name) VALUES
+  ('e3000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-00000000000a', 'a2000000-0000-4000-8000-000000000001', (date_trunc('day', NOW() AT TIME ZONE 'Asia/Manila') AT TIME ZONE 'Asia/Manila') + INTERVAL '9 hours', 'online_booking', 1, 'waiting',   NULL,          800.00, 'Dra. Maria Santos', 'Main Clinic'),
+  ('e3000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-00000000000a', 'a2000000-0000-4000-8000-000000000002', (date_trunc('day', NOW() AT TIME ZONE 'Asia/Manila') AT TIME ZONE 'Asia/Manila') + INTERVAL '10 hours', 'walk_in',        NULL, 'scheduled', 'Maxicare',    800.00, 'Dra. Maria Santos', 'Main Clinic'),
+  ('e3000000-0000-4000-8000-000000000003', 'b0000000-0000-4000-8000-00000000000b', 'b2000000-0000-4000-8000-000000000001', (date_trunc('day', NOW() AT TIME ZONE 'Asia/Manila') AT TIME ZONE 'Asia/Manila') + INTERVAL '9 hours', 'online_booking', 1, 'in_consult', 'Intellicare', 700.00, 'Dr. Jose Reyes', 'Kapitolyo'),
+  ('e3000000-0000-4000-8000-000000000004', 'b0000000-0000-4000-8000-00000000000b', 'b2000000-0000-4000-8000-000000000002', (date_trunc('day', NOW() AT TIME ZONE 'Asia/Manila') AT TIME ZONE 'Asia/Manila') + INTERVAL '10 hours', 'walk_in',        2, 'waiting',   NULL,          700.00, 'Dra. Ana Cruz', 'Kapitolyo'),
+  ('e3000000-0000-4000-8000-000000000005', 'b0000000-0000-4000-8000-00000000000b', 'b2000000-0000-4000-8000-000000000003', (date_trunc('day', NOW() AT TIME ZONE 'Asia/Manila') AT TIME ZONE 'Asia/Manila') + INTERVAL '11 hours', 'online_booking', NULL, 'scheduled', NULL,          560.00, 'Dr. Jose Reyes', 'Kapitolyo'),
+  ('e3000000-0000-4000-8000-000000000006', 'c0000000-0000-4000-8000-00000000000c', 'c2000000-0000-4000-8000-000000000001', (date_trunc('day', NOW() AT TIME ZONE 'Asia/Manila') AT TIME ZONE 'Asia/Manila') + INTERVAL '9 hours', 'online_booking', 1, 'completed', 'MediCard',   1000.00, NULL, NULL),
+  ('e3000000-0000-4000-8000-000000000007', 'c0000000-0000-4000-8000-00000000000c', 'c2000000-0000-4000-8000-000000000002', (date_trunc('day', NOW() AT TIME ZONE 'Asia/Manila') AT TIME ZONE 'Asia/Manila') + INTERVAL '10 hours', 'walk_in',        2, 'waiting',   NULL,          800.00, NULL, NULL),
+  ('e3000000-0000-4000-8000-000000000008', 'c0000000-0000-4000-8000-00000000000c', 'c2000000-0000-4000-8000-000000000003', (date_trunc('day', NOW() AT TIME ZONE 'Asia/Manila') AT TIME ZONE 'Asia/Manila') + INTERVAL '11 hours', 'online_booking', NULL, 'scheduled', 'PhilCare',    800.00, NULL, NULL)
 ON CONFLICT (id) DO NOTHING;
+
+-- Queue numbers belong to a Manila day (003_queue_and_records.sql).
+UPDATE public.appointments
+SET queue_date = (scheduled_at AT TIME ZONE 'Asia/Manila')::date,
+    checked_in_at = coalesce(checked_in_at, scheduled_at),
+    consult_started_at = CASE WHEN status IN ('in_consult', 'completed') THEN coalesce(consult_started_at, scheduled_at + INTERVAL '10 minutes') END,
+    completed_at = CASE WHEN status = 'completed' THEN coalesce(completed_at, scheduled_at + INTERVAL '30 minutes') END
+WHERE id::text LIKE 'e3000000-%' AND queue_number IS NOT NULL AND queue_date IS NULL;

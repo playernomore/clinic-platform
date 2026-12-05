@@ -1,8 +1,12 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { DEMO_SLUGS } from "@/lib/plans";
+import { DEMO_STAFF_COOKIE, DEMO_STAFF_VALUE, isDemoStaffEnabled } from "@/lib/staff/session";
 import { createClient } from "@/lib/supabase/server";
+import { DEMO_COOKIE } from "@/lib/tenant";
 
 export type LoginState = { error: string | null };
 
@@ -27,5 +31,21 @@ export async function signIn(_prev: LoginState, formData: FormData): Promise<Log
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { error: "Incorrect email or password." };
 
+  redirect(safeNextPath(formData.get("next")));
+}
+
+/**
+ * Demo mode only (no Supabase configured): open /app as the demo owner of a
+ * package, backed by the in-memory demo store. Does nothing otherwise.
+ */
+export async function enterDemo(formData: FormData): Promise<void> {
+  if (!isDemoStaffEnabled()) redirect("/login");
+  const tier = formData.get("tier");
+  const slug = tier === "A" || tier === "B" || tier === "C" ? DEMO_SLUGS[tier] : DEMO_SLUGS.A;
+
+  const cookieStore = await cookies();
+  const options = { path: "/", httpOnly: true, sameSite: "lax" as const, maxAge: 60 * 60 * 8 };
+  cookieStore.set(DEMO_STAFF_COOKIE, DEMO_STAFF_VALUE, options);
+  cookieStore.set(DEMO_COOKIE, slug, options);
   redirect(safeNextPath(formData.get("next")));
 }

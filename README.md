@@ -51,15 +51,47 @@ A floating bar (`components/demo-bar/`) switches between Package A, B and C live
 price, limits and features from `lib/plans.ts`. It is shown in `next dev` and whenever
 `NEXT_PUBLIC_DEMO_MODE=true`.
 
+## Front desk queue & patient records (Sprint 3)
+
+- `/app/queue`: today's board (Expected, Waiting, In consult, Done). Check in, call in, complete,
+  no-show, cancel, and add walk-ins. Queue numbers are issued at check-in per clinic, branch and
+  Manila day (`K-05` style prefixes for multi-branch clinics). Live via Supabase Realtime on
+  `appointments`, with a slow safety poll and a "Reconnecting" badge if the channel drops.
+- `/app/queue/display`: full-screen waiting-room TV (numbers and doctors only, never names).
+  `?branch=<name>` limits it to one branch. Tap the speaker icon to enable the call chime.
+- `/app/patients` and `/app/patients/[id]`: search, chart details, visits, and files.
+- Uploads go straight from the browser to Supabase Storage with a signed upload URL. The server
+  checks type, size (100 MB) and `storage_used_bytes + size <= storage_quota_bytes` before
+  signing, then `finalize_record_upload()` re-checks the quota with the size storage recorded.
+  A trigger on `storage.objects` keeps `storage_used_bytes` correct. Files open through
+  15-minute signed URLs, and each open is written to `audit_logs`.
+
+### Demo staff mode (no Supabase)
+
+When Supabase is not configured and demo mode is on, `/login` shows "Package A/B/C" buttons
+that open `/app` with fictional data held in memory (`lib/demo/staff-store.ts`, resets daily,
+per server instance). The queue refreshes every 2 seconds instead of Realtime, and uploads up to
+10 MB go to `/api/demo/uploads/*` in memory. These demo routes return 404 once Supabase is set.
+
+### SQL tests
+
+`PSQL="sudo -u postgres psql" supabase/tests/run-local.sh` applies all migrations and the seed to
+a fresh local Postgres 16 (with `supabase/tests/local-stubs.sql` standing in for Supabase's
+auth/storage schemas) and runs `supabase/tests/003_queue_and_records.test.sql`.
+
 ## Project layout
 
 ```
-app/                      routes (/, /login, /app, /sites/[clinicSlug], /auth/signout)
+app/                      routes (/, /login, /app, /app/queue, /app/patients, /sites/[clinicSlug], /auth/signout)
 components/ui/            shadcn/ui components
 components/demo-bar/      Sales Demo Bar
+components/queue/         queue board, walk-in form, TV display, live queue hook
+components/records/       direct-to-storage uploader, record list
 lib/supabase/             browser, server, proxy and admin (service-role, server-only) clients
 lib/tenant.ts             host -> tenant resolution
 lib/plans.ts              Package A/B/C limits, prices, features
+lib/queue/, lib/records/  pure queue and upload rules (mirrored in SQL)
+lib/staff/                signed-in staff context and data access (Supabase or demo store)
 supabase/migrations/      schema + RLS + storage buckets
 supabase/seed.sql         demo-tier-a / -b / -c tenants
 ```
