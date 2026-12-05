@@ -6,3 +6,8 @@ export function getManilaDayRange(now: Date = new Date()): { start: string; end:
   const start = Math.floor((now.getTime() + MANILA_OFFSET_MS) / DAY_MS) * DAY_MS - MANILA_OFFSET_MS;
   return { start: new Date(start).toISOString(), end: new Date(start + DAY_MS).toISOString() };
 }
+
+/** The current instant. Kept out of render code so components stay pure (call after `await io()`). */
+export function currentTime(): Date {
+  return new Date();
+}
