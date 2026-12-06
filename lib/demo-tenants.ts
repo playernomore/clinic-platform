@@ -25,6 +25,8 @@ export const DEMO_THEMES: Record<"A" | "B" | "C", Json> = {
     address: "Unit 3B, Demo Medical Building, Tomas Morato Ave., Quezon City",
     schedule: [...weekdays(1, 5, "09:00", "17:00"), { day: 6, open: "09:00", close: "12:00" }],
     slotMinutes: 30,
+    // 010: a small daily cap so the sales demo shows "Fully booked" days.
+    maxDailyPerBranch: 3,
     hmos: ["Maxicare", "Intellicare"],
     services: [
       { name: "Prenatal check-ups", description: "Monthly monitoring, ultrasound referrals and birth planning." },

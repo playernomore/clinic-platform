@@ -22,7 +22,12 @@ import { getSiteClinic } from "@/lib/site";
 import { isValidSlug } from "@/lib/tenant";
 import { currentTime } from "@/lib/time";
 
-export type SlotsResult = { ok: true; slots: string[] } | { ok: false; message: string };
+export type SlotsResult = { ok: true; slots: string[]; fullMessage: string | null } | { ok: false; message: string };
+
+const FULL_MESSAGES = {
+  branch: "This day is fully booked online. Please pick another day, or call the clinic.",
+  doctor: "This doctor is fully booked on this day. Please pick another day or another doctor.",
+} as const;
 
 export type BookingState =
   | { status: "idle" }
@@ -68,7 +73,8 @@ export async function getAvailableSlots(input: {
   if (!valid) return { ok: false, message: "Please pick a branch and doctor first." };
 
   try {
-    return { ok: true, slots: await slotsFor(site, branch, doctor, input.date, currentTime()) };
+    const result = await slotsFor(site, branch, doctor, input.date, currentTime());
+    return { ok: true, slots: result.slots, fullMessage: result.full ? FULL_MESSAGES[result.full] : null };
   } catch {
     return { ok: false, message: "We couldn't load available times. Please try again." };
   }
@@ -76,6 +82,7 @@ export async function getAvailableSlots(input: {
 
 const REASON_MESSAGES: Record<string, string> = {
   slot_taken: "Sorry, that time was just taken. Please pick another slot.",
+  day_full: "Sorry, that day just became fully booked. Please pick another day.",
   too_many_bookings: "This mobile number already has 3 upcoming bookings. Please call the clinic to book more.",
   invalid_slot: "That time is no longer available. Please pick another slot.",
   invalid_mobile: "Please enter a valid Philippine mobile number.",
@@ -140,7 +147,10 @@ export async function submitBooking(_prev: BookingState, formData: FormData): Pr
 
   // Re-check the slot is still open right before booking.
   const open = await slotsFor(site, branch, doctor, date, now).catch(() => null);
-  if (!open?.includes(time)) {
+  if (open?.full) {
+    return { status: "error", message: FULL_MESSAGES[open.full], fieldErrors: { slot: "Pick another day." } };
+  }
+  if (!open?.slots.includes(time)) {
     return { status: "error", message: REASON_MESSAGES.slot_taken, fieldErrors: { slot: "Pick another time." } };
   }
 

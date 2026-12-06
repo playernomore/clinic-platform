@@ -60,6 +60,7 @@ VALUES
         }
       ],
       "slotMinutes": 30,
+      "maxDailyPerBranch": 3,
       "hmos": [
         "Maxicare",
         "Intellicare"

@@ -23,14 +23,29 @@ export type SiteDraft = {
   address: string;
   schedule: ScheduleWindow[];
   slotMinutes: number;
+  /** Online booking limits (010). Daily caps are text inputs: "" = no limit. */
+  slotCapacity: number;
+  maxDailyPerDoctor: string;
+  maxDailyPerBranch: string;
   hmos: string[];
   services: { name: string; description: string }[];
   gallery: { caption: string; url: string }[];
-  doctors: { id: string; name: string; title: string; bio: string; branches: string[] }[];
+  doctors: { id: string; name: string; title: string; bio: string; branches: string[]; maxDaily: string }[];
   branches: { id: string; name: string; address: string; phone: string; schedule: ScheduleWindow[] }[];
 };
 
 export const SLOT_OPTIONS = [15, 20, 30, 45, 60];
+export const SLOT_CAPACITY_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+/** "" or blank = no limit; otherwise a whole number 1-500. */
+function dailyLimit(value: unknown, label: string): number | null {
+  const raw = typeof value === "number" ? String(value) : typeof value === "string" ? value.trim() : "";
+  if (!raw) return null;
+  if (!/^\d{1,4}$/.test(raw) || Number(raw) < 1 || Number(raw) > 500) {
+    throw new DraftError(`${label}: enter a whole number from 1 to 500, or leave it blank for no limit.`);
+  }
+  return Number(raw);
+}
 export const MAX_SERVICES = 20;
 export const MAX_HMOS = 30;
 export const MAX_GALLERY = 24;
@@ -59,10 +74,13 @@ export function draftFromTheme(theme: ClinicTheme): SiteDraft {
     address: theme.address ?? "",
     schedule: theme.schedule,
     slotMinutes: theme.slotMinutes,
+    slotCapacity: theme.slotCapacity,
+    maxDailyPerDoctor: theme.maxDailyPerDoctor ? String(theme.maxDailyPerDoctor) : "",
+    maxDailyPerBranch: theme.maxDailyPerBranch ? String(theme.maxDailyPerBranch) : "",
     hmos: theme.hmos,
     services: theme.services,
     gallery: theme.gallery.map((item) => ({ caption: item.caption, url: item.url ?? "" })),
-    doctors: theme.doctors.map((doctor) => ({ ...doctor, bio: doctor.bio ?? "" })),
+    doctors: theme.doctors.map((doctor) => ({ ...doctor, bio: doctor.bio ?? "", maxDaily: doctor.maxDaily ? String(doctor.maxDaily) : "" })),
     branches: theme.branches.map((branch) => ({ ...branch, phone: branch.phone ?? "" })),
   };
 }
@@ -136,6 +154,11 @@ export function normalizeSiteDraft(raw: unknown, tier: PlanTier, maxDoctors: num
     const slotMinutes = Number(draft.slotMinutes);
     if (!SLOT_OPTIONS.includes(slotMinutes)) throw new DraftError("Pick an appointment length.");
 
+    const slotCapacity = Number(draft.slotCapacity ?? 1);
+    if (!SLOT_CAPACITY_OPTIONS.includes(slotCapacity)) throw new DraftError("Pick how many patients each doctor sees per time slot (1 to 10).");
+    const maxDailyPerDoctor = dailyLimit(draft.maxDailyPerDoctor, "Online bookings per doctor per day");
+    const maxDailyPerBranch = dailyLimit(draft.maxDailyPerBranch, "Online bookings per branch per day");
+
     const clinicSchedule = schedule(draft.schedule, "Clinic hours");
     if (!clinicSchedule.length) throw new DraftError("Clinic hours: add at least one opening time so patients can book.");
 
@@ -181,6 +204,10 @@ export function normalizeSiteDraft(raw: unknown, tier: PlanTier, maxDoctors: num
         title: text(row.title, 80) ?? "",
         bio: text(row.bio, 600),
         branches: list(row.branches).filter((item): item is string => typeof item === "string" && branchIds.has(item)),
+        ...(() => {
+          const maxDaily = dailyLimit(row.maxDaily, `${name}: online bookings per day`);
+          return maxDaily ? { maxDaily } : {};
+        })(),
       };
     });
     if (doctors.length > features.maxDoctors) {
@@ -212,6 +239,9 @@ export function normalizeSiteDraft(raw: unknown, tier: PlanTier, maxDoctors: num
       address: text(draft.address, 200),
       schedule: clinicSchedule,
       slotMinutes,
+      slotCapacity,
+      maxDailyPerDoctor,
+      maxDailyPerBranch,
       hmos,
       services,
       gallery,

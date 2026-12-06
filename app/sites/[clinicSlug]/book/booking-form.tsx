@@ -32,7 +32,10 @@ export type BookingFormProps = {
 
 const ANY_DOCTOR = "any";
 
-type SlotsState = { status: "idle" | "loading" } | { status: "ready"; slots: string[] } | { status: "error"; message: string };
+type SlotsState =
+  | { status: "idle" | "loading" }
+  | { status: "ready"; slots: string[]; fullMessage: string | null }
+  | { status: "error"; message: string };
 
 export function BookingForm(props: BookingFormProps) {
   const { branches, doctors, datesByBranch } = props;
@@ -92,7 +95,11 @@ export function BookingForm(props: BookingFormProps) {
         date: nextDate,
       });
       if (id !== requestId.current) return; // a newer request superseded this one
-      setSlots(result.ok ? { status: "ready", slots: result.slots } : { status: "error", message: result.message });
+      setSlots(
+        result.ok
+          ? { status: "ready", slots: result.slots, fullMessage: result.fullMessage }
+          : { status: "error", message: result.message },
+      );
     });
   }
 
@@ -212,16 +219,21 @@ export function BookingForm(props: BookingFormProps) {
                   type="button"
                   role="radio"
                   aria-checked={item.date === date}
+                  aria-disabled={item.full || undefined}
+                  disabled={item.full}
+                  title={item.full ? "Fully booked online" : undefined}
                   onClick={() => pickDate(item.date)}
                   className={cn(
                     "flex min-w-[4.5rem] shrink-0 flex-col items-center rounded-lg border bg-background px-3 py-2 text-sm transition-colors",
+                    item.full && "cursor-not-allowed border-dashed opacity-50",
                     item.date === date
                       ? "border-[var(--clinic-primary)] bg-[var(--clinic-primary)] text-white"
-                      : "hover:border-[var(--clinic-primary)]",
+                      : !item.full && "hover:border-[var(--clinic-primary)]",
                   )}
                 >
                   <span className="text-xs font-medium opacity-80">{item.weekday}</span>
                   <span className="font-semibold">{item.label}</span>
+                  {item.full && <span className="text-[10px] font-medium uppercase">Full</span>}
                 </button>
               ))}
             </div>
@@ -263,7 +275,9 @@ export function BookingForm(props: BookingFormProps) {
                     ))}
                   </div>
                 ) : (
-                  <p className="py-2 text-sm text-muted-foreground">Fully booked on this day. Please try another date.</p>
+                  <p className="py-2 text-sm text-muted-foreground">
+                    {slots.fullMessage ?? "Fully booked on this day. Please try another date."}
+                  </p>
                 ))}
               {fieldErrors.slot && (
                 <p className="mt-2 flex items-center gap-2 text-sm text-destructive">

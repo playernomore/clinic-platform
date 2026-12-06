@@ -165,6 +165,18 @@ auth/storage schemas) and runs `supabase/tests/003_queue_and_records.test.sql`.
   `clinic_has_reports()` to the flag only.
 - Demo: `lib/demo/billing-store.ts` (30 days of sample bills; the Package C demo has Reports and Billing on).
 
+## Online booking limits (all packages)
+
+- Owner sets them on `/app/settings/site` → "Online booking limits" (stored in `theme_config`):
+  `slotCapacity` (patients per doctor per time slot, 1–10, default 1), `maxDailyPerDoctor`, `maxDailyPerBranch`
+  (whole clinic when there is one branch), and a per-doctor `doctors[].maxDaily` override. Blank = no limit.
+- Daily caps count active **online** bookings only; walk-ins added by staff are never blocked.
+- `010_booking_limits.sql`: `book_public_appointment()` enforces slot capacity and daily caps under the existing
+  per-clinic lock (new error `day_full`); `get_online_booking_counts(clinic, from, to)` (anon, counts only, ≤62 days)
+  feeds the booking page, which shows capped days as "Full" and explains when a doctor or day is full.
+- Front desk queue shows "x / max online" badges per doctor / branch when limits are set.
+- Demo: public demo bookings are remembered in memory so limits can be shown; the Package A demo has a daily cap of 3.
+
 ## Project layout
 
 ```
