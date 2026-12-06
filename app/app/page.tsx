@@ -1,14 +1,15 @@
 import { Suspense } from "react";
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
-import { CalendarDays, HardDrive, Stethoscope, Users } from "lucide-react";
+import Link from "next/link";
+import { CalendarDays, HardDrive, ListOrdered, Stethoscope, Users } from "lucide-react";
 
+import { NoClinic } from "@/components/staff/no-clinic";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { PLANS, formatLimit } from "@/lib/plans";
-import { createClient } from "@/lib/supabase/server";
-import { DEMO_COOKIE } from "@/lib/tenant";
-import { getManilaDayRange } from "@/lib/time";
+import { formatLimit } from "@/lib/plans";
+import { getStaffContext } from "@/lib/staff/context";
+import { getDashboardCounts } from "@/lib/staff/data";
+import { currentTime } from "@/lib/time";
 import { formatGigabytes } from "@/lib/utils";
 
 export default function DashboardPage() {
@@ -20,78 +21,15 @@ export default function DashboardPage() {
 }
 
 async function Dashboard() {
-  const supabase = await createClient();
-  if (!supabase) redirect("/login");
+  const ctx = await getStaffContext();
+  if (!ctx) return <NoClinic />;
 
-  const { data: claimsData } = await supabase.auth.getClaims();
-  const userId = claimsData?.claims?.sub;
-  if (!userId) redirect("/login?next=/app");
-
-  const { data: memberships } = await supabase
-    .from("clinic_members")
-    .select("clinic_id, role")
-    .eq("user_id", userId)
-    .eq("is_active", true);
-
-  if (!memberships?.length) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle>No clinic yet</CardTitle>
-          <CardDescription>
-            Your account is not linked to a clinic. Ask your clinic owner to add you.
-          </CardDescription>
-        </CardHeader>
-      </Card>
-    );
-  }
-
-  const { data: clinics } = await supabase
-    .from("clinics")
-    .select("*")
-    .in(
-      "id",
-      memberships.map((membership) => membership.clinic_id),
-    );
-
-  // The Sales Demo Bar picks the active clinic; otherwise use the first one.
-  const demoSlug = (await cookies()).get(DEMO_COOKIE)?.value;
-  const clinic = clinics?.find((item) => item.slug === demoSlug) ?? clinics?.[0];
-  if (!clinic) redirect("/login");
-
-  const role = memberships.find((membership) => membership.clinic_id === clinic.id)?.role;
-  const plan = PLANS[clinic.plan_tier];
-
-  const today = getManilaDayRange();
-
-  const [doctors, staff, patients, appointmentsToday] = await Promise.all([
-    supabase
-      .from("clinic_members")
-      .select("id", { count: "exact", head: true })
-      .eq("clinic_id", clinic.id)
-      .eq("role", "doctor")
-      .eq("is_active", true),
-    supabase
-      .from("clinic_members")
-      .select("id", { count: "exact", head: true })
-      .eq("clinic_id", clinic.id)
-      .eq("role", "secretary")
-      .eq("is_active", true),
-    supabase
-      .from("patients")
-      .select("id", { count: "exact", head: true })
-      .eq("clinic_id", clinic.id),
-    supabase
-      .from("appointments")
-      .select("id", { count: "exact", head: true })
-      .eq("clinic_id", clinic.id)
-      .gte("scheduled_at", today.start)
-      .lt("scheduled_at", today.end),
-  ]);
+  const { clinic, role, plan } = ctx;
+  const counts = await getDashboardCounts(ctx, currentTime());
 
   const storagePercent = Math.min(
     100,
-    Math.round((clinic.storage_used_bytes / clinic.storage_quota_bytes) * 100),
+    Math.round((counts.usedBytes / clinic.storage_quota_bytes) * 100),
   );
 
   return (
@@ -112,22 +50,22 @@ async function Dashboard() {
         <Stat
           icon={<Stethoscope className="size-4" aria-hidden />}
           label="Doctors"
-          value={`${doctors.count ?? 0} / ${formatLimit(clinic.max_doctors)}`}
+          value={`${counts.doctors} / ${formatLimit(clinic.max_doctors)}`}
         />
         <Stat
           icon={<Users className="size-4" aria-hidden />}
           label="Staff"
-          value={`${staff.count ?? 0} / ${formatLimit(clinic.max_staff)}`}
+          value={`${counts.staff} / ${formatLimit(clinic.max_staff)}`}
         />
         <Stat
           icon={<Users className="size-4" aria-hidden />}
           label="Patients"
-          value={String(patients.count ?? 0)}
+          value={String(counts.patients)}
         />
         <Stat
           icon={<CalendarDays className="size-4" aria-hidden />}
           label="Appointments today"
-          value={String(appointmentsToday.count ?? 0)}
+          value={String(counts.appointmentsToday)}
         />
       </div>
 
@@ -137,7 +75,7 @@ async function Dashboard() {
             <HardDrive className="size-5" aria-hidden /> Record storage
           </CardTitle>
           <CardDescription>
-            {formatGigabytes(clinic.storage_used_bytes)} of{" "}
+            {formatGigabytes(counts.usedBytes)} of{" "}
             {formatGigabytes(clinic.storage_quota_bytes)} used
           </CardDescription>
         </CardHeader>
@@ -155,9 +93,18 @@ async function Dashboard() {
         </CardContent>
       </Card>
 
-      <p className="text-sm text-muted-foreground">
-        The live queue, patient charts and record uploads arrive in Sprints 3 and 4.
-      </p>
+      <div className="flex flex-wrap gap-3">
+        <Button asChild>
+          <Link href="/app/queue">
+            <ListOrdered aria-hidden /> Open front desk queue
+          </Link>
+        </Button>
+        <Button variant="outline" asChild>
+          <Link href="/app/patients">
+            <Users aria-hidden /> Patients &amp; records
+          </Link>
+        </Button>
+      </div>
     </div>
   );
 }

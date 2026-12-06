@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { getPublicClinicByDomain } from "@/lib/clinic-directory";
+import { DEMO_STAFF_COOKIE, hasDemoStaffSession } from "@/lib/staff/session";
 import { updateSession } from "@/lib/supabase/proxy";
 import {
   DEMO_COOKIE,
@@ -44,8 +45,11 @@ export async function proxy(request: NextRequest) {
 
   if (isPlatformPath(pathname)) {
     // 2. Platform routes: refresh the auth session and guard /app/*.
-    const { response: sessionResponse, userId } = await updateSession(request);
+    const { response: sessionResponse, userId: supabaseUserId } = await updateSession(request);
     response = sessionResponse;
+    // Demo staff session: only honoured when Supabase is not configured.
+    const userId =
+      supabaseUserId ?? (hasDemoStaffSession(request.cookies.get(DEMO_STAFF_COOKIE)?.value) ? "demo" : null);
 
     if (isAppPath(pathname) && !userId) {
       const loginUrl = new URL("/login", request.url);
