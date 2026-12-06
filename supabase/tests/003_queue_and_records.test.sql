@@ -48,7 +48,7 @@ INSERT INTO storage.objects (bucket_id,name,metadata) VALUES ('patient-records',
 UPDATE storage.objects SET metadata='{"size":5000,"mimetype":"application/pdf"}' WHERE name LIKE '%11111111-1111%';
 SELECT storage_used_bytes - :b_before AS delta_after_insert FROM clinics WHERE id='b0000000-0000-4000-8000-00000000000b';
 INSERT INTO storage.objects (bucket_id,name,metadata) VALUES ('clinic-public','b0000000-0000-4000-8000-00000000000b/logo.png','{"size":999}'), ('patient-records','not-a-uuid/x.pdf','{"size":7}');
-SELECT storage_used_bytes - :b_before AS delta_public_ignored FROM clinics WHERE id='b0000000-0000-4000-8000-00000000000b';
+SELECT storage_used_bytes - :b_before AS delta_incl_public_013 FROM clinics WHERE id='b0000000-0000-4000-8000-00000000000b';
 SET ROLE authenticated;
 \echo finalize
 SELECT record_type, file_size_bytes, mime_type, uploaded_by IS NOT NULL FROM finalize_record_upload('b2000000-0000-4000-8000-000000000001','b0000000-0000-4000-8000-00000000000b/b2000000-0000-4000-8000-000000000001/11111111-1111-4111-8111-111111111111.pdf','lab_result','CBC result');

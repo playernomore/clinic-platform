@@ -25,7 +25,7 @@ export type DemoMember = MemberLike & {
   invite_pending: boolean;
 };
 
-export type DemoImage = { bytes: Uint8Array; mime: string; clinicId: string };
+export type DemoImage = { bytes: Uint8Array; mime: string; clinicId: string; createdAt: number };
 
 type Registry = {
   clinics: Map<string, RegistryClinic>;
@@ -306,10 +306,37 @@ export function demoReceiveImage(key: string, bytes: Uint8Array, mime: string, n
   if (!ticket || ticket.expires < now.getTime()) return "expired";
   if (ticket.mime !== mime || bytes.byteLength !== ticket.size) return "mismatch";
   reg.pendingImages.delete(key);
-  reg.images.set(key, { bytes, mime, clinicId: ticket.clinicId });
+  reg.images.set(key, { bytes, mime, clinicId: ticket.clinicId, createdAt: now.getTime() });
   return null;
 }
 
 export function demoReadImage(key: string): DemoImage | null {
   return registry().images.get(key) ?? null;
+}
+
+/** Bytes of website images a clinic holds (counted in its storage use, like the 013 trigger). */
+export function demoImageBytes(clinicId: string): number {
+  let total = 0;
+  for (const image of registry().images.values()) if (image.clinicId === clinicId) total += image.bytes.byteLength;
+  return total;
+}
+
+/** A clinic's website images: key + upload time. */
+export function demoListImages(clinicId: string): { key: string; createdAt: number }[] {
+  return [...registry().images.entries()]
+    .filter(([, image]) => image.clinicId === clinicId)
+    .map(([key, image]) => ({ key, createdAt: image.createdAt }));
+}
+
+/** Deletes website images, only those that belong to the clinic. */
+export function demoDeleteImages(clinicId: string, keys: string[]): number {
+  const images = registry().images;
+  let removed = 0;
+  for (const key of keys) {
+    if (images.get(key)?.clinicId === clinicId) {
+      images.delete(key);
+      removed++;
+    }
+  }
+  return removed;
 }

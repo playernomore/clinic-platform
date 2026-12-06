@@ -4,6 +4,8 @@ import type { MemberRole } from "@/types/database";
 import { dbLimitMessage, inviteUser, registryMessage, type AdminMember } from "@/lib/admin/data";
 import {
   demoCreateImageUpload,
+  demoDeleteImages,
+  demoListImages,
   demoInviteMember,
   demoMembers,
   demoSetTheme,
@@ -12,9 +14,11 @@ import {
 import { logAudit } from "@/lib/staff/audit";
 import type { StaffContext } from "@/lib/staff/context";
 import { createClient } from "@/lib/supabase/server";
-import { DEMO_IMAGE_PREFIX } from "@/lib/theme";
+import { getUsage } from "@/lib/staff/data";
+import { DEMO_IMAGE_PREFIX, parseThemeConfig } from "@/lib/theme";
+import type { Json } from "@/types/database";
 import { LIMIT_MESSAGES, memberLimitError, ownerGuardError } from "./limits";
-import { IMAGE_TYPES, checkImage, normalizeSiteDraft } from "./site";
+import { IMAGE_TYPES, checkImage, normalizeSiteDraft, siteFeatures } from "./site";
 
 /**
  * Clinic owner settings: website (theme_config), website images and staff.
@@ -41,6 +45,7 @@ const RPC_ERRORS: Record<string, string> = {
   doctor_limit: "Your package doesn't include that many doctors.",
   theme_too_large: "The website content is too long. Shorten the about text or bios.",
   forbidden: "Only the clinic owner can edit the website.",
+  gallery_limit: "Your package doesn't include that many gallery photos.",
 };
 
 export async function saveSite(ctx: StaffContext, draft: unknown, now: Date): Promise<SettingsResult> {
@@ -48,9 +53,17 @@ export async function saveSite(ctx: StaffContext, draft: unknown, now: Date): Pr
   const normalized = normalizeSiteDraft(draft, ctx.clinic.plan_tier, ctx.clinic.max_doctors);
   if (!normalized.ok) return { ok: false, message: normalized.error };
 
+  const before = ctx.clinic.theme_config;
+  if (!siteFeatures(ctx.clinic.plan_tier, ctx.clinic.max_doctors).gallery) {
+    // No Gallery page on this package (e.g. after a downgrade): keep the saved
+    // photos untouched so they come back on an upgrade.
+    const previous = before && typeof before === "object" && !Array.isArray(before) ? before.gallery : undefined;
+    normalized.theme = { ...(normalized.theme as Record<string, Json>), gallery: Array.isArray(previous) ? previous : [] };
+  }
   if (ctx.mode === "demo") {
     demoSetTheme(ctx.clinic.id, normalized.theme);
     await logAudit(ctx, "clinic.site_updated", "clinics", ctx.clinic.id, {}, now);
+    await removeUnusedImages(ctx, before, normalized.theme, now);
     return { ok: true, message: "Website saved. Changes are live now." };
   }
   const { error } = await (await db()).rpc("update_clinic_site", {
@@ -61,7 +74,65 @@ export async function saveSite(ctx: StaffContext, draft: unknown, now: Date): Pr
     const known = Object.keys(RPC_ERRORS).find((code) => error.message.includes(code));
     return { ok: false, message: known ? RPC_ERRORS[known] : "The website could not be saved. Please try again." };
   }
+  await removeUnusedImages(ctx, before, normalized.theme, now);
   return { ok: true, message: "Website saved. Changes are live now." };
+}
+
+/** Uploads younger than this are left alone: they may belong to an editor that has not saved yet. */
+const UNSAVED_UPLOAD_GRACE_MS = 60 * 60 * 1000;
+
+function themeImages(theme: Json): Set<string> {
+  const parsed = parseThemeConfig(theme);
+  const urls = parsed.gallery.map((item) => item.url).filter((url): url is string => !!url);
+  if (parsed.logoUrl) urls.push(parsed.logoUrl);
+  return new Set(urls);
+}
+
+/**
+ * After a save: deletes website images the clinic no longer uses (a removed or
+ * replaced gallery photo or logo, at once) and uploads that were never saved
+ * (after an hour). Only files under {clinic_id}/site/ are touched. Clean-up
+ * failures never fail the save; the storage trigger frees the quota.
+ */
+async function removeUnusedImages(ctx: StaffContext, before: Json, after: Json, now: Date) {
+  try {
+    const keep = themeImages(after);
+    const dropped = [...themeImages(before)].filter((url) => !keep.has(url));
+
+    if (ctx.mode === "demo") {
+      const keepKeys = new Set([...keep].filter((url) => url.startsWith(DEMO_IMAGE_PREFIX)).map((url) => url.slice(DEMO_IMAGE_PREFIX.length)));
+      const droppedKeys = new Set(dropped.filter((url) => url.startsWith(DEMO_IMAGE_PREFIX)).map((url) => url.slice(DEMO_IMAGE_PREFIX.length)));
+      const stale = demoListImages(ctx.clinic.id).filter(
+        (image) => !keepKeys.has(image.key) && (droppedKeys.has(image.key) || now.getTime() - image.createdAt > UNSAVED_UPLOAD_GRACE_MS),
+      );
+      demoDeleteImages(ctx.clinic.id, stale.map((image) => image.key));
+      return;
+    }
+
+    const folder = `${ctx.clinic.id}/site`;
+    const storage = (await db()).storage.from(PUBLIC_BUCKET);
+    const pathOf = (url: string) => {
+      const marker = `/storage/v1/object/public/${PUBLIC_BUCKET}/`;
+      const at = url.indexOf(marker);
+      const path = at >= 0 ? decodeURIComponent(url.slice(at + marker.length).split("?")[0]) : "";
+      return path.startsWith(`${folder}/`) && !path.slice(folder.length + 1).includes("/") ? path : null;
+    };
+    const keepPaths = new Set([...keep].map(pathOf).filter((path): path is string => !!path));
+    const remove = new Set(dropped.map(pathOf).filter((path): path is string => !!path && !keepPaths.has(path)));
+
+    const { data: files } = await storage.list(folder, { limit: 1000 });
+    for (const file of files ?? []) {
+      const path = `${folder}/${file.name}`;
+      const created = file.created_at ? Date.parse(file.created_at) : now.getTime();
+      if (!keepPaths.has(path) && now.getTime() - created > UNSAVED_UPLOAD_GRACE_MS) remove.add(path);
+    }
+    if (remove.size) {
+      const { error } = await storage.remove([...remove]);
+      if (error) console.error("clinic-public clean-up failed:", error.message);
+    }
+  } catch (error) {
+    console.error("clinic-public clean-up failed:", error);
+  }
 }
 
 export type ImageUploadTarget =
@@ -77,6 +148,10 @@ export async function createImageUpload(
   if (ctx.role !== "owner") return { ok: false, message: RPC_ERRORS.forbidden };
   const problem = checkImage(file);
   if (problem) return { ok: false, message: problem };
+  const usage = await getUsage(ctx, now);
+  if (usage.used + file.size > usage.quota) {
+    return { ok: false, message: "Your clinic's storage is full. Remove photos or files, or ask VELTYCare about more storage." };
+  }
   const headers = { "content-type": file.type, "x-upsert": "false", "cache-control": "max-age=31536000" };
 
   if (ctx.mode === "demo") {

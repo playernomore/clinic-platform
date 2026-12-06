@@ -208,7 +208,7 @@ function MultiPageHome({ site }: { site: SiteContext }) {
           tinted={!showBranches}
           action={<MoreLink href={site.href("gallery")} label="Full gallery" />}
         >
-          <GalleryGrid items={theme.gallery.slice(0, 5)} />
+          <GalleryGrid items={theme.gallery.slice(0, 5)} clinicName={site.clinic.name} />
         </Section>
       )}
 

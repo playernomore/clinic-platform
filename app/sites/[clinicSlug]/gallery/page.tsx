@@ -26,7 +26,7 @@ async function Gallery({ params }: { params: Promise<{ clinicSlug: string }> }) 
       <PageHeading title="Gallery" description={`A look inside ${site.clinic.name}.`} />
       <Section title="Our clinic">
         {site.theme.gallery.length ? (
-          <GalleryGrid items={site.theme.gallery} />
+          <GalleryGrid items={site.theme.gallery} clinicName={site.clinic.name} />
         ) : (
           <p className="text-muted-foreground">Photos coming soon.</p>
         )}

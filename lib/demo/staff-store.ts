@@ -9,7 +9,7 @@ import type {
   RecordType,
 } from "@/types/database";
 import { DEMO_TENANTS } from "@/lib/demo-tenants";
-import { demoClinicById } from "./clinic-registry";
+import { demoClinicById, demoImageBytes } from "./clinic-registry";
 import { canTransition } from "@/lib/queue/rules";
 import { ALLOWED_MIME, DEMO_MAX_RECORD_BYTES, SIGNED_URL_SECONDS, isRecordPathFor } from "@/lib/records/rules";
 import { parseThemeConfig } from "@/lib/theme";
@@ -459,12 +459,13 @@ export function demoCounts(clinicId: string, now: Date) {
   return {
     patients: state.patients.length,
     appointmentsToday: demoAppointmentsToday(clinicId, now).appointments.length,
-    usedBytes: state.usedBytes,
+    usedBytes: state.usedBytes + demoImageBytes(clinicId),
   };
 }
 
+/** Patient files + website images (clinic-public), like storage_used_bytes after 013. */
 export function demoUsedBytes(clinicId: string, now: Date): number {
-  return clinicState(clinicId, now).usedBytes;
+  return clinicState(clinicId, now).usedBytes + demoImageBytes(clinicId);
 }
 
 export function demoSearchPatients(clinicId: string, query: string, now: Date): PatientRow[] {
@@ -547,7 +548,7 @@ export function demoFinalize(
   if (state.records.some((item) => item.storage_path === path)) throw new DemoError("already_saved");
   const file = state.files.get(path);
   if (!file) throw new DemoError("upload_missing");
-  if (state.usedBytes > quota) {
+  if (state.usedBytes + demoImageBytes(clinicId) > quota) {
     state.files.delete(path);
     state.usedBytes -= file.bytes.byteLength;
     throw new DemoError("over_quota");

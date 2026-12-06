@@ -24,6 +24,7 @@ export type ClinicBranch = {
 };
 
 export type ClinicService = { name: string; description: string };
+/** caption may be "" (photo without a caption); url null = placeholder tile. */
 export type GalleryItem = { caption: string; url: string | null };
 
 /** Typed view of clinics.theme_config with safe defaults. */
@@ -171,9 +172,10 @@ export function parseThemeConfig(raw: Json): ClinicTheme {
       return name ? { name, description: asString(row.description) ?? "" } : null;
     }),
     gallery: asList(theme.gallery, (row) => {
-      const caption = asString(row.caption);
+      const caption = asString(row.caption) ?? "";
       // Only https URLs (clinic-public bucket) or demo image paths are allowed as image sources.
-      return caption ? { caption, url: asImage(row.url) } : null;
+      const url = asImage(row.url);
+      return caption || url ? { caption, url } : null;
     }),
     doctors: uniqueIds(
       asList(theme.doctors, (row) => {

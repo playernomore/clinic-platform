@@ -52,12 +52,12 @@ function dailyLimit(value: unknown, label: string): number | null {
 }
 export const MAX_SERVICES = 20;
 export const MAX_HMOS = 30;
-export const MAX_GALLERY = 24;
 
 /** What each package can edit on its website. */
 export function siteFeatures(tier: PlanTier, maxDoctors: number) {
   return {
     gallery: hasPage(tier, "gallery"),
+    maxGallery: hasPage(tier, "gallery") ? PLANS[tier].maxGalleryPhotos : 0,
     branchPages: hasPage(tier, "branches"),
     maxBranches: PLANS[tier].maxBranches,
     maxDoctors: Math.min(maxDoctors, 50),
@@ -224,16 +224,19 @@ export function normalizeSiteDraft(raw: unknown, tier: PlanTier, maxDoctors: num
     }
 
     const gallery = features.gallery
-      ? list(draft.gallery).map((raw) => {
+      ? list(draft.gallery).flatMap((raw) => {
           const row = record(raw);
           const caption = text(row.caption, 80);
           const url = text(row.url, 500);
-          if (!caption) throw new DraftError("Each gallery photo needs a caption.");
           if (url && !isAllowedImageUrl(url)) throw new DraftError("Upload that gallery photo again: the image link is not valid.");
-          return url ? { caption, url } : { caption };
+          // A row with neither a photo nor a caption is an empty slot: drop it.
+          if (!url && !caption) return [];
+          return [{ ...(caption ? { caption } : {}), ...(url ? { url } : {}) }];
         })
       : [];
-    if (gallery.length > MAX_GALLERY) throw new DraftError(`Up to ${MAX_GALLERY} gallery photos.`);
+    if (gallery.length > features.maxGallery) {
+      throw new DraftError(`Package ${tier} includes up to ${features.maxGallery} gallery photos. Remove ${gallery.length - features.maxGallery} before saving.`);
+    }
 
     const theme: Json = {
       ...(logoUrl ? { logoUrl } : {}),
