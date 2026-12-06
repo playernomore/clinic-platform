@@ -6,6 +6,7 @@ import { updateSession } from "@/lib/supabase/proxy";
 import {
   DEMO_COOKIE,
   DEMO_PARAM,
+  MARKETING_HEADER,
   TENANT_HEADER,
   getRequestHost,
   isDemoModeEnabled,
@@ -15,7 +16,7 @@ import {
 
 /** Paths that belong to the platform itself and are never rewritten to a clinic site. */
 function isPlatformPath(pathname: string): boolean {
-  return ["/app", "/admin", "/login", "/auth", "/api", "/sites"].some(
+  return ["/app", "/admin", "/login", "/auth", "/api", "/sites", "/pricing"].some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
 }
@@ -82,7 +83,10 @@ export async function proxy(request: NextRequest) {
       headers.set(TENANT_HEADER, clinicSlug);
       response = NextResponse.rewrite(rewriteUrl, { request: { headers } });
     } else {
-      response = NextResponse.next();
+      // Platform sales page: the Sales Demo Bar (which shows prices) stays hidden here.
+      const headers = new Headers(request.headers);
+      headers.set(MARKETING_HEADER, "1");
+      response = NextResponse.next({ request: { headers } });
     }
   }
 

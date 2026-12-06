@@ -25,10 +25,16 @@ export const SALES_ADDONS = [
   },
 ] as const;
 
+export const PRICING_NOTES = [
+  "₱0 setup fee on every package.",
+  "Add-ons work with every package, Package C included, and can be switched on or off anytime.",
+  "Email booking confirmations and reminders are free on every package.",
+] as const;
+
 export const FAQS = [
   {
-    q: "Is there a setup fee?",
-    a: "No. Every package has ₱0 setup. Package A is month-to-month, Package B is a 6-month term and Package C is a 12-month term.",
+    q: "How much does VELTYCare cost?",
+    a: "It depends on how many doctors, staff and branches you have. Book a demo and we'll send you the package and pricing that fit your clinic.",
   },
   {
     q: "Who owns our patient records?",
@@ -40,14 +46,10 @@ export const FAQS = [
   },
   {
     q: "Can we use our own domain name?",
-    a: "Yes, on Packages B and C (for example www.yourclinic.ph). Package A clinics get a free address on the VELTYCare domain.",
+    a: "Yes, on our larger packages (for example www.yourclinic.ph). Every clinic also gets a free address on the VELTYCare domain.",
   },
   {
     q: "Can we upgrade later?",
-    a: "Yes. Move from A to B or C at any time as you add doctors, staff or branches. Your patients, charts and website carry over.",
-  },
-  {
-    q: "Do the add-ons come with Package C?",
-    a: "No. SMS, Reports and Billing are sold separately on top of any package, so every clinic pays only for what it uses.",
+    a: "Yes. Move up a package at any time as you add doctors, staff or branches. Your patients, charts and website carry over.",
   },
 ] as const;

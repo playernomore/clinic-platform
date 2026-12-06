@@ -175,7 +175,8 @@ supabase/seed.sql         demo-tier-a / -b / -c tenants
 
 ## Sales page
 
-`/` on the platform host is the VELTYCare sales page (packages from `lib/plans.ts`, add-ons from
-`lib/marketing/content.ts`). Its "Book a demo" form emails each lead to `SALES_INBOX_EMAIL` through
+`/` on the platform host is the VELTYCare sales page. It shows no packages or prices, and the Sales
+Demo Bar is hidden there. `/pricing` (not linked, `noindex`) has the packages (`lib/plans.ts`), add-ons
+(`lib/marketing/content.ts`) and live demo links: send it to clinics after their demo. Its "Book a demo" form emails each lead to `SALES_INBOX_EMAIL` through
 Resend (`RESEND_API_KEY`, `BOOKING_EMAIL_FROM`). Without those it confirms the request and sends nothing.
 Brand names live in `lib/brand.ts`.

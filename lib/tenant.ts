@@ -11,6 +11,8 @@
 export const DEMO_COOKIE = "demo_tenant";
 export const DEMO_PARAM = "demo";
 export const TENANT_HEADER = "x-clinic-slug";
+/** Set by proxy.ts on the public sales page, where the Sales Demo Bar is hidden. */
+export const MARKETING_HEADER = "x-velty-marketing";
 
 export type TenantKey = { kind: "slug"; value: string } | { kind: "domain"; value: string };
 

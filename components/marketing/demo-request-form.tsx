@@ -11,7 +11,6 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { type DemoRequestState, requestDemo } from "@/lib/marketing/actions";
 import { DEMO_TURNSTILE_ACTION, SPECIALTIES } from "@/lib/marketing/constants";
-import { PLAN_LIST } from "@/lib/plans";
 
 type FormState = DemoRequestState & { attempt: number };
 
@@ -93,15 +92,8 @@ export function DemoRequestForm({ turnstileSiteKey }: { turnstileSiteKey: string
       <Field id="email" label="Email (optional)" error={errors.email}>
         <Input id="email" name="email" type="email" autoComplete="email" aria-invalid={!!errors.email} />
       </Field>
-      <Field id="pkg" label="Package you're interested in" error={errors.pkg}>
-        <NativeSelect id="pkg" name="pkg" defaultValue="unsure">
-          <option value="unsure">Not sure yet</option>
-          {PLAN_LIST.map((plan) => (
-            <option key={plan.tier} value={plan.tier}>
-              Package {plan.tier}: {plan.name}
-            </option>
-          ))}
-        </NativeSelect>
+      <Field id="doctors" label="Number of doctors (optional)" error={errors.doctors}>
+        <Input id="doctors" name="doctors" inputMode="numeric" aria-invalid={!!errors.doctors} />
       </Field>
       <Field id="branches" label="Number of branches (optional)" error={errors.branches}>
         <Input id="branches" name="branches" inputMode="numeric" aria-invalid={!!errors.branches} />

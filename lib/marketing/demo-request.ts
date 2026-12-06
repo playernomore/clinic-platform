@@ -15,6 +15,7 @@ export type DemoRequest = {
   mobile: string;
   email: string;
   pkg: PlanTier | "unsure";
+  doctors: string;
   branches: string;
   message: string;
 };
@@ -44,6 +45,7 @@ export function parseDemoRequest(
     mobile: text(formData, "mobile", 20).replace(/[\s-]/g, ""),
     email: text(formData, "email", 160).toLowerCase(),
     pkg: pkgInput === "A" || pkgInput === "B" || pkgInput === "C" ? pkgInput : "unsure",
+    doctors: text(formData, "doctors", 3),
     branches: text(formData, "branches", 3),
     message: typeof rawMessage === "string" ? rawMessage.trim().slice(0, 1000) : "",
   };
@@ -55,6 +57,7 @@ export function parseDemoRequest(
   if (value.city.length < 2) errors.city = "Please enter your city or municipality.";
   if (!MOBILE_RE.test(value.mobile)) errors.mobile = "Enter a mobile number like 0917 123 4567.";
   if (value.email && !EMAIL_RE.test(value.email)) errors.email = "Enter a valid email, or leave it blank.";
+  if (value.doctors && !/^\d{1,3}$/.test(value.doctors)) errors.doctors = "Enter a number of doctors.";
   if (value.branches && !/^\d{1,3}$/.test(value.branches)) errors.branches = "Enter a number of branches.";
 
   return Object.keys(errors).length ? { ok: false, errors } : { ok: true, value };
@@ -74,7 +77,8 @@ export function demoRequestEmail(request: DemoRequest): { subject: string; text:
     ["City", request.city],
     ["Mobile", request.mobile],
     ["Email", request.email || "(not given)"],
-    ["Package", pkg],
+    ...(request.pkg === "unsure" ? [] : ([["Package", pkg]] as [string, string][])),
+    ["Doctors", request.doctors || "(not given)"],
     ["Branches", request.branches || "(not given)"],
     ["Message", request.message || "(none)"],
   ];

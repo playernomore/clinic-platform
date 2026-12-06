@@ -3,7 +3,6 @@ import {
   ArrowRight,
   CalendarClock,
   Check,
-  ClipboardList,
   CloudUpload,
   FileArchive,
   FileText,
@@ -12,7 +11,6 @@ import {
   History,
   Lock,
   MonitorPlay,
-  ShieldCheck,
   Stethoscope,
   Users,
 } from "lucide-react";
@@ -20,12 +18,11 @@ import {
 import { DemoRequestForm } from "@/components/marketing/demo-request-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { BRAND, BRAND_CREDIT } from "@/lib/brand";
-import { FAQS, SALES_ADDONS } from "@/lib/marketing/content";
-import { DEMO_SLUGS, PLAN_LIST, formatLimit } from "@/lib/plans";
+import { Logo, SectionHeading } from "@/components/marketing/shared";
+import { BRAND } from "@/lib/brand";
+import { FAQS } from "@/lib/marketing/content";
 import { turnstileSiteKey } from "@/lib/security/turnstile";
-import { isDemoModeEnabled } from "@/lib/tenant";
-import { cn, formatGigabytes, formatPeso } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
 const FEATURES = [
   {
@@ -66,7 +63,7 @@ const FEATURES = [
   {
     icon: HardDriveDownload,
     title: "Google Drive backup",
-    text: "An extra one-way copy of your records in your clinic's own Google Drive (Package B and C).",
+    text: "An extra one-way copy of your records in your clinic's own Google Drive.",
   },
 ] as const;
 
@@ -77,8 +74,6 @@ const PAINS = [
 ] as const;
 
 export default function SalesPage() {
-  const demoMode = isDemoModeEnabled();
-
   return (
     <div id="top" className="flex-1 bg-white pb-28 text-slate-900">
       <SiteNav />
@@ -96,8 +91,7 @@ export default function SalesPage() {
               </h1>
               <p className="mt-5 max-w-xl text-lg text-slate-600">
                 {BRAND.product} gives OB-GYN, pediatric, dental, specialty and polyclinics their own website, online
-                booking, a live waiting-room queue and secure digital charts. ₱0 setup, built for the Data Privacy Act
-                (RA 10173).
+                booking, a live waiting-room queue and secure digital charts. Built for the Data Privacy Act (RA 10173).
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <Button asChild size="lg" className="bg-teal-600 hover:bg-teal-700">
@@ -105,14 +99,12 @@ export default function SalesPage() {
                     Book a free demo <ArrowRight className="size-4" aria-hidden />
                   </a>
                 </Button>
-                {demoMode && (
-                  <Button asChild size="lg" variant="outline">
-                    <a href="#live-demo">Try the live demo</a>
-                  </Button>
-                )}
+                <Button asChild size="lg" variant="outline">
+                  <a href="#features">See what&apos;s included</a>
+                </Button>
               </div>
               <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-600">
-                {["₱0 setup fee", "Launch price from ₱2,490/mo", "Your data, exportable anytime"].map((item) => (
+                {["Solo doctors to multi-branch clinics", "Set up in days", "Your data, exportable anytime"].map((item) => (
                   <li key={item} className="flex items-center gap-1.5">
                     <Check className="size-4 text-teal-600" aria-hidden /> {item}
                   </li>
@@ -161,134 +153,6 @@ export default function SalesPage() {
             </div>
           </div>
         </section>
-
-        {/* Packages */}
-        <section id="packages" className="mx-auto max-w-6xl scroll-mt-20 px-6 py-16 md:py-20">
-          <SectionHeading
-            eyebrow="Packages"
-            title="Pick the package that fits your clinic today"
-            text="Launch prices for early clinics. ₱0 setup on every package, and you can upgrade any time."
-          />
-          <div className="mt-12 grid gap-6 lg:grid-cols-3">
-            {PLAN_LIST.map((plan) => {
-              const featured = plan.tier === "B";
-              return (
-                <div
-                  key={plan.tier}
-                  className={cn(
-                    "relative flex flex-col rounded-2xl border bg-white p-6",
-                    featured && "border-teal-600 shadow-lg ring-1 ring-teal-600",
-                  )}
-                >
-                  {featured && (
-                    <span className="absolute -top-3 left-6 rounded-full bg-teal-600 px-3 py-0.5 text-xs font-semibold text-white">
-                      Most popular
-                    </span>
-                  )}
-                  <p className="text-sm font-medium text-slate-500">Package {plan.tier}</p>
-                  <h3 className="text-xl font-bold">{plan.name}</h3>
-                  <p className="mt-4 text-4xl font-bold">
-                    {formatPeso(plan.launchPricePhp)}
-                    <span className="text-base font-normal text-slate-500">/mo</span>
-                  </p>
-                  <p className="mt-1 text-xs text-slate-500">
-                    Launch price · regular <span className="line-through">{formatPeso(plan.regularPricePhp)}</span>/mo
-                  </p>
-                  <p className="mt-1 text-xs text-slate-500">
-                    {formatPeso(plan.setupFeePhp)} setup · {plan.term}
-                  </p>
-                  <dl className="mt-5 grid grid-cols-2 gap-2 rounded-lg bg-slate-50 p-3 text-xs">
-                    <Limit label="Doctors" value={formatLimit(plan.maxDoctors)} />
-                    <Limit label="Staff" value={formatLimit(plan.maxStaff)} />
-                    <Limit label="Branches" value={plan.branches.replace(/ branch(es)?$/, "")} />
-                    <Limit
-                      label="Storage"
-                      value={`${formatGigabytes(plan.storageQuotaBytes)}${plan.tier === "C" ? "+" : ""}`}
-                    />
-                  </dl>
-                  <ul className="mt-5 flex-1 space-y-2 text-sm">
-                    {plan.features.map((feature) => (
-                      <li key={feature} className="flex gap-2">
-                        <Check className="mt-0.5 size-4 shrink-0 text-teal-600" aria-hidden />
-                        {feature}
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="mt-6 grid gap-2">
-                    <Button asChild className={featured ? "bg-teal-600 hover:bg-teal-700" : ""} variant={featured ? "default" : "outline"}>
-                      <a href="#book-demo">Book a demo</a>
-                    </Button>
-                    {demoMode && (
-                      <Button asChild variant="ghost" size="sm">
-                        {/* Full page load so proxy.ts can switch the tenant. */}
-                        <a href={`/?demo=${DEMO_SLUGS[plan.tier]}`}>See the Package {plan.tier} demo</a>
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Add-ons */}
-        <section id="add-ons" className="scroll-mt-20 border-y bg-slate-50">
-          <div className="mx-auto max-w-6xl px-6 py-16">
-            <SectionHeading
-              eyebrow="Add-ons"
-              title="Pay only for the extras you use"
-              text="Add-ons work with every package, Package C included, and can be switched on or off anytime."
-            />
-            <div className="mt-10 grid gap-6 md:grid-cols-3">
-              {SALES_ADDONS.map((addon) => (
-                <div key={addon.key} className="rounded-xl border bg-white p-5">
-                  <h3 className="font-semibold">{addon.name}</h3>
-                  <p className="mt-3 text-2xl font-bold">
-                    {addon.price} <span className="text-sm font-normal text-slate-500">{addon.unit}</span>
-                  </p>
-                  <p className="mt-2 text-sm text-slate-600">{addon.blurb}</p>
-                </div>
-              ))}
-            </div>
-            <p className="mt-4 text-xs text-slate-500">
-              Email booking confirmations and reminders are free on every package.
-            </p>
-          </div>
-        </section>
-
-        {/* Live demo */}
-        {demoMode && (
-          <section id="live-demo" className="mx-auto max-w-6xl scroll-mt-20 px-6 py-16 md:py-20">
-            <SectionHeading
-              eyebrow="Live demo"
-              title="Click around a real clinic before you talk to us"
-              text="Three sample clinics with fictional patients. Open the public website a patient sees, or sign in to the staff app as the owner, doctor or secretary."
-            />
-            <div className="mt-10 grid gap-6 md:grid-cols-3">
-              {PLAN_LIST.map((plan) => (
-                <div key={plan.tier} className="rounded-xl border p-5">
-                  <p className="text-sm text-slate-500">Package {plan.tier}</p>
-                  <h3 className="font-semibold">{plan.name} demo</h3>
-                  <div className="mt-4 grid gap-2">
-                    <Button asChild variant="outline" className="justify-start">
-                      <a href={`/?demo=${DEMO_SLUGS[plan.tier]}`}>
-                        <Globe className="size-4" aria-hidden /> Clinic website & booking
-                      </a>
-                    </Button>
-                    <Button asChild variant="outline" className="justify-start">
-                      <a href={`/login?demo=${DEMO_SLUGS[plan.tier]}`}>
-                        <ClipboardList className="size-4" aria-hidden /> Staff app: queue & charts
-                      </a>
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <p className="mt-4 text-xs text-slate-500">
-              Use the floating Sales demo bar at the bottom to switch packages, or its exit button to come back here.
-            </p>
-          </section>
-        )}
 
         {/* Privacy */}
         <section id="privacy" className="scroll-mt-20 bg-slate-900 text-white">
@@ -347,12 +211,13 @@ export default function SalesPage() {
               <h2 className="mt-2 text-3xl font-bold tracking-tight">See {BRAND.product} with your own clinic in mind</h2>
               <p className="mt-4 text-slate-600">
                 A free 30-minute walkthrough, online or at your clinic. We&apos;ll show you booking, the queue and charts,
-                and recommend the right package. No commitment.
+                then send you the package and pricing that fit your clinic. No commitment.
               </p>
               <ul className="mt-6 space-y-2 text-sm">
                 {[
                   "We reply within one business day",
-                  "Setup in days, not months, with ₱0 setup fee",
+                  "A package recommended for your clinic's size",
+                  "Setup in days, not months",
                   "We help move your existing patient list",
                 ].map((item) => (
                   <li key={item} className="flex gap-2">
@@ -377,8 +242,8 @@ export default function SalesPage() {
             </p>
           </div>
           <nav className="flex gap-5">
-            <a href="#packages" className="hover:text-slate-900">
-              Packages
+            <a href="#features" className="hover:text-slate-900">
+              Features
             </a>
             <a href="#privacy" className="hover:text-slate-900">
               Data privacy
@@ -393,19 +258,6 @@ export default function SalesPage() {
   );
 }
 
-function Logo({ className }: { className?: string }) {
-  return (
-    <span className={cn("inline-flex items-center gap-2 font-bold text-slate-900", className)} title={BRAND_CREDIT}>
-      <span className="inline-flex size-7 items-center justify-center rounded-lg bg-teal-600 text-white">
-        <ShieldCheck className="size-4" aria-hidden />
-      </span>
-      <span>
-        VELTY<span className="text-teal-600">Care</span>
-      </span>
-    </span>
-  );
-}
-
 function SiteNav() {
   return (
     <header className="sticky top-0 z-40 border-b bg-white/90 backdrop-blur">
@@ -417,11 +269,8 @@ function SiteNav() {
           <a href="#features" className="hover:text-slate-900">
             Features
           </a>
-          <a href="#packages" className="hover:text-slate-900">
-            Packages
-          </a>
-          <a href="#add-ons" className="hover:text-slate-900">
-            Add-ons
+          <a href="#privacy" className="hover:text-slate-900">
+            Data privacy
           </a>
           <a href="#faq" className="hover:text-slate-900">
             FAQ
@@ -440,26 +289,6 @@ function SiteNav() {
   );
 }
 
-function SectionHeading({ eyebrow, title, text }: { eyebrow: string; title: string; text?: string }) {
-  return (
-    <div className="mx-auto max-w-2xl text-center">
-      <p className="text-sm font-semibold tracking-wide text-teal-700 uppercase">{eyebrow}</p>
-      <h2 className="mt-2 text-3xl font-bold tracking-tight text-balance">{title}</h2>
-      {text && <p className="mt-3 text-slate-600">{text}</p>}
-    </div>
-  );
-}
-
-function Limit({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-slate-500">{label}</dt>
-      <dd className="font-semibold text-slate-900">{value}</dd>
-    </div>
-  );
-}
-
-/** A small illustrative mock of the live queue, drawn in HTML. */
 function HeroMock() {
   const rows = [
     { n: 12, name: "Patient #12", status: "In consult", tone: "bg-teal-100 text-teal-800" },
