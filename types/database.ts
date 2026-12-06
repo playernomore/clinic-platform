@@ -79,14 +79,14 @@ export type AppointmentRow = {
   checked_in_at: string | null;
   consult_started_at: string | null;
   completed_at: string | null;
-  /** 005: latest SMS confirmation result for online bookings. */
+  /** 006: latest SMS confirmation result for online bookings. */
   confirmation_status: ConfirmationStatus | null;
   created_at: string;
 };
 
 export type ConfirmationStatus = "sent" | "failed" | "skipped";
 
-/** 005: one row per confirmation send attempt. No phone, email or message text. */
+/** 006: one row per confirmation send attempt. No phone, email or message text. */
 export type BookingNotificationRow = {
   id: string;
   clinic_id: string;

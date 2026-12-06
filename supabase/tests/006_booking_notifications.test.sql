@@ -49,4 +49,4 @@ SELECT pg_temp.check(count(*) = 2, 'clinic B secretary sees log') FROM booking_n
 SELECT set_config('request.jwt.claim.sub', (SELECT user_id::text FROM clinic_members WHERE clinic_id = 'a0000000-0000-4000-8000-00000000000a' AND role = 'owner' AND user_id NOT IN (SELECT user_id FROM clinic_members WHERE clinic_id = 'b0000000-0000-4000-8000-00000000000b') LIMIT 1), false);
 SELECT pg_temp.check(count(*) = 0, 'clinic A owner sees nothing') FROM booking_notifications;
 RESET ROLE;
-\echo ===== 005 OK
+\echo ===== 006 OK

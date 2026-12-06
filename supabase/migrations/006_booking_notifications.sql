@@ -1,4 +1,4 @@
--- 005: booking confirmations (SMS / email) delivery log.
+-- 006: booking confirmations (SMS / email) delivery log.
 --
 --   * appointments.confirmation_status: latest SMS confirmation result for an
 --     online booking, shown as a badge on the front-desk queue card. Changes
