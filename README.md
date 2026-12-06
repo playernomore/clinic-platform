@@ -133,6 +133,20 @@ auth/storage schemas) and runs `supabase/tests/003_queue_and_records.test.sql`.
 - **Admin**: `/admin/clinics/[id]` "Confirmations & reminders" card turns the SMS add-on on/off
   (`admin.sms_addon_changed` audit row) and previews tomorrow's reminders. The clinic list shows an SMS column.
 
+## Reports add-on
+
+- `/app/reports` for owners and doctors: visits, completed / no-show / cancelled, online vs walk-in, unique and
+  new patients, Senior/PWD visits, fees logged, average wait and consult times, visits by day and hour, by doctor,
+  by branch and by payment (HMO / cash), plus confirmation and reminder message counts. Filters: preset periods or
+  custom dates (max 366 days), and branch. CSV download at `/api/reports/export`.
+- Paid add-on: ₱990/mo for Package A and B (`clinics.reports_addon_enabled`, platform-set), included in Package C
+  (`lib/plans.ts` `ADDONS`). Clinics without it see a blurred sample with an upsell card.
+- `008_reports_addon.sql`: `clinic_has_reports()` and `clinic_report(clinic, from, to, branch)` (clinicians only,
+  raises `addon_required` / `invalid_range`). Aggregates only; no patient names leave the database.
+- Audit: `reports.viewed`, `reports.exported`, `admin.reports_addon_changed`. Admin `/admin/clinics/[id]` has a
+  "Reports" card to switch it on; the clinic list shows a Reports column.
+- Demo mode builds a deterministic sample from the demo clinics (today comes from the live demo queue).
+
 ## Project layout
 
 ```

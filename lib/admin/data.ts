@@ -152,6 +152,7 @@ export async function createClinic(admin: PlatformAdmin, input: NewClinicInput, 
     storage_quota_bytes: input.limits.storage_quota_bytes,
     drive_sync_enabled: input.limits.drive_sync_enabled,
     sms_addon_enabled: false,
+    reports_addon_enabled: false,
     theme_config: starterTheme({ tier: input.tier, specialty: input.specialty, city: input.city }),
     status: "active" as ClinicStatus,
   };
@@ -293,6 +294,30 @@ export async function setSmsAddon(
     message: enabled
       ? "SMS add-on on: bookings get SMS confirmations and day-before SMS reminders."
       : "SMS add-on off: confirmations and reminders go by email only.",
+  };
+}
+
+/** Paid Reports add-on for Package A/B (Package C includes reports). */
+export async function setReportsAddon(
+  admin: PlatformAdmin,
+  clinicId: string,
+  enabled: boolean,
+  now: Date,
+): Promise<AdminResult> {
+  if (admin.mode === "demo") {
+    try {
+      demoUpdateClinic(clinicId, { reports_addon_enabled: enabled });
+    } catch (error) {
+      return fail(registryMessage(error));
+    }
+  } else {
+    const { error } = await createAdminClient().from("clinics").update({ reports_addon_enabled: enabled }).eq("id", clinicId);
+    if (error) return fail("The Reports add-on could not be saved.");
+  }
+  await audit(admin, clinicId, "admin.reports_addon_changed", { enabled }, now);
+  return {
+    ok: true,
+    message: enabled ? "Reports add-on on: owners and doctors can open Reports." : "Reports add-on off.",
   };
 }
 

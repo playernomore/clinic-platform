@@ -38,6 +38,8 @@ export type ClinicRow = {
   drive_sync_enabled: boolean;
   /** 006: paid SMS confirmation add-on, platform-set. */
   sms_addon_enabled: boolean;
+  /** 008: paid Reports add-on for Package A/B (Package C always has reports). */
+  reports_addon_enabled: boolean;
   theme_config: Json;
   /** 005 */
   status: ClinicStatus;
@@ -306,6 +308,11 @@ export type Database = {
       set_booking_email: {
         Args: { p_clinic_id: string; p_booking_ref: string; p_email: string };
         Returns: undefined;
+      };
+      clinic_has_reports: { Args: { target_clinic_id: string }; Returns: boolean };
+      clinic_report: {
+        Args: { p_clinic_id: string; p_from: string; p_to: string; p_branch?: string | null };
+        Returns: Json;
       };
       due_reminder_rows: { Args: { p_day: string; p_clinic_id?: string | null }; Returns: DueReminderRow[] };
       claim_due_reminders: { Args: { p_day: string; p_limit?: number }; Returns: DueReminderRow[] };

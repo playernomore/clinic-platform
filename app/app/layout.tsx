@@ -56,7 +56,7 @@ async function ActiveClinic() {
 
 async function RoleNav() {
   const ctx = await getStaffContext();
-  return <AppNav owner={ctx?.role === "owner"} />;
+  return <AppNav owner={ctx?.role === "owner"} clinician={ctx?.role === "owner" || ctx?.role === "doctor"} />;
 }
 
 async function AdminLink() {
