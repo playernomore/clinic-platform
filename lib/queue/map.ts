@@ -17,6 +17,7 @@ export function toQueueItem(appt: AppointmentRow, patient: PatientSummary | unde
     doctor: appt.requested_doctor,
     hmo: appt.hmo_provider,
     bookingRef: appt.booking_ref,
+    confirmation: appt.confirmation_status ?? null,
     patient: {
       id: appt.patient_id,
       name: patient?.full_name ?? "Unknown patient",

@@ -99,6 +99,21 @@ auth/storage schemas) and runs `supabase/tests/003_queue_and_records.test.sql`.
   Needs `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URI`, `DRIVE_TOKEN_KEY`, `CRON_SECRET`
   and `SUPABASE_SERVICE_ROLE_KEY`; the demo simulates the connection.
 
+## Booking bot protection & confirmations
+
+- **Bot protection** on `/sites/[clinicSlug]/book` (`submitBooking`): honeypot field + minimum fill time,
+  per-IP throttle (`lib/security/throttle.ts`, 5 bookings / 10 min, in memory per instance), and
+  Cloudflare Turnstile verified server-side (`lib/security/turnstile.ts`) when
+  `NEXT_PUBLIC_TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` are set. If Cloudflare's siteverify is
+  unreachable the booking is allowed (logged), so an outage doesn't block patients.
+- **Confirmations** (`lib/notify/*`): SMS via Semaphore to every online booking, plus email via Resend
+  when the patient enters one (optional, not stored). Sent after the response with `after()`; no patient
+  name or medical detail in the text. Results go to `booking_notifications` (no phone/email/body stored)
+  and `appointments.confirmation_status`, shown as an "SMS sent / SMS failed" badge on the queue.
+  Logging needs `SUPABASE_SERVICE_ROLE_KEY`.
+- Demo mode or missing keys: nothing is sent; the success screen shows a preview of the SMS.
+- Env: `SEMAPHORE_API_KEY`, `SEMAPHORE_SENDER_NAME`, `RESEND_API_KEY`, `BOOKING_EMAIL_FROM`.
+
 ## Project layout
 
 ```

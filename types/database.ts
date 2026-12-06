@@ -79,6 +79,23 @@ export type AppointmentRow = {
   checked_in_at: string | null;
   consult_started_at: string | null;
   completed_at: string | null;
+  /** 005: latest SMS confirmation result for online bookings. */
+  confirmation_status: ConfirmationStatus | null;
+  created_at: string;
+};
+
+export type ConfirmationStatus = "sent" | "failed" | "skipped";
+
+/** 005: one row per confirmation send attempt. No phone, email or message text. */
+export type BookingNotificationRow = {
+  id: string;
+  clinic_id: string;
+  appointment_id: string;
+  channel: "sms" | "email";
+  status: ConfirmationStatus;
+  provider: string;
+  provider_message_id: string | null;
+  error_code: string | null;
   created_at: string;
 };
 
@@ -166,6 +183,10 @@ export type Database = {
       clinic_drive_connections: Table<DriveConnectionRow, "clinic_id" | "refresh_token_enc" | "root_folder_id">;
       drive_folders: Table<DriveFolderRow, "clinic_id" | "patient_id" | "folder_id">;
       drive_backup_items: Table<DriveBackupItemRow, "record_id" | "clinic_id" | "status">;
+      booking_notifications: Table<
+        BookingNotificationRow,
+        "clinic_id" | "appointment_id" | "channel" | "status" | "provider"
+      >;
     };
     Views: { [_ in never]: never };
     Functions: {
@@ -227,6 +248,18 @@ export type Database = {
           p_target_table: string;
           p_target_id?: string | null;
           p_details?: Json;
+        };
+        Returns: string;
+      };
+      record_booking_notification: {
+        Args: {
+          p_clinic_id: string;
+          p_booking_ref: string;
+          p_channel: "sms" | "email";
+          p_status: ConfirmationStatus;
+          p_provider: string;
+          p_provider_message_id?: string | null;
+          p_error_code?: string | null;
         };
         Returns: string;
       };

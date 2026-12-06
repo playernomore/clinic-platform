@@ -2,10 +2,11 @@
 
 import { useActionState, useRef, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
-import { CalendarCheck, CircleCheck, Info, LoaderCircle, MapPin, RefreshCw } from "lucide-react";
+import { CalendarCheck, CircleCheck, Info, LoaderCircle, Mail, MapPin, MessageSquareText, RefreshCw } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Turnstile } from "@/components/site/turnstile";
 import type { BookableDate } from "@/lib/booking/slots";
 import { formatSlot } from "@/lib/booking/slots";
 import { cn } from "@/lib/utils";
@@ -23,6 +24,8 @@ export type BookingFormProps = {
   initialBranchId: string | null;
   initialDoctorId: string | null;
   demo: boolean;
+  /** Cloudflare Turnstile site key, or null when bot checks run without it. */
+  turnstileSiteKey: string | null;
 };
 
 const ANY_DOCTOR = "any";
@@ -47,8 +50,14 @@ export function BookingForm(props: BookingFormProps) {
   const [, startLoading] = useTransition();
   const requestId = useRef(0);
 
-  const [details, setDetails] = useState({ fullName: "", mobile: "", birthDate: "", hmo: "", consent: false });
+  const [details, setDetails] = useState({ fullName: "", mobile: "", email: "", birthDate: "", hmo: "", consent: false });
   const [state, formAction, submitting] = useActionState<BookingState, FormData>(submitBooking, { status: "idle" });
+
+  // When the details step first opened (bots submit instantly).
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  // Each Turnstile token works once: remount the widget after every failed submit.
+  const [attempt, setAttempt] = useState<{ after: BookingState; n: number }>({ after: state, n: 0 });
+  if (attempt.after !== state) setAttempt({ after: state, n: attempt.n + 1 });
 
   const branchReady = !multiBranch || branchId !== null;
   const doctorReady = branchReady && (!chooseDoctor || doctorId !== null);
@@ -133,6 +142,14 @@ export function BookingForm(props: BookingFormProps) {
       <input type="hidden" name="doctorId" value={doctorId === ANY_DOCTOR ? "" : (doctorId ?? "")} />
       <input type="hidden" name="date" value={date ?? ""} />
       <input type="hidden" name="time" value={time ?? ""} />
+      <input type="hidden" name="startedAt" value={startedAt ?? ""} />
+      {/* Honeypot: hidden from people and screen readers; bots tend to fill every field. */}
+      <div aria-hidden className="pointer-events-none absolute -left-[9999px] h-px w-px overflow-hidden opacity-0">
+        <label>
+          Website
+          <input type="text" name="website" tabIndex={-1} autoComplete="off" defaultValue="" />
+        </label>
+      </div>
 
       {props.demo && (
         <p className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
@@ -229,6 +246,7 @@ export function BookingForm(props: BookingFormProps) {
                         aria-checked={slot === time}
                         onClick={() => {
                           setTime(slot);
+                          setStartedAt((value) => value ?? Date.now());
                           markEdited(["slot"]);
                         }}
                         className={cn(
@@ -278,7 +296,7 @@ export function BookingForm(props: BookingFormProps) {
                 placeholder="Juan Dela Cruz"
               />
             </Field>
-            <Field label="Mobile number" htmlFor="mobile" error={fieldErrors.mobile} hint="The clinic will use this to confirm your visit.">
+            <Field label="Mobile number" htmlFor="mobile" error={fieldErrors.mobile} hint="We'll text your booking confirmation to this number.">
               <Input
                 id="mobile"
                 name="mobile"
@@ -290,6 +308,25 @@ export function BookingForm(props: BookingFormProps) {
                 onChange={(event) => updateDetails({ mobile: event.target.value })}
                 aria-invalid={!!fieldErrors.mobile}
                 placeholder="0917 123 4567"
+              />
+            </Field>
+            <Field
+              label="Email (optional)"
+              htmlFor="email"
+              error={fieldErrors.email}
+              hint="Get a copy of the confirmation by email. Used only for this booking."
+            >
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                maxLength={254}
+                value={details.email}
+                onChange={(event) => updateDetails({ email: event.target.value })}
+                aria-invalid={!!fieldErrors.email}
+                placeholder="juan@example.com"
               />
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -333,12 +370,16 @@ export function BookingForm(props: BookingFormProps) {
                   aria-invalid={!!fieldErrors.consent}
                 />
                 <span>
-                  I agree that {props.clinicName} may collect and use my name, mobile number and birth date to schedule
-                  and prepare for this visit, in line with the Data Privacy Act of 2012 (RA 10173).
+                  I agree that {props.clinicName} may collect and use my name, mobile number, email (if given) and
+                  birth date to schedule and prepare for this visit and to send me a booking confirmation, in line with the Data Privacy Act of 2012 (RA 10173).
                 </span>
               </label>
               {fieldErrors.consent && <p className="mt-1 text-sm text-destructive">{fieldErrors.consent}</p>}
             </div>
+
+            {props.turnstileSiteKey && (
+              <Turnstile key={attempt.n} siteKey={props.turnstileSiteKey} action="booking" />
+            )}
 
             {state.status === "error" && (
               <p role="alert" className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
@@ -475,6 +516,7 @@ function Confirmation({
         Please arrive 15 minutes early and show this reference at the front desk. Bring a valid ID, your HMO card, and
         your Senior/PWD ID if you have one.
       </p>
+      <ConfirmationNotice confirmations={state.confirmations} />
       {state.demo && (
         <p className="mx-auto mt-4 max-w-sm text-xs text-amber-700">Demo mode: this booking was not saved.</p>
       )}
@@ -484,6 +526,41 @@ function Confirmation({
       >
         Back to clinic website
       </Link>
+    </div>
+  );
+}
+
+function ConfirmationNotice({
+  confirmations,
+}: {
+  confirmations: Extract<BookingState, { status: "success" }>["confirmations"];
+}) {
+  const { sms, email, smsPreview } = confirmations;
+  return (
+    <div className="mx-auto mt-6 max-w-sm space-y-2 text-left text-sm">
+      {sms === "queued" ? (
+        <p className="flex items-start gap-2">
+          <MessageSquareText className="mt-0.5 size-4 shrink-0 text-[var(--clinic-primary)]" aria-hidden />
+          A confirmation SMS is on its way to your mobile number.
+        </p>
+      ) : (
+        smsPreview && (
+          <div className="rounded-lg border border-dashed p-3">
+            <p className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+              <MessageSquareText className="size-3.5" aria-hidden /> Preview: the SMS the patient would receive
+            </p>
+            <p className="mt-2 rounded-lg bg-muted px-3 py-2 text-[13px] leading-snug">{smsPreview}</p>
+          </div>
+        )
+      )}
+      {email !== "off" && (
+        <p className="flex items-start gap-2 text-muted-foreground">
+          <Mail className="mt-0.5 size-4 shrink-0" aria-hidden />
+          {email === "queued"
+            ? "A copy of this confirmation was sent to your email."
+            : "In live mode, a copy of this confirmation is also emailed."}
+        </p>
+      )}
     </div>
   );
 }

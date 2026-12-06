@@ -6,6 +6,7 @@ import { Lock } from "lucide-react";
 import { PageSkeleton } from "@/components/site/page-skeleton";
 import { datesForBranch, resolveSelection } from "@/lib/booking/booking";
 import { isDemoBooking } from "@/lib/booking/store";
+import { turnstileSiteKey } from "@/lib/security/turnstile";
 import { loadSite } from "@/lib/site";
 import { currentTime } from "@/lib/time";
 import { BookingForm, type BookingFormProps } from "./booking-form";
@@ -58,6 +59,7 @@ async function Booking({
       preset.branch?.id ?? (preset.doctor?.branches.length === 1 ? preset.doctor.branches[0] : null),
     initialDoctorId: preset.doctor?.id ?? null,
     demo: isDemoBooking(),
+    turnstileSiteKey: turnstileSiteKey(),
   };
 
   return (
