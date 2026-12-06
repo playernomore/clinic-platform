@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
+import { demoClinicById } from "@/lib/demo/clinic-registry";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 
@@ -11,11 +12,9 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
  * service role because the public clinic lookup does not expose the flag.
  */
 
-/** Demo data without Supabase: only the Package C demo has the add-on (matches seed.sql). */
-const DEMO_SMS_ADDON = new Set(["c0000000-0000-4000-8000-00000000000c"]);
-
 export const smsAddonEnabled = cache(async (clinicId: string): Promise<boolean> => {
-  if (!isSupabaseConfigured()) return DEMO_SMS_ADDON.has(clinicId);
+  // Demo (no Supabase): the in-memory clinic registry; Package C demo has it on.
+  if (!isSupabaseConfigured()) return demoClinicById(clinicId)?.sms_addon_enabled ?? false;
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return false;
   try {
     const { data, error } = await createAdminClient()

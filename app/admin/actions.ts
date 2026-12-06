@@ -1,0 +1,152 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+
+import { getPlatformAdmin } from "@/lib/admin/auth";
+import {
+  adminInviteMember,
+  adminSetMemberActive,
+  changePackage,
+  createClinic,
+  setClinicStatus,
+  updateClinicDetails,
+} from "@/lib/admin/data";
+import {
+  parseDomain,
+  parseEmail,
+  parseName,
+  parseQuotaGb,
+  parseRole,
+  parseSeats,
+  parseSlug,
+  parseStatus,
+  parseTier,
+} from "@/lib/admin/validate";
+import { packageDefaults } from "@/lib/settings/limits";
+import { currentTime } from "@/lib/time";
+
+export type AdminFormState = {
+  status: "idle" | "ok" | "error";
+  message?: string;
+  blockers?: string[];
+  warnings?: string[];
+  at?: number;
+};
+
+function error(message: string): AdminFormState {
+  return { status: "error", message, at: Date.now() };
+}
+
+function optionalText(value: FormDataEntryValue | null, max: number): string | null {
+  const text = String(value ?? "").trim();
+  return text ? text.slice(0, max) : null;
+}
+
+export async function createClinicAction(_prev: AdminFormState, form: FormData): Promise<AdminFormState> {
+  const admin = await getPlatformAdmin();
+  if (!admin) return error("Only ClinicSuite platform admins can create clinics.");
+
+  const name = parseName(form.get("name"));
+  const slug = parseSlug(form.get("slug"));
+  const tier = parseTier(form.get("tier"));
+  const domain = parseDomain(form.get("customDomain"));
+  const email = parseEmail(form.get("ownerEmail"));
+  for (const parsed of [name, slug, tier, domain, email]) if (!parsed.ok) return error(parsed.error);
+  if (!name.ok || !slug.ok || !tier.ok || !domain.ok || !email.ok) return error("Check the form.");
+  if (domain.value && tier.value === "A") return error("Custom domains come with Package B and C. Package A uses the clinic's ClinicSuite address.");
+
+  const result = await createClinic(
+    admin,
+    {
+      name: name.value,
+      slug: slug.value,
+      tier: tier.value,
+      customDomain: domain.value,
+      ownerEmail: email.value,
+      specialty: optionalText(form.get("specialty"), 80),
+      city: optionalText(form.get("city"), 80),
+      limits: packageDefaults(tier.value),
+    },
+    currentTime(),
+  );
+  if (!result.ok || !result.id) return error(result.message);
+  revalidatePath("/admin");
+  redirect(`/admin/clinics/${result.id}?created=1`);
+}
+
+export async function changePackageAction(_prev: AdminFormState, form: FormData): Promise<AdminFormState> {
+  const admin = await getPlatformAdmin();
+  if (!admin) return error("Only ClinicSuite platform admins can change packages.");
+  const clinicId = String(form.get("clinicId") ?? "");
+  const tier = parseTier(form.get("tier"));
+  if (!tier.ok) return error(tier.error);
+
+  const defaults = packageDefaults(tier.value);
+  let change = { ...defaults };
+  if (form.get("override") === "on") {
+    const doctors = parseSeats(form.get("maxDoctors"), "Doctor seats");
+    const staff = parseSeats(form.get("maxStaff"), "Staff seats");
+    const quota = parseQuotaGb(form.get("quotaGb"));
+    for (const parsed of [doctors, staff, quota]) if (!parsed.ok) return error(parsed.error);
+    if (!doctors.ok || !staff.ok || !quota.ok) return error("Check the limits.");
+    change = { ...change, max_doctors: doctors.value, max_staff: staff.value, storage_quota_bytes: quota.value };
+  }
+  change.drive_sync_enabled = tier.value !== "A" && form.get("driveSync") === "on";
+
+  const result = await changePackage(admin, clinicId, change, currentTime());
+  revalidatePath(`/admin/clinics/${clinicId}`);
+  revalidatePath("/admin");
+  return {
+    status: result.ok ? "ok" : "error",
+    message: result.message,
+    blockers: result.blockers,
+    warnings: result.warnings,
+    at: Date.now(),
+  };
+}
+
+export async function updateDetailsAction(_prev: AdminFormState, form: FormData): Promise<AdminFormState> {
+  const admin = await getPlatformAdmin();
+  if (!admin) return error("Only ClinicSuite platform admins can change clinic details.");
+  const clinicId = String(form.get("clinicId") ?? "");
+  const name = parseName(form.get("name"));
+  const domain = parseDomain(form.get("customDomain"));
+  if (!name.ok) return error(name.error);
+  if (!domain.ok) return error(domain.error);
+  const result = await updateClinicDetails(admin, clinicId, { name: name.value, custom_domain: domain.value }, currentTime());
+  revalidatePath(`/admin/clinics/${clinicId}`);
+  return { status: result.ok ? "ok" : "error", message: result.message, at: Date.now() };
+}
+
+export async function setStatusAction(clinicId: string, rawStatus: string): Promise<AdminFormState> {
+  const admin = await getPlatformAdmin();
+  if (!admin) return error("Only ClinicSuite platform admins can suspend clinics.");
+  const status = parseStatus(rawStatus);
+  if (!status.ok) return error(status.error);
+  const result = await setClinicStatus(admin, clinicId, status.value, currentTime());
+  revalidatePath(`/admin/clinics/${clinicId}`);
+  revalidatePath("/admin");
+  return { status: result.ok ? "ok" : "error", message: result.message, at: Date.now() };
+}
+
+export async function adminInviteAction(_prev: AdminFormState, form: FormData): Promise<AdminFormState> {
+  const admin = await getPlatformAdmin();
+  if (!admin) return error("Only ClinicSuite platform admins can add staff here.");
+  const clinicId = String(form.get("clinicId") ?? "");
+  const email = parseEmail(form.get("email"));
+  const role = parseRole(form.get("role"));
+  if (!email.ok) return error(email.error);
+  if (!role.ok) return error(role.error);
+  const result = await adminInviteMember(admin, clinicId, email.value, role.value, currentTime());
+  revalidatePath(`/admin/clinics/${clinicId}`);
+  return { status: result.ok ? "ok" : "error", message: result.message, at: Date.now() };
+}
+
+export async function adminMemberActiveAction(clinicId: string, memberId: string, active: boolean): Promise<AdminFormState> {
+  const admin = await getPlatformAdmin();
+  if (!admin) return error("Only ClinicSuite platform admins can change staff here.");
+  const result = await adminSetMemberActive(admin, clinicId, memberId, active, currentTime());
+  revalidatePath(`/admin/clinics/${clinicId}`);
+  return { status: result.ok ? "ok" : "error", message: result.message, at: Date.now() };
+}

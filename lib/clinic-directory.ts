@@ -1,13 +1,13 @@
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 
 import type { Database, PublicClinic } from "@/types/database";
-import { DEMO_TENANTS } from "./demo-tenants";
+import { demoPublicClinic } from "./demo/clinic-registry";
 import { getSupabasePublicEnv } from "./supabase/env";
 
 /**
  * Public, cookie-less clinic lookup via the `get_public_clinic` RPC.
  * Safe to call from proxy.ts and from public pages. Falls back to the
- * built-in demo tenants when Supabase is not configured or unreachable.
+ * built-in demo registry (lib/demo/clinic-registry.ts) when Supabase is not configured or unreachable.
  */
 async function lookup(args: { p_slug?: string; p_domain?: string }): Promise<PublicClinic | null> {
   const env = getSupabasePublicEnv();
@@ -20,11 +20,8 @@ async function lookup(args: { p_slug?: string; p_domain?: string }): Promise<Pub
     console.error("get_public_clinic failed", error.message);
   }
 
-  return (
-    DEMO_TENANTS.find((clinic) =>
-      args.p_slug ? clinic.slug === args.p_slug : clinic.custom_domain === args.p_domain,
-    ) ?? null
-  );
+  // Demo mode: the editable in-memory registry (starts as the 3 demo tenants).
+  return demoPublicClinic({ slug: args.p_slug, domain: args.p_domain });
 }
 
 export function getPublicClinicBySlug(slug: string) {

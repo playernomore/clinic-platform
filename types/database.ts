@@ -1,5 +1,5 @@
 // Hand-written to match supabase/migrations/001_init.sql, 002_public_booking.sql
-// 003_queue_and_records.sql and 004_consult_audit_drive.sql.
+// 003_queue_and_records.sql, 004_consult_audit_drive.sql and 005_admin_settings.sql.
 // Regenerate with `supabase gen types typescript --local > types/database.ts`
 // once a Supabase project is linked.
 
@@ -7,6 +7,7 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 
 export type PlanTier = "A" | "B" | "C";
 export type MemberRole = "owner" | "doctor" | "secretary";
+export type ClinicStatus = "active" | "suspended";
 export type VisitType = "online_booking" | "walk_in";
 export type AppointmentStatus =
   | "scheduled"
@@ -38,6 +39,8 @@ export type ClinicRow = {
   /** 006: paid SMS confirmation add-on, platform-set. */
   sms_addon_enabled: boolean;
   theme_config: Json;
+  /** 005 */
+  status: ClinicStatus;
   created_at: string;
 };
 
@@ -165,7 +168,20 @@ export type PublicClinic = Pick<
   | "storage_quota_bytes"
   | "drive_sync_enabled"
   | "theme_config"
+  | "status"
 >;
+
+/** 005: get_clinic_members() row. */
+export type ClinicMemberWithEmail = {
+  id: string;
+  user_id: string;
+  email: string;
+  role: MemberRole;
+  is_active: boolean;
+  invite_pending: boolean;
+};
+
+export type PlatformAdminRow = { user_id: string; created_at: string };
 
 export type Database = {
   public: {
@@ -185,6 +201,7 @@ export type Database = {
       clinic_drive_connections: Table<DriveConnectionRow, "clinic_id" | "refresh_token_enc" | "root_folder_id">;
       drive_folders: Table<DriveFolderRow, "clinic_id" | "patient_id" | "folder_id">;
       drive_backup_items: Table<DriveBackupItemRow, "record_id" | "clinic_id" | "status">;
+      platform_admins: Table<PlatformAdminRow, "user_id">;
       booking_notifications: Table<
         BookingNotificationRow,
         "clinic_id" | "appointment_id" | "channel" | "status" | "provider"
@@ -269,6 +286,10 @@ export type Database = {
         Args: { p_appointment_id: string; p_record_type: RecordType; p_title: string; p_notes: string };
         Returns: MedicalRecordRow;
       };
+      is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      plan_max_branches: { Args: { p_tier: PlanTier }; Returns: number };
+      update_clinic_site: { Args: { p_clinic_id: string; p_theme: Json }; Returns: Json };
+      get_clinic_members: { Args: { p_clinic_id: string }; Returns: ClinicMemberWithEmail[] };
       drive_pending_records: {
         Args: { p_clinic_id: string; p_limit?: number };
         Returns: MedicalRecordRow[];

@@ -1,0 +1,134 @@
+"use client";
+
+import { useActionState, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { Loader2, UserPlus } from "lucide-react";
+
+import { inviteStaffAction, updateStaffAction, type StaffFormState } from "@/app/app/settings/staff/actions";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
+import { cn } from "@/lib/utils";
+import type { MemberRole } from "@/types/database";
+
+export type StaffRow = {
+  id: string;
+  email: string;
+  role: MemberRole;
+  is_active: boolean;
+  invite_pending: boolean;
+  isYou: boolean;
+};
+
+const ROLE_OPTIONS: { value: MemberRole; label: string }[] = [
+  { value: "owner", label: "Owner" },
+  { value: "doctor", label: "Doctor" },
+  { value: "secretary", label: "Front desk" },
+];
+
+export function StaffTable({ rows }: { rows: StaffRow[] }) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+
+  function change(id: string, patch: { role?: MemberRole; is_active?: boolean }) {
+    setBusyId(id);
+    setMessage(null);
+    startTransition(async () => {
+      const result = await updateStaffAction(id, patch);
+      setMessage({ ok: result.ok, text: result.message });
+      setBusyId(null);
+      router.refresh();
+    });
+  }
+
+  return (
+    <div className="space-y-3">
+      <ul className="divide-y rounded-lg border">
+        {rows.map((row) => (
+          <li key={row.id} className={cn("flex flex-wrap items-center gap-3 px-4 py-3", !row.is_active && "bg-muted/40")}>
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-medium">
+                {row.email} {row.isYou && <span className="text-muted-foreground">(you)</span>}
+              </p>
+              <div className="mt-1 flex flex-wrap gap-1.5">
+                {row.invite_pending && <Badge variant="outline">Invite pending</Badge>}
+                {!row.is_active && <Badge variant="secondary">Deactivated</Badge>}
+              </div>
+            </div>
+            <NativeSelect
+              aria-label={`Role for ${row.email}`}
+              className="w-36"
+              value={row.role}
+              disabled={pending || !row.is_active}
+              onChange={(e) => change(row.id, { role: e.target.value as MemberRole })}
+            >
+              {ROLE_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </NativeSelect>
+            <Button
+              variant={row.is_active ? "ghost" : "outline"}
+              size="sm"
+              disabled={pending}
+              onClick={() => change(row.id, { is_active: !row.is_active })}
+            >
+              {busyId === row.id && <Loader2 className="animate-spin" aria-hidden />}
+              {row.is_active ? "Deactivate" : "Reactivate"}
+            </Button>
+          </li>
+        ))}
+      </ul>
+      <p aria-live="polite" className={cn("text-sm", message?.ok === false ? "text-destructive" : "text-emerald-700")}>
+        {message?.text}
+      </p>
+    </div>
+  );
+}
+
+const initial: StaffFormState = { status: "idle" };
+
+export function InviteStaffForm({ doctorsFull, staffFull }: { doctorsFull: boolean; staffFull: boolean }) {
+  const [state, action, pending] = useActionState(inviteStaffAction, initial);
+  const [role, setRole] = useState<MemberRole>(doctorsFull && !staffFull ? "secretary" : "doctor");
+  const full = (role === "doctor" && doctorsFull) || (role === "secretary" && staffFull);
+
+  return (
+    <form action={action} className="space-y-3">
+      <div className="grid gap-3 sm:grid-cols-[1fr_11rem_auto] sm:items-end">
+        <div className="space-y-1.5">
+          <Label htmlFor="invite-email">Email</Label>
+          <Input id="invite-email" name="email" type="email" required placeholder="name@clinic.ph" />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="invite-role">Role</Label>
+          <NativeSelect id="invite-role" name="role" value={role} onChange={(e) => setRole(e.target.value as MemberRole)}>
+            <option value="doctor">Doctor{doctorsFull ? " (full)" : ""}</option>
+            <option value="secretary">Front desk{staffFull ? " (full)" : ""}</option>
+            <option value="owner">Owner</option>
+          </NativeSelect>
+        </div>
+        <Button type="submit" disabled={pending || full}>
+          {pending ? <Loader2 className="animate-spin" aria-hidden /> : <UserPlus aria-hidden />}
+          Send invite
+        </Button>
+      </div>
+      {full && (
+        <p className="text-sm text-amber-700">
+          All {role === "doctor" ? "doctor" : "front desk"} seats in your package are in use. Deactivate someone or ask
+          ClinicSuite to upgrade your package.
+        </p>
+      )}
+      {state.status !== "idle" && (
+        <p aria-live="polite" className={cn("text-sm", state.status === "error" ? "text-destructive" : "text-emerald-700")}>
+          {state.message}
+        </p>
+      )}
+    </form>
+  );
+}

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { AppNav, AppNavFallback } from "@/components/staff/app-nav";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { getPlatformAdmin } from "@/lib/admin/auth";
 import { getStaffContext } from "@/lib/staff/context";
 
 export default function ClinicAppLayout({ children }: LayoutProps<"/app">) {
@@ -21,6 +22,9 @@ export default function ClinicAppLayout({ children }: LayoutProps<"/app">) {
           </div>
           <div className="order-2 ml-auto flex items-center gap-3 sm:order-3">
             <Suspense fallback={null}>
+              <AdminLink />
+            </Suspense>
+            <Suspense fallback={null}>
               <ActiveClinic />
             </Suspense>
             <form action="/auth/signout" method="post">
@@ -31,6 +35,9 @@ export default function ClinicAppLayout({ children }: LayoutProps<"/app">) {
           </div>
         </div>
       </header>
+      <Suspense fallback={null}>
+        <SuspendedBanner />
+      </Suspense>
       <div className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-32 sm:px-6 sm:pt-8">{children}</div>
     </div>
   );
@@ -50,4 +57,26 @@ async function ActiveClinic() {
 async function RoleNav() {
   const ctx = await getStaffContext();
   return <AppNav owner={ctx?.role === "owner"} />;
+}
+
+async function AdminLink() {
+  const admin = await getPlatformAdmin();
+  if (!admin) return null;
+  return (
+    <Button asChild variant="outline" size="sm">
+      <Link href="/admin">Platform admin</Link>
+    </Button>
+  );
+}
+
+/** Suspended clinics keep working here; only the public website and online booking are off. */
+async function SuspendedBanner() {
+  const ctx = await getStaffContext();
+  if (ctx?.clinic.status !== "suspended") return null;
+  return (
+    <div role="status" className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-sm text-amber-900">
+      Your clinic website and online booking are paused. The queue, charts and patient exports still work. Contact
+      ClinicSuite to reactivate.
+    </div>
+  );
 }
