@@ -125,6 +125,13 @@ auth/storage schemas) and runs `supabase/tests/003_queue_and_records.test.sql`.
   Logging needs `SUPABASE_SERVICE_ROLE_KEY`.
 - Demo mode or missing keys: nothing is sent; the success screen shows a preview of the SMS / email.
 - Env: `SEMAPHORE_API_KEY`, `SEMAPHORE_SENDER_NAME`, `RESEND_API_KEY`, `BOOKING_EMAIL_FROM`.
+- **Day-before reminders** (`lib/notify/reminders.ts`, `007_reminders.sql`): Vercel Cron `0 10 * * *` (6 PM Manila)
+  hits `/api/cron/booking-reminders` (`CRON_SECRET`). `claim_due_reminders()` atomically marks tomorrow's
+  still-scheduled online bookings of active clinics (`reminder_sent_at`), so a visit never gets two. Email goes to
+  `appointments.reminder_email` (stored only when the patient gave one and email sending is configured; kept on
+  the appointment, not the chart); SMS only for add-on clinics. Logged as `booking_notifications.kind = 'reminder'`.
+- **Admin**: `/admin/clinics/[id]` "Confirmations & reminders" card turns the SMS add-on on/off
+  (`admin.sms_addon_changed` audit row) and previews tomorrow's reminders. The clinic list shows an SMS column.
 
 ## Project layout
 

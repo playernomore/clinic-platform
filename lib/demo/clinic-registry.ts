@@ -198,6 +198,7 @@ export type DemoClinicPatch = Partial<
     | "max_staff"
     | "storage_quota_bytes"
     | "drive_sync_enabled"
+    | "sms_addon_enabled"
     | "status"
     | "theme_config"
   >

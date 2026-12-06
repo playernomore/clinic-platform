@@ -86,16 +86,36 @@ export type AppointmentRow = {
   completed_at: string | null;
   /** 006: latest booking confirmation result (SMS with the add-on, else email). */
   confirmation_status: ConfirmationStatus | null;
+  /** 007: email typed at booking (with consent), for the day-before reminder. */
+  reminder_email: string | null;
+  reminder_sent_at: string | null;
   created_at: string;
 };
 
 export type ConfirmationStatus = "sent" | "failed" | "skipped";
+
+/** 007: a visit due for its day-before reminder. */
+export type DueReminderRow = {
+  appointment_id: string;
+  clinic_id: string;
+  clinic_name: string;
+  theme_config: Json;
+  sms_addon_enabled: boolean;
+  booking_ref: string;
+  scheduled_at: string;
+  branch_name: string | null;
+  requested_doctor: string | null;
+  mobile_number: string | null;
+  reminder_email: string | null;
+};
 
 /** 006: one row per confirmation send attempt. No phone, email or message text. */
 export type BookingNotificationRow = {
   id: string;
   clinic_id: string;
   appointment_id: string;
+  /** 007 */
+  kind: "confirmation" | "reminder";
   channel: "sms" | "email";
   status: ConfirmationStatus;
   provider: string;
@@ -279,9 +299,16 @@ export type Database = {
           p_provider: string;
           p_provider_message_id?: string | null;
           p_error_code?: string | null;
+          p_kind?: "confirmation" | "reminder";
         };
         Returns: string;
       };
+      set_booking_email: {
+        Args: { p_clinic_id: string; p_booking_ref: string; p_email: string };
+        Returns: undefined;
+      };
+      due_reminder_rows: { Args: { p_day: string; p_clinic_id?: string | null }; Returns: DueReminderRow[] };
+      claim_due_reminders: { Args: { p_day: string; p_limit?: number }; Returns: DueReminderRow[] };
       save_clinical_note: {
         Args: { p_appointment_id: string; p_record_type: RecordType; p_title: string; p_notes: string };
         Returns: MedicalRecordRow;

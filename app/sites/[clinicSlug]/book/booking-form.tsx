@@ -300,7 +300,7 @@ export function BookingForm(props: BookingFormProps) {
             </Field>
             <Field label="Mobile number" htmlFor="mobile" error={fieldErrors.mobile} hint={
                 props.smsConfirmations
-                  ? "We'll text your booking confirmation to this number."
+                  ? "We'll text your booking confirmation and a reminder the day before."
                   : "The clinic will use this to contact you about your visit."
               }
             >
@@ -323,8 +323,8 @@ export function BookingForm(props: BookingFormProps) {
               error={fieldErrors.email}
               hint={
                 props.smsConfirmations
-                  ? "Get a copy of the confirmation by email. Used only for this booking."
-                  : "We'll email your booking confirmation and reference. Used only for this booking."
+                  ? "Get the confirmation and a day-before reminder by email too. Used only for this booking."
+                  : "We'll email your confirmation and a reminder the day before. Used only for this booking."
               }
             >
               <Input
@@ -382,7 +382,8 @@ export function BookingForm(props: BookingFormProps) {
                 />
                 <span>
                   I agree that {props.clinicName} may collect and use my name, mobile number, email (if given) and
-                  birth date to schedule and prepare for this visit and to send me a booking confirmation, in line with the Data Privacy Act of 2012 (RA 10173).
+                  birth date to schedule and prepare for this visit and to send me a booking confirmation and a reminder
+                  the day before, in line with the Data Privacy Act of 2012 (RA 10173).
                 </span>
               </label>
               {fieldErrors.consent && <p className="mt-1 text-sm text-destructive">{fieldErrors.consent}</p>}

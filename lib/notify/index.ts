@@ -43,14 +43,21 @@ export function planConfirmations(job: ConfirmationJob, demo: boolean, smsAddon:
   };
 }
 
-function serviceRoleAvailable(): boolean {
+export function serviceRoleAvailable(): boolean {
   return !!process.env.NEXT_PUBLIC_SUPABASE_URL && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
 }
 
-async function record(job: ConfirmationJob, channel: "sms" | "email", provider: string, result: SendResult) {
+export async function recordNotification(
+  job: { clinicId: string; reference: string },
+  kind: "confirmation" | "reminder",
+  channel: "sms" | "email",
+  provider: string,
+  result: SendResult,
+) {
   if (!serviceRoleAvailable()) return;
   try {
     const { error } = await createAdminClient().rpc("record_booking_notification", {
+      p_kind: kind,
       p_clinic_id: job.clinicId,
       p_booking_ref: job.reference,
       p_channel: channel,
@@ -65,14 +72,29 @@ async function record(job: ConfirmationJob, channel: "sms" | "email", provider: 
   }
 }
 
+/**
+ * Keeps the email the patient consented to on the appointment, so the
+ * day-before reminder can reach it. Only when email sending is set up.
+ */
+async function storeReminderEmail(job: ConfirmationJob) {
+  if (!job.email || !emailConfigured() || !serviceRoleAvailable()) return;
+  const { error } = await createAdminClient().rpc("set_booking_email", {
+    p_clinic_id: job.clinicId,
+    p_booking_ref: job.reference,
+    p_email: job.email,
+  });
+  if (error) console.error("set_booking_email failed:", error.message);
+}
+
 /** Sends whatever planConfirmations() queued. Run it inside after(). Never logs PII. */
 export async function sendConfirmations(job: ConfirmationJob, plan: ConfirmationPlan): Promise<void> {
   const tasks: Promise<void>[] = [];
+  if (plan.email === "queued") tasks.push(storeReminderEmail(job).catch(() => console.error("set_booking_email failed")));
   if (plan.sms === "queued") {
     tasks.push(
       sendSms(job.mobile, plan.smsText).then(async (result) => {
         if (result.status === "failed") console.error("booking sms failed:", result.errorCode);
-        await record(job, "sms", "semaphore", result);
+        await recordNotification(job, "confirmation", "sms", "semaphore", result);
       }),
     );
   }
@@ -86,7 +108,7 @@ export async function sendConfirmations(job: ConfirmationJob, plan: Confirmation
         replyTo: job.replyTo,
       }).then(async (result) => {
         if (result.status === "failed") console.error("booking email failed:", result.errorCode);
-        await record(job, "email", "resend", result);
+        await recordNotification(job, "confirmation", "email", "resend", result);
       }),
     );
   }
