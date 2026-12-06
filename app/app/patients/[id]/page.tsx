@@ -2,15 +2,19 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Download, Stethoscope } from "lucide-react";
 
+import { NoteTimeline } from "@/components/consult/note-timeline";
 import { RecordList } from "@/components/records/record-list";
 import { RecordUploader } from "@/components/records/record-uploader";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ageOn, formatManilaDate, formatManilaTime, formatMobile } from "@/lib/format";
 import { STATUS_LABEL, branchPrefixes, ticketLabel } from "@/lib/queue/rules";
+import { isClinician } from "@/lib/consult/notes";
 import { isUuid } from "@/lib/records/rules";
+import { logAudit } from "@/lib/staff/audit";
 import { requireStaffContext } from "@/lib/staff/context";
 import { getPatientChart, getUsage, maxUploadBytes } from "@/lib/staff/data";
 import { currentTime } from "@/lib/time";
@@ -38,6 +42,11 @@ async function Chart({ params }: { params: Promise<{ id: string }> }) {
   if (!chart) notFound();
 
   const { patient, appointments, records } = chart;
+  await logAudit(ctx, "patient.chart_viewed", "patients", patient.id, {}, now);
+  const clinician = isClinician(ctx.role);
+  const notes = records.filter((record) => record.clinical_notes);
+  const files = records.filter((record) => record.storage_path);
+  const visitDates = new Map(appointments.map((appt) => [appt.id, appt.scheduled_at]));
   const prefixes = branchPrefixes(ctx.theme.branches.map((branch) => branch.name));
   const age = ageOn(patient.birth_date, now);
   const details: [string, string | null][] = [
@@ -53,6 +62,13 @@ async function Chart({ params }: { params: Promise<{ id: string }> }) {
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{patient.full_name}</h1>
         {patient.senior_pwd_id && <Badge variant="secondary">Senior/PWD · 20% discount</Badge>}
+        {clinician && (
+          <Button variant="outline" size="sm" className="sm:ml-auto" asChild>
+            <a href={`/api/patients/${patient.id}/export`}>
+              <Download aria-hidden /> Export records (ZIP)
+            </a>
+          </Button>
+        )}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
@@ -74,7 +90,7 @@ async function Chart({ params }: { params: Promise<{ id: string }> }) {
                 demo={ctx.mode === "demo"}
               />
               <RecordList
-                records={records.map((record) => ({
+                records={files.map((record) => ({
                   id: record.id,
                   title: record.title,
                   recordType: record.record_type,
@@ -86,6 +102,26 @@ async function Chart({ params }: { params: Promise<{ id: string }> }) {
               />
             </CardContent>
           </Card>
+
+          {clinician && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Clinical notes</CardTitle>
+                <CardDescription>Consult notes, prescriptions and certificates. Write new ones from a visit&apos;s consult screen.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <NoteTimeline
+                  notes={notes}
+                  canPrint
+                  empty="No written notes yet."
+                  visitLabel={(note) => {
+                    const at = note.appointment_id ? visitDates.get(note.appointment_id) : null;
+                    return at ? `Visit on ${formatManilaDate(at)}` : null;
+                  }}
+                />
+              </CardContent>
+            </Card>
+          )}
         </div>
 
         <div className="space-y-6">
@@ -128,6 +164,11 @@ async function Chart({ params }: { params: Promise<{ id: string }> }) {
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-1">
                         <Badge variant="outline">{STATUS_LABEL[appt.status]}</Badge>
+                        {["waiting", "in_consult", "completed"].includes(appt.status) && (
+                          <Link href={`/app/consult/${appt.id}`} className="inline-flex items-center gap-1 text-xs hover:underline">
+                            <Stethoscope className="size-3" aria-hidden /> Consult
+                          </Link>
+                        )}
                         {appt.queue_number != null && (
                           <span className="text-xs text-muted-foreground">No. {ticketLabel(appt.queue_number, appt.branch_name ? prefixes[appt.branch_name] : null)}</span>
                         )}

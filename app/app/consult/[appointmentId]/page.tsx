@@ -1,0 +1,228 @@
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowLeft, Download, FileText, Lock } from "lucide-react";
+
+import { ConsultStatusButtons } from "@/components/consult/consult-status";
+import { NoteComposer } from "@/components/consult/note-composer";
+import { NoteTimeline } from "@/components/consult/note-timeline";
+import { RecordList } from "@/components/records/record-list";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { isClinician } from "@/lib/consult/notes";
+import { ageOn, formatManilaDate, formatManilaTime } from "@/lib/format";
+import { STATUS_LABEL, branchPrefixes, ticketLabel } from "@/lib/queue/rules";
+import { isUuid } from "@/lib/records/rules";
+import { logAudit } from "@/lib/staff/audit";
+import { requireStaffContext } from "@/lib/staff/context";
+import { getConsult } from "@/lib/staff/data";
+import { currentTime } from "@/lib/time";
+
+export const metadata: Metadata = { title: "Consult" };
+
+export default function ConsultPage({ params }: PageProps<"/app/consult/[appointmentId]">) {
+  return (
+    <div className="space-y-6">
+      <Link href="/app/queue" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
+        <ArrowLeft className="size-4" aria-hidden /> Queue
+      </Link>
+      <Suspense fallback={<p className="text-muted-foreground">Loading consult…</p>}>
+        <Consult params={params} />
+      </Suspense>
+    </div>
+  );
+}
+
+function certificateTemplate(name: string, age: number | null, sex: string | null, date: string): string {
+  const who = [age != null ? `${age} years old` : null, sex === "F" ? "female" : sex === "M" ? "male" : null]
+    .filter(Boolean)
+    .join(", ");
+  return [
+    `This is to certify that ${name}${who ? `, ${who},` : ""} was seen and examined in this clinic on ${date}.`,
+    "",
+    "Diagnosis:",
+    "",
+    "",
+    "Recommendation:",
+    "",
+    "",
+    "This certificate is issued upon the request of the patient for whatever purpose it may serve, except for medico-legal purposes.",
+  ].join("\n");
+}
+
+async function Consult({ params }: { params: Promise<{ appointmentId: string }> }) {
+  const [{ appointmentId }, ctx] = await Promise.all([params, requireStaffContext()]);
+  if (!isUuid(appointmentId)) notFound();
+  const now = currentTime();
+  const data = await getConsult(ctx, appointmentId, now);
+  if (!data) notFound();
+
+  const { appointment, patient, records } = data;
+  const clinician = isClinician(ctx.role);
+  await logAudit(ctx, "patient.chart_viewed", "patients", patient.id, { via: "consult" }, now);
+
+  const age = ageOn(patient.birth_date, now);
+  const prefixes = branchPrefixes(ctx.theme.branches.map((branch) => branch.name));
+  const ticket = appointment.queue_number
+    ? ticketLabel(appointment.queue_number, appointment.branch_name ? prefixes[appointment.branch_name] : null)
+    : null;
+
+  const notes = records.filter((record) => record.clinical_notes);
+  const thisVisit = notes.filter((note) => note.appointment_id === appointment.id);
+  const earlier = notes.filter((note) => note.appointment_id !== appointment.id);
+  const files = records.filter((record) => record.storage_path);
+  const visitDates = new Map(data.appointments.map((appt) => [appt.id, appt.scheduled_at]));
+  const writable = ["waiting", "in_consult", "completed"].includes(appointment.status);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-start gap-4">
+        {ticket && (
+          <div
+            className="flex h-14 min-w-14 items-center justify-center rounded-lg bg-primary px-2 font-mono text-2xl font-bold text-primary-foreground tabular-nums"
+            aria-label={`Queue number ${ticket}`}
+          >
+            {ticket}
+          </div>
+        )}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{patient.full_name}</h1>
+            <Badge variant={appointment.status === "in_consult" ? "default" : "outline"}>
+              {STATUS_LABEL[appointment.status]}
+            </Badge>
+          </div>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {[
+              age != null ? `${age} years` : null,
+              patient.sex,
+              `${formatManilaDate(appointment.scheduled_at)} · ${formatManilaTime(appointment.scheduled_at)}`,
+              appointment.requested_doctor ?? "Next available doctor",
+              appointment.branch_name,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-1">
+            {appointment.visit_type === "walk_in" && <Badge variant="outline">Walk-in</Badge>}
+            {appointment.hmo_provider && <Badge variant="outline">HMO: {appointment.hmo_provider}</Badge>}
+            {patient.senior_pwd_id && <Badge variant="secondary">Senior/PWD · 20% discount</Badge>}
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" asChild>
+            <Link href={`/app/patients/${patient.id}`}>
+              <FileText aria-hidden /> Full chart
+            </Link>
+          </Button>
+          {clinician && (
+            <Button variant="outline" size="sm" asChild>
+              <a href={`/api/patients/${patient.id}/export`}>
+                <Download aria-hidden /> Export records
+              </a>
+            </Button>
+          )}
+        </div>
+      </div>
+
+      <ConsultStatusButtons appointmentId={appointment.id} status={appointment.status} />
+
+      <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
+        <div className="min-w-0 space-y-6">
+          {clinician ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>Write</CardTitle>
+                <CardDescription>
+                  Saved notes cannot be edited. To correct one, save a new note; both stay in the chart and the audit
+                  log.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {writable ? (
+                  <NoteComposer
+                    appointmentId={appointment.id}
+                    canComplete={appointment.status === "in_consult"}
+                    certTemplate={certificateTemplate(
+                      patient.full_name,
+                      age,
+                      patient.sex,
+                      formatManilaDate(appointment.scheduled_at),
+                    )}
+                  />
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    Notes can be written once the patient has checked in.
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          ) : (
+            <Card>
+              <CardContent className="flex items-start gap-3 pt-6 text-sm text-muted-foreground">
+                <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />
+                Clinical notes are visible to doctors and the clinic owner only (RA 10173). You can still upload
+                files from the patient chart.
+              </CardContent>
+            </Card>
+          )}
+
+          {clinician && (
+            <Card>
+              <CardHeader>
+                <CardTitle>This visit</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <NoteTimeline notes={thisVisit} canPrint empty="Nothing written for this visit yet." />
+              </CardContent>
+            </Card>
+          )}
+        </div>
+
+        <div className="min-w-0 space-y-6">
+          {clinician && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Earlier notes</CardTitle>
+                <CardDescription>{earlier.length ? `${earlier.length} from past visits` : "First visit on record"}</CardDescription>
+              </CardHeader>
+              <CardContent className="max-h-[36rem] overflow-y-auto">
+                <NoteTimeline
+                  notes={earlier}
+                  canPrint
+                  empty="No earlier notes."
+                  visitLabel={(note) => {
+                    const at = note.appointment_id ? visitDates.get(note.appointment_id) : null;
+                    return at ? `Visit on ${formatManilaDate(at)}` : null;
+                  }}
+                />
+              </CardContent>
+            </Card>
+          )}
+          <Card>
+            <CardHeader>
+              <CardTitle>Files &amp; results</CardTitle>
+              <CardDescription>Each opened file is logged. Upload new files from the full chart.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <RecordList
+                emptyText="No files yet."
+                records={files.map((record) => ({
+                  id: record.id,
+                  title: record.title,
+                  recordType: record.record_type,
+                  createdAt: record.created_at,
+                  sizeBytes: record.file_size_bytes,
+                  mimeType: record.mime_type,
+                  hasFile: true,
+                }))}
+              />
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
-import { FileText, MonitorPlay, Radio, RefreshCw, WifiOff } from "lucide-react";
+import { MonitorPlay, Radio, RefreshCw, Stethoscope, WifiOff } from "lucide-react";
 
 import { changeQueueStatus } from "@/app/app/queue/actions";
 import { Badge } from "@/components/ui/badge";
@@ -343,10 +343,10 @@ function QueueCard({
               {actionLabel(item.status, to)}
             </Button>
           ))}
-        {item.status === "in_consult" && (
-          <Button size="sm" variant="ghost" asChild>
-            <Link href={`/app/patients/${item.patient.id}`}>
-              <FileText aria-hidden /> Chart
+        {(item.status === "in_consult" || item.status === "waiting") && (
+          <Button size="sm" variant={item.status === "in_consult" ? "secondary" : "ghost"} asChild>
+            <Link href={`/app/consult/${item.id}`}>
+              <Stethoscope aria-hidden /> Consult
             </Link>
           </Button>
         )}

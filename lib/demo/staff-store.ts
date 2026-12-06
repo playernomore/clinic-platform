@@ -14,6 +14,7 @@ import { ALLOWED_MIME, DEMO_MAX_RECORD_BYTES, SIGNED_URL_SECONDS, isRecordPathFo
 import { parseThemeConfig } from "@/lib/theme";
 import { getManilaDayRange } from "@/lib/time";
 import { placeholderPdf } from "./placeholder-pdf";
+import { formatSoap, type SoapNote } from "@/lib/consult/notes";
 
 /**
  * In-memory stand-in for the staff side of Supabase, used only in demo mode
@@ -23,7 +24,7 @@ import { placeholderPdf } from "./placeholder-pdf";
  * fictional.
  */
 
-type StoredFile = { bytes: Uint8Array; mime: string };
+export type StoredFile = { bytes: Uint8Array; mime: string };
 
 type ClinicState = {
   usedBytes: number;
@@ -31,7 +32,26 @@ type ClinicState = {
   appointments: AppointmentRow[];
   records: MedicalRecordRow[];
   files: Map<string, StoredFile>;
-  audit: { action: string; target: string; at: string }[];
+  audit: DemoAuditEntry[];
+  drive: DemoDriveState;
+};
+
+export type DemoAuditEntry = {
+  id: string;
+  action: string;
+  table: string;
+  target: string | null;
+  details: Record<string, unknown>;
+  at: string;
+};
+
+export type DemoDriveState = {
+  connected: boolean;
+  email: string | null;
+  connectedAt: string | null;
+  lastRunAt: string | null;
+  lastRunStatus: "ok" | "partial" | "failed" | null;
+  synced: Set<string>;
 };
 
 type UploadTicket = {
@@ -253,13 +273,41 @@ function seedClinic(clinicId: string, now: Date): ClinicState {
     });
   });
 
+  // Written notes for the visits already finished today (fictional).
+  appointments
+    .filter((appt) => appt.status === "completed")
+    .forEach((appt, i) => {
+      records.push({
+        id: demoId("d5000000"),
+        clinic_id: clinicId,
+        patient_id: appt.patient_id,
+        appointment_id: appt.id,
+        record_type: "soap_note",
+        title: "Consult note",
+        clinical_notes: formatSoap(SEED_SOAP[i % SEED_SOAP.length]),
+        storage_path: null,
+        file_size_bytes: 0,
+        mime_type: null,
+        uploaded_by: null,
+        created_at: appt.completed_at ?? appt.scheduled_at,
+      });
+    });
+
   return {
     usedBytes: SEED_USED_BYTES[tier],
     patients,
     appointments,
     records,
     files,
-    audit: [],
+    audit: seedAudit(appointments, records, now),
+    drive: {
+      connected: false,
+      email: null,
+      connectedAt: null,
+      lastRunAt: null,
+      lastRunStatus: null,
+      synced: new Set(),
+    },
   };
 }
 
@@ -308,7 +356,7 @@ export function demoSetStatus(clinicId: string, appointmentId: string, status: A
   }
   if (status === "completed") appt.completed_at = stamp;
   appt.status = status;
-  state.audit.push({ action: `queue.status.${status}`, target: appt.id, at: stamp });
+  demoAudit(state, `queue.status.${status}`, "appointments", appt.id, {}, now);
   return appt;
 }
 
@@ -484,7 +532,7 @@ export function demoFinalize(
     created_at: now.toISOString(),
   };
   state.records.push(record);
-  state.audit.push({ action: "medical_record.uploaded", target: record.id, at: now.toISOString() });
+  demoAudit(state, "medical_record.uploaded", "medical_records", record.id, {}, now);
   return record;
 }
 
@@ -498,7 +546,7 @@ export function demoViewUrl(clinicId: string, recordId: string, now: Date): stri
     path: record.storage_path,
     expires: now.getTime() + SIGNED_URL_SECONDS * 1000,
   });
-  state.audit.push({ action: "medical_record.viewed", target: record.id, at: now.toISOString() });
+  demoAudit(state, "medical_record.viewed", "medical_records", record.id, {}, now);
   return `/api/demo/files/${key}`;
 }
 
@@ -506,4 +554,157 @@ export function demoReadFile(key: string, now: Date): StoredFile | null {
   const ticket = store(now).views.get(key);
   if (!ticket || ticket.expires < now.getTime()) return null;
   return clinicState(ticket.clinicId, now).files.get(ticket.path) ?? null;
+}
+
+const SEED_SOAP: SoapNote[] = [
+  {
+    subjective: "Cough and colds for 3 days, no fever. Eating well.",
+    objective: "T 36.8 C, HR 88, RR 20. Clear breath sounds. Mild nasal congestion.",
+    assessment: "Acute upper respiratory infection, viral.",
+    plan: "Saline nasal drops, oral fluids, rest. Return if fever or difficulty breathing.",
+  },
+  {
+    subjective: "Follow-up of blood pressure. Taking maintenance medicine daily.",
+    objective: "BP 128/82, HR 76. No edema.",
+    assessment: "Hypertension, controlled.",
+    plan: "Continue current medicine. Repeat lipid profile in 3 months.",
+  },
+];
+
+function seedAudit(appointments: AppointmentRow[], records: MedicalRecordRow[], now: Date): DemoAuditEntry[] {
+  const entries: DemoAuditEntry[] = [];
+  const at = (minutesAgo: number) => new Date(now.getTime() - minutesAgo * 60000).toISOString();
+  appointments
+    .filter((appt) => appt.checked_in_at)
+    .forEach((appt, i) => {
+      entries.push({
+        id: demoId("d6000000"),
+        action: "queue.status.waiting",
+        table: "appointments",
+        target: appt.id,
+        details: {},
+        at: appt.checked_in_at ?? at(120 - i),
+      });
+    });
+  records.forEach((record, i) => {
+    entries.push({
+      id: demoId("d6000000"),
+      action: record.clinical_notes ? "medical_record.written" : "medical_record.uploaded",
+      table: "medical_records",
+      target: record.id,
+      details: record.clinical_notes ? { record_type: record.record_type } : {},
+      at: record.created_at > now.toISOString() ? at(5 + i) : record.created_at,
+    });
+  });
+  return entries;
+}
+
+function demoAudit(
+  state: ClinicState,
+  action: string,
+  table: string,
+  target: string | null,
+  details: Record<string, unknown>,
+  now: Date,
+) {
+  state.audit.push({ id: demoId("d6000000"), action, table, target, details, at: now.toISOString() });
+  if (state.audit.length > 2000) state.audit.splice(0, state.audit.length - 2000);
+}
+
+// -----------------------------------------------------------------------------
+// Sprint 4: consult notes, audit trail, export and Drive backup (demo)
+// -----------------------------------------------------------------------------
+
+export function demoLogAudit(
+  clinicId: string,
+  action: string,
+  table: string,
+  target: string | null,
+  details: Record<string, unknown>,
+  now: Date,
+) {
+  demoAudit(clinicState(clinicId, now), action, table, target, details, now);
+}
+
+export function demoAuditEntries(clinicId: string, now: Date): DemoAuditEntry[] {
+  return [...clinicState(clinicId, now).audit].sort((a, b) => b.at.localeCompare(a.at));
+}
+
+export function demoAppointment(clinicId: string, appointmentId: string, now: Date) {
+  const state = clinicState(clinicId, now);
+  const appointment = state.appointments.find((item) => item.id === appointmentId);
+  if (!appointment) return null;
+  const chart = demoPatient(clinicId, appointment.patient_id, now);
+  return chart ? { appointment, ...chart } : null;
+}
+
+export function demoSaveNote(
+  clinicId: string,
+  appointmentId: string,
+  recordType: RecordType,
+  title: string,
+  notes: string,
+  now: Date,
+): MedicalRecordRow {
+  const state = clinicState(clinicId, now);
+  const appt = state.appointments.find((item) => item.id === appointmentId);
+  if (!appt) throw new DemoError("not_found");
+  if (!["waiting", "in_consult", "completed"].includes(appt.status)) throw new DemoError("invalid_status");
+  const record: MedicalRecordRow = {
+    id: demoId("d5000000"),
+    clinic_id: clinicId,
+    patient_id: appt.patient_id,
+    appointment_id: appt.id,
+    record_type: recordType,
+    title,
+    clinical_notes: notes,
+    storage_path: null,
+    file_size_bytes: 0,
+    mime_type: null,
+    uploaded_by: null,
+    created_at: now.toISOString(),
+  };
+  state.records.push(record);
+  demoAudit(state, "medical_record.written", "medical_records", record.id, { record_type: recordType }, now);
+  return record;
+}
+
+/** File bytes for an export or backup, straight from the demo store. */
+export function demoFileBytes(clinicId: string, path: string, now: Date): StoredFile | null {
+  return clinicState(clinicId, now).files.get(path) ?? null;
+}
+
+export function demoDrive(clinicId: string, now: Date) {
+  const state = clinicState(clinicId, now);
+  return { drive: state.drive, records: state.records };
+}
+
+export function demoDriveConnect(clinicId: string, connected: boolean, now: Date) {
+  const state = clinicState(clinicId, now);
+  state.drive.connected = connected;
+  state.drive.email = connected ? "clinic.backup@example.com" : null;
+  state.drive.connectedAt = connected ? now.toISOString() : null;
+  if (!connected) {
+    state.drive.synced.clear();
+    state.drive.lastRunAt = null;
+    state.drive.lastRunStatus = null;
+  }
+  demoAudit(state, connected ? "drive.connected" : "drive.disconnected", "clinics", clinicId, {}, now);
+}
+
+/** Pretends to copy every record not yet in Drive. */
+export function demoDriveRun(clinicId: string, now: Date): number {
+  const state = clinicState(clinicId, now);
+  if (!state.drive.connected) return 0;
+  let count = 0;
+  for (const record of state.records) {
+    if (!state.drive.synced.has(record.id)) {
+      state.drive.synced.add(record.id);
+      count += 1;
+    }
+  }
+  state.drive.lastRunAt = now.toISOString();
+  state.drive.lastRunStatus = "ok";
+  demoAudit(state, "drive.backup.run", "clinics", clinicId, { uploaded: count, failed: 0 }, now);
+  return count;
 }

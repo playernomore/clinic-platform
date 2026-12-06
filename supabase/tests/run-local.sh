@@ -12,7 +12,8 @@ $P -c "DROP DATABASE IF EXISTS $DB" -c "CREATE DATABASE $DB"
 $P -d "$DB" -f "$DIR/tests/local-stubs.sql"
 for f in "$DIR"/migrations/*.sql; do $P -d "$DB" -f "$f"; done
 # Supabase grants table access to the authenticated role by default.
-$P -d "$DB" -c "GRANT ALL ON ALL TABLES IN SCHEMA public TO authenticated; GRANT SELECT ON storage.objects TO authenticated;"
+$P -d "$DB" -c "GRANT ALL ON ALL TABLES IN SCHEMA public TO authenticated; GRANT SELECT, INSERT, UPDATE, DELETE ON storage.objects TO authenticated;"
 $P -d "$DB" -f "$DIR/seed.sql"
 $P -d "$DB" -f "$DIR/seed.sql"
 $P -d "$DB" -f "$DIR/tests/003_queue_and_records.test.sql"
+$P -d "$DB" -f "$DIR/tests/004_consult_audit_drive.test.sql"

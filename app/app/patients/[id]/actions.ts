@@ -1,5 +1,6 @@
 "use server";
 
+import { scheduleRealtimeBackup } from "@/lib/drive/backup";
 import { isRecordType, isUuid, type UploadErrorReason } from "@/lib/records/rules";
 import { getStaffContext } from "@/lib/staff/context";
 import {
@@ -40,11 +41,13 @@ export async function completeRecordUpload(input: {
   const ctx = await getStaffContext();
   if (!ctx) return { ok: false, reason: "not_found" };
 
-  return finalizeUpload(
+  const result = await finalizeUpload(
     ctx,
     { patientId: input.patientId, path: String(input.path), recordType: input.recordType, title },
     currentTime(),
   );
+  if (result.ok) scheduleRealtimeBackup(ctx);
+  return result;
 }
 
 export async function openRecord(recordId: string): Promise<{ url: string } | { error: UploadErrorReason }> {

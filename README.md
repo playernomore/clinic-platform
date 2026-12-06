@@ -79,6 +79,26 @@ per server instance). The queue refreshes every 2 seconds instead of Realtime, a
 a fresh local Postgres 16 (with `supabase/tests/local-stubs.sql` standing in for Supabase's
 auth/storage schemas) and runs `supabase/tests/003_queue_and_records.test.sql`.
 
+## Doctor consult, export, audit & Drive backup (Sprint 4)
+
+- **Consult view** `/app/consult/[appointmentId]` (opened from a queue card's *Consult* button): SOAP note,
+  prescription and medical certificate tabs, *Save & complete consult*, earlier notes and files. Notes are
+  append-only (a correction is a new note) and printable via `/api/records/[id]/pdf`.
+- **Note privacy:** written notes (`medical_records.clinical_notes`) are readable and writable by owners and
+  doctors only (RLS in `004_consult_audit_drive.sql`); secretaries still upload and open files.
+- **Export** `GET /api/patients/[id]/export` (owners/doctors): ZIP with `summary.pdf`, `files/`, `manifest.json`
+  (SHA-256) and `README.txt`, built with `jszip` + `pdf-lib`. Vercel caps function responses at ~4.5 MB, so with
+  Supabase the ZIP goes to the private `patient-exports` bucket (`{clinic_id}/{uuid}.zip`, not counted against the
+  quota, deleted after 24 h) and the browser is redirected to a 15-minute signed link. Demo mode streams it.
+- **Audit log** `/app/audit` (owners): date/activity filters, CSV via `/api/audit/export`. App events go through
+  the `log_audit_event()` RPC (actor is always `auth.uid()`); members can no longer insert audit rows directly.
+- **Google Drive backup** `/app/settings/backup` (owners, Package B/C with `drive_sync_enabled`): OAuth with the
+  `drive.file` scope, refresh token AES-GCM encrypted (`DRIVE_TOKEN_KEY`) in `clinic_drive_connections`
+  (service role only). Files go to `Clinic Records Backup/<patient id>/<date>-<type>-<id>.<ext>`; notes as PDFs.
+  Package B: daily Vercel Cron (`vercel.json`, 3 AM Manila). Package C: also right after each upload or note.
+  Needs `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URI`, `DRIVE_TOKEN_KEY`, `CRON_SECRET`
+  and `SUPABASE_SERVICE_ROLE_KEY`; the demo simulates the connection.
+
 ## Project layout
 
 ```

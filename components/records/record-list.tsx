@@ -21,7 +21,13 @@ export type RecordListItem = {
 };
 
 /** Each "Open" asks the server for a 15-minute signed link and logs the view. */
-export function RecordList({ records }: { records: RecordListItem[] }) {
+export function RecordList({
+  records,
+  emptyText = "No files yet. Upload lab results, imaging or certificates above.",
+}: {
+  records: RecordListItem[];
+  emptyText?: string;
+}) {
   const [opening, setOpening] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -42,7 +48,7 @@ export function RecordList({ records }: { records: RecordListItem[] }) {
   }
 
   if (records.length === 0) {
-    return <p className="text-sm text-muted-foreground">No files yet. Upload lab results, imaging or certificates above.</p>;
+    return <p className="text-sm text-muted-foreground">{emptyText}</p>;
   }
 
   return (

@@ -16,7 +16,7 @@ export default function ClinicAppLayout({ children }: LayoutProps<"/app">) {
           </Link>
           <div className="order-3 w-full sm:order-2 sm:w-auto">
             <Suspense fallback={<AppNavFallback />}>
-              <AppNav />
+              <RoleNav />
             </Suspense>
           </div>
           <div className="order-2 ml-auto flex items-center gap-3 sm:order-3">
@@ -45,4 +45,9 @@ async function ActiveClinic() {
       <span className="max-w-56 truncate">{ctx.clinic.name}</span>
     </span>
   );
+}
+
+async function RoleNav() {
+  const ctx = await getStaffContext();
+  return <AppNav owner={ctx?.role === "owner"} />;
 }
