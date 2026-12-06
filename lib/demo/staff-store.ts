@@ -150,7 +150,13 @@ const PATIENTS: Record<PlanTier, PatientSpec[]> = {
 };
 
 /** Status and minutes relative to "now" for each seeded visit. */
-const VISIT_PLAN: { status: AppointmentStatus; offset: number; walkIn?: boolean }[] = [
+const VISIT_PLAN: {
+  status: AppointmentStatus;
+  offset: number;
+  walkIn?: boolean;
+  /** 012: shows the "Rescheduled by patient" / "Cancelled by patient" badges. */
+  patient?: "rescheduled" | "cancelled";
+}[] = [
   { status: "completed", offset: -150 },
   { status: "completed", offset: -110 },
   { status: "no_show", offset: -90 },
@@ -160,7 +166,8 @@ const VISIT_PLAN: { status: AppointmentStatus; offset: number; walkIn?: boolean 
   { status: "waiting", offset: -10 },
   { status: "scheduled", offset: 30 },
   { status: "scheduled", offset: 60 },
-  { status: "scheduled", offset: 90 },
+  { status: "scheduled", offset: 90, patient: "rescheduled" },
+  { status: "cancelled", offset: 120, patient: "cancelled" },
 ];
 
 const HMOS = ["Maxicare", "Intellicare", "MediCard", "PhilCare"];
@@ -251,6 +258,10 @@ function seedClinic(clinicId: string, now: Date): ClinicState {
       confirmation_status: visit.walkIn ? null : i === 1 ? "failed" : "sent",
       reminder_email: null,
       reminder_sent_at: null,
+      patient_cancelled_at: visit.patient === "cancelled" ? created : null,
+      patient_cancel_reason: visit.patient === "cancelled" ? "Schedule conflict" : null,
+      patient_rescheduled_at: visit.patient === "rescheduled" ? created : null,
+      patient_reschedule_count: visit.patient === "rescheduled" ? 1 : 0,
       queue_date: queueNumber ? day.start.slice(0, 10) : null,
       checked_in_at: checkedIn && visit.status !== "no_show" ? iso(checkedIn) : null,
       consult_started_at:

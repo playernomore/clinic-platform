@@ -12,7 +12,7 @@ import { manilaNow, manilaTimeOf, type DayCount } from "./slots";
  * not configured, it runs in demo mode: nothing is stored.
  */
 
-function anonClient() {
+export function anonClient() {
   const env = getSupabasePublicEnv();
   if (!env) return null;
   return createSupabaseClient<Database>(env.url, env.anonKey, {
@@ -36,11 +36,32 @@ function demoBooked(date: string, branch: string | null): { time: string; doctor
  * Demo mode stores nothing in a database, but bookings made on the demo site are
  * remembered in memory (per server instance) so slot and daily limits can be shown.
  */
-type DemoBooking = { clinicId: string; date: string; time: string; branch: string | null; doctor: string | null };
+export type DemoBooking = {
+  clinicId: string;
+  reference: string;
+  /** Last 4 digits only, for the demo cancel/reschedule check. */
+  mobileLast4: string;
+  scheduledAt: string;
+  date: string;
+  time: string;
+  branch: string | null;
+  doctor: string | null;
+  createdAt: number;
+  cancelled: boolean;
+  rescheduleCount: number;
+};
 const DEMO_KEY = "__clinicSuiteDemoPublicBookings";
 const demoStore = globalThis as unknown as Record<string, DemoBooking[] | undefined>;
-function demoBookings(): DemoBooking[] {
+function allDemoBookings(): DemoBooking[] {
   return (demoStore[DEMO_KEY] ??= []);
+}
+/** Active demo bookings (cancelled ones free their place). */
+function demoBookings(): DemoBooking[] {
+  return allDemoBookings().filter((b) => !b.cancelled);
+}
+/** The live demo booking record, for the demo cancel/reschedule flow. */
+export function demoBookingByRef(clinicId: string, reference: string): DemoBooking | null {
+  return allDemoBookings().find((b) => b.clinicId === clinicId && b.reference === reference) ?? null;
 }
 
 function demoFor(clinicId: string, date: string, branch: string | null) {
@@ -134,8 +155,20 @@ export async function createBooking(input: CreateBookingInput): Promise<CreateBo
   if (!supabase) {
     const reference = `BK-${crypto.randomUUID().replace(/-/g, "").slice(0, 6).toUpperCase()}`;
     const at = new Date(input.scheduledAt);
-    const list = demoBookings();
-    list.push({ clinicId: input.clinicId, date: manilaNow(at).date, time: manilaTimeOf(input.scheduledAt), branch: input.branch, doctor: input.doctor });
+    const list = allDemoBookings();
+    list.push({
+      clinicId: input.clinicId,
+      reference,
+      mobileLast4: input.mobile.replace(/\D/g, "").slice(-4),
+      scheduledAt: at.toISOString(),
+      date: manilaNow(at).date,
+      time: manilaTimeOf(input.scheduledAt),
+      branch: input.branch,
+      doctor: input.doctor,
+      createdAt: Date.now(),
+      cancelled: false,
+      rescheduleCount: 0,
+    });
     if (list.length > 5000) list.splice(0, list.length - 5000);
     return { ok: true, reference, demo: true };
   }

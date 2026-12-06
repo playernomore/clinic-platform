@@ -18,6 +18,8 @@ export type ThrottleRule = { limit: number; windowMs: number };
 
 export const BOOKING_SUBMIT_RULE: ThrottleRule = { limit: 5, windowMs: 10 * 60_000 };
 export const SLOT_LOOKUP_RULE: ThrottleRule = { limit: 60, windowMs: 60_000 };
+/** Patient cancel/reschedule page: digit checks, slot lookups and changes together. */
+export const MANAGE_RULE: ThrottleRule = { limit: 30, windowMs: 10 * 60_000 };
 
 /** Returns true when the call is allowed (and counts it). */
 export function takeToken(scope: string, key: string | null, rule: ThrottleRule, nowMs: number): boolean {

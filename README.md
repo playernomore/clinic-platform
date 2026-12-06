@@ -179,6 +179,14 @@ auth/storage schemas) and runs `supabase/tests/003_queue_and_records.test.sql`.
 - Front desk queue shows "x / max online" badges per doctor / branch when limits are set.
 - Demo: public demo bookings are remembered in memory so limits can be shown; the Package A demo has a daily cap of 3.
 
+## Patient cancel / reschedule link (all packages)
+
+- Confirmations (email, SMS with the add-on) and day-before reminders include `/m/<code>`; the booking success screen shows it too. The SMS keeps to one credit (160 characters) by shortening the clinic name and branch first.
+- The page asks for the last 4 digits of the booking mobile number, then shows date, time, branch and doctor only (no name). Patients can cancel (optional reason) or reschedule to another open time with the same doctor and branch; reschedules follow the booking limits.
+- Owner setting (Website settings, Online booking limits): changes close N hours before the visit (default 2), or Off. Up to 2 reschedules per booking. The queue shows "Rescheduled by patient" / "Cancelled by patient" (hover for the reason).
+- `012_booking_manage.sql`: codes are 16 random characters stored only as SHA-256 hashes in `booking_manage_tokens` (RLS on, no grants). 5 wrong digit tries lock a link for 30 minutes; the app also throttles per IP. `issue_manage_token` (anon, within 15 minutes of booking, once), `issue_reminder_manage_token` (service role), `get_managed_booking`, `cancel_booking_by_patient`, `reschedule_booking_by_patient`. Audit: `public_booking.cancelled_by_patient`, `public_booking.rescheduled_by_patient`.
+- Links use the clinic's custom domain, else `<slug>.NEXT_PUBLIC_ROOT_DOMAIN`, else `NEXT_PUBLIC_SITE_URL/sites/<slug>`. Demo mode keeps bookings and codes in memory.
+
 ## Project layout
 
 ```

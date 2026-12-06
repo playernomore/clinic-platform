@@ -46,6 +46,10 @@ export type ClinicTheme = {
   slotCapacity: number;
   maxDailyPerDoctor: number | null;
   maxDailyPerBranch: number | null;
+  /** Patient cancel/reschedule link (012). Off when false. */
+  patientChanges: boolean;
+  /** Changes allowed until this many hours before the visit (0-168, default 2). */
+  manageCutoffHours: number;
   hmos: string[];
   services: ClinicService[];
   gallery: GalleryItem[];
@@ -125,6 +129,12 @@ export function asLimit(value: Json | undefined, max: number): number | null {
   return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= max ? value : null;
 }
 
+/** Mirrors manage_cutoff_hours() in 012: whole hours 0-168, else 2. */
+export function asCutoffHours(value: Json | undefined): number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= MAX_CUTOFF_HOURS ? value : 2;
+}
+
+export const MAX_CUTOFF_HOURS = 168;
 export const MAX_SLOT_CAPACITY = 10;
 export const MAX_DAILY_LIMIT = 10000;
 
@@ -153,6 +163,8 @@ export function parseThemeConfig(raw: Json): ClinicTheme {
     slotCapacity: Math.min(asLimit(theme.slotCapacity, MAX_DAILY_LIMIT) ?? 1, MAX_SLOT_CAPACITY),
     maxDailyPerDoctor: asLimit(theme.maxDailyPerDoctor, MAX_DAILY_LIMIT),
     maxDailyPerBranch: asLimit(theme.maxDailyPerBranch, MAX_DAILY_LIMIT),
+    patientChanges: theme.patientChanges !== false,
+    manageCutoffHours: asCutoffHours(theme.manageCutoffHours),
     hmos: asStringList(theme.hmos),
     services: asList(theme.services, (row) => {
       const name = asString(row.name);

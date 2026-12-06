@@ -16,6 +16,8 @@ export type BookingFormProps = {
   slug: string;
   clinicName: string;
   homeHref: string;
+  /** "/m" on the clinic's own host, "/sites/<slug>/m" on the platform host. */
+  manageBase: string;
   branches: { id: string; name: string; address: string }[];
   doctors: { id: string; name: string; title: string; branches: string[] }[];
   hmos: string[];
@@ -137,7 +139,7 @@ export function BookingForm(props: BookingFormProps) {
   }
 
   if (state.status === "success") {
-    return <Confirmation state={state} clinicName={props.clinicName} homeHref={props.homeHref} />;
+    return <Confirmation state={state} clinicName={props.clinicName} homeHref={props.homeHref} manageBase={props.manageBase} />;
   }
 
   const branch = branches.find((item) => item.id === branchId);
@@ -514,10 +516,12 @@ function Confirmation({
   state,
   clinicName,
   homeHref,
+  manageBase,
 }: {
   state: Extract<BookingState, { status: "success" }>;
   clinicName: string;
   homeHref: string;
+  manageBase: string;
 }) {
   const { summary } = state;
   return (
@@ -543,6 +547,15 @@ function Confirmation({
         your Senior/PWD ID if you have one.
       </p>
       <ConfirmationNotice confirmations={state.confirmations} />
+      {state.manageCode && (
+        <p className="mx-auto mt-4 max-w-sm text-sm">
+          Need to change plans?{" "}
+          <Link href={`${manageBase}/${state.manageCode}`} className="font-medium text-[var(--clinic-primary)] underline">
+            Cancel or reschedule
+          </Link>
+          <span className="block text-xs text-muted-foreground">This link is also in your confirmation message.</span>
+        </p>
+      )}
       {state.demo && (
         <p className="mx-auto mt-4 max-w-sm text-xs text-amber-700">Demo mode: this booking was not saved.</p>
       )}

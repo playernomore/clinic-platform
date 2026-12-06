@@ -4,6 +4,8 @@ import { after } from "next/server";
 
 import { slotsFor, resolveSelection } from "@/lib/booking/booking";
 import { formatSlot, isDateString, isTimeString, manilaNow, toManilaTimestamp } from "@/lib/booking/slots";
+import { issueBookingCode } from "@/lib/booking/manage";
+import { manageUrl } from "@/lib/booking/manage-rules";
 import { createBooking } from "@/lib/booking/store";
 import {
   normalizeEmail,
@@ -36,6 +38,8 @@ export type BookingState =
       status: "success";
       reference: string;
       demo: boolean;
+      /** 012: cancel/reschedule link code (null when the clinic turned it off). */
+      manageCode: string | null;
       summary: { date: string; time: string; branch: string | null; doctor: string | null };
       confirmations: {
         /** "off" when the clinic has no SMS add-on. */
@@ -174,6 +178,10 @@ export async function submitBooking(_prev: BookingState, formData: FormData): Pr
     };
   }
 
+  const manageCode = site.theme.patientChanges
+    ? await issueBookingCode(site.clinic.id, result.reference, mobile!, now).catch(() => null)
+    : null;
+
   const [y, m, d] = date.split("-").map(Number);
   const day = new Date(Date.UTC(y, m - 1, d));
   const job: ConfirmationJob = {
@@ -190,6 +198,7 @@ export async function submitBooking(_prev: BookingState, formData: FormData): Pr
       branch: site.theme.branches.length > 1 ? (branch?.name ?? null) : null,
       doctor: doctor?.name ?? null,
       clinicPhone: branch?.phone ?? site.theme.phone,
+      manageUrl: manageCode ? manageUrl(site.clinic, manageCode) : null,
     },
   };
   const plan = planConfirmations(job, result.demo, await smsAddonEnabled(site.clinic.id));
@@ -199,6 +208,7 @@ export async function submitBooking(_prev: BookingState, formData: FormData): Pr
     status: "success",
     reference: result.reference,
     demo: result.demo,
+    manageCode,
     confirmations: {
       sms: plan.sms,
       email: plan.email,

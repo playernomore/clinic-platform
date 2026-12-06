@@ -1,5 +1,7 @@
 import "server-only";
 
+import { issueReminderCode } from "@/lib/booking/manage";
+import { manageUrl } from "@/lib/booking/manage-rules";
 import { formatSlot, manilaNow, manilaTimeOf } from "@/lib/booking/slots";
 import { demoClinicById } from "@/lib/demo/clinic-registry";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -79,8 +81,22 @@ export async function runDueReminders(now: Date, limit = 500): Promise<ReminderR
   const rows = data ?? [];
   result.claimed = rows.length;
 
+  // Clinic addresses for the cancel/reschedule link (012), one lookup per run.
+  const clinicIds = [...new Set(rows.map((row) => row.clinic_id))];
+  const hosts = new Map<string, { slug: string; custom_domain: string | null }>();
+  if (clinicIds.length) {
+    const { data: clinics } = await createAdminClient().from("clinics").select("id, slug, custom_domain").in("id", clinicIds);
+    for (const clinic of clinics ?? []) hosts.set(clinic.id, clinic);
+  }
+
   for (const row of rows) {
     const message = reminderMessage(row);
+    const willSend = (row.sms_addon_enabled && smsConfigured() && !!row.mobile_number) || (!!row.reminder_email && emailConfigured());
+    const host = hosts.get(row.clinic_id);
+    if (willSend && host && parseThemeConfig(row.theme_config).patientChanges) {
+      const code = await issueReminderCode(row.appointment_id).catch(() => null);
+      if (code) message.manageUrl = manageUrl(host, code);
+    }
     const job = { clinicId: row.clinic_id, reference: row.booking_ref };
     const sends: Promise<void>[] = [];
     if (row.sms_addon_enabled && smsConfigured() && row.mobile_number) {
