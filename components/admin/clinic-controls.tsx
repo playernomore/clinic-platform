@@ -2,13 +2,14 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { BarChart3, BellRing, Loader2, Mail, MessageSquareText, PauseCircle, PlayCircle, TriangleAlert } from "lucide-react";
+import { BarChart3, BellRing, Loader2, Mail, MessageSquareText, PauseCircle, PlayCircle, Receipt, TriangleAlert } from "lucide-react";
 
 import {
   adminInviteAction,
   adminMemberActiveAction,
   changePackageAction,
   previewRemindersAction,
+  setBillingAddonAction,
   setReportsAddonAction,
   setSmsAddonAction,
   setStatusAction,
@@ -316,6 +317,43 @@ export function ReportsAddonControl({
         <Button variant={enabled ? "outline" : "default"} onClick={() => toggle(!enabled)} disabled={pending}>
           {pending ? <Loader2 className="animate-spin" aria-hidden /> : <BarChart3 aria-hidden />}
           {enabled ? "Turn off Reports add-on" : "Turn on Reports add-on"}
+        </Button>
+      )}
+      <Feedback state={state} />
+    </div>
+  );
+}
+
+export function BillingAddonControl({ clinicId, tier, enabled }: { clinicId: string; tier: PlanTier; enabled: boolean }) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [state, setState] = useState<AdminFormState>(initial);
+  const included = ADDONS.billing.includedIn.includes(tier);
+
+  function toggle(next: boolean) {
+    startTransition(async () => {
+      setState(await setBillingAddonAction(clinicId, next));
+      router.refresh();
+    });
+  }
+
+  return (
+    <div className="space-y-3">
+      <p className="flex flex-wrap items-center gap-2 text-sm">
+        <Receipt className="size-4 text-muted-foreground" aria-hidden /> Billing log (visit bills, Senior/PWD 20%, HMO
+        claims)
+        {included ? (
+          <Badge variant="secondary">Included in Package {tier}</Badge>
+        ) : (
+          <Badge variant={enabled ? "default" : "outline"}>
+            {enabled ? "Add-on on" : "Add-on off"} · {ADDONS.billing.priceLabel}
+          </Badge>
+        )}
+      </p>
+      {!included && (
+        <Button variant={enabled ? "outline" : "default"} onClick={() => toggle(!enabled)} disabled={pending}>
+          {pending ? <Loader2 className="animate-spin" aria-hidden /> : <Receipt aria-hidden />}
+          {enabled ? "Turn off Billing add-on" : "Turn on Billing add-on"}
         </Button>
       )}
       <Feedback state={state} />

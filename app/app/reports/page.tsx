@@ -357,7 +357,7 @@ function LockedPreview({ ctx, now }: { ctx: StaffContext; now: Date }) {
             </CardTitle>
             <CardDescription>
               See visits, no-show rates, waiting times, busiest hours, per-doctor numbers and HMO mix for any date range,
-              with CSV download. {ADDONS.reports.priceLabel} on Package {ctx.plan.tier}, included in Package C.
+              with CSV download. Add-on for {ADDONS.reports.priceLabel} on top of your package.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2 text-sm text-muted-foreground">

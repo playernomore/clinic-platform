@@ -18,8 +18,8 @@ export const SALES_ADDONS = [
   },
   {
     key: "billing",
-    name: "Billing",
-    price: "₱990",
+    name: ADDONS.billing.name,
+    price: `₱${ADDONS.billing.monthlyPricePhp.toLocaleString("en-PH")}`,
     unit: "per month",
     blurb: "HMO and Senior/PWD 20% billing logs per visit, claim status tracking and CSV export.",
   },

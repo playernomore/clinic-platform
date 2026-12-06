@@ -11,6 +11,7 @@ import {
   MessagingControl,
   PackageForm,
   ReportsAddonControl,
+  BillingAddonControl,
   StatusControl,
 } from "@/components/admin/clinic-controls";
 import { Badge } from "@/components/ui/badge";
@@ -145,10 +146,19 @@ async function ClinicDetail({
           <Card>
             <CardHeader>
               <CardTitle>Reports</CardTitle>
-              <CardDescription>Included in Package C. Paid add-on for Package A and B.</CardDescription>
+              <CardDescription>Paid add-on on top of any package: visits, no-shows, waits, doctors, branches.</CardDescription>
             </CardHeader>
             <CardContent>
               <ReportsAddonControl clinicId={clinic.id} tier={clinic.plan_tier} enabled={clinic.reports_addon_enabled} />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Billing</CardTitle>
+              <CardDescription>Paid add-on on top of any package: visit bills, Senior/PWD discount, HMO claims.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <BillingAddonControl clinicId={clinic.id} tier={clinic.plan_tier} enabled={clinic.billing_addon_enabled} />
             </CardContent>
           </Card>
           <Card>

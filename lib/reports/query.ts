@@ -1,13 +1,14 @@
 import "server-only";
 
+import { ADDONS } from "@/lib/plans";
 import type { StaffContext } from "@/lib/staff/context";
 import { createClient } from "@/lib/supabase/server";
 import { demoReport } from "./demo";
 import { parseReport, type ClinicReport } from "./types";
 
-/** Reports: Package C includes them; A/B need the paid add-on. Owners and doctors only. */
+/** Reports: paid add-on on any package (ADDONS.reports.includedIn lists packages that include it). Owners and doctors only. */
 export function hasReportsAddon(ctx: StaffContext): boolean {
-  return ctx.clinic.plan_tier === "C" || ctx.clinic.reports_addon_enabled;
+  return ADDONS.reports.includedIn.includes(ctx.clinic.plan_tier) || ctx.clinic.reports_addon_enabled;
 }
 
 export function canViewReports(ctx: StaffContext): boolean {

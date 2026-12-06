@@ -56,7 +56,6 @@ export const PLANS: Record<PlanTier, Plan> = {
       "Everything in Solo Practice",
       "Custom 5-page clinic website + photoshoot gallery",
       "Multi-doctor calendar routing",
-      "HMO & Senior/PWD (20%) billing logs",
       "Optional one-way Google Drive backup",
     ],
   },
@@ -76,7 +75,6 @@ export const PLANS: Record<PlanTier, Plan> = {
     features: [
       "Everything in Growth Clinic",
       "Bespoke multi-branch website",
-      "Custom branch analytics dashboards",
       "Real-time Google Drive sync",
     ],
   },
@@ -95,7 +93,11 @@ export function formatLimit(value: number): string {
   return value >= 999 ? "Unlimited" : String(value);
 }
 
-/** Paid add-ons, switched on per clinic by VELTYCare in /admin. */
+/**
+ * Paid add-ons, switched on per clinic by VELTYCare in /admin and sold on top
+ * of every package (Package C included) since 2026-12-06. includedIn stays so
+ * a package can bundle one again later.
+ */
 export const ADDONS = {
   sms: {
     name: "SMS confirmations & reminders",
@@ -106,6 +108,13 @@ export const ADDONS = {
     name: "Reports",
     monthlyPricePhp: 990,
     priceLabel: "₱990/mo",
-    includedIn: ["C"] as PlanTier[],
+    includedIn: [] as PlanTier[],
+  },
+  billing: {
+    name: "Billing",
+    // Placeholder until the price is set.
+    monthlyPricePhp: 990,
+    priceLabel: "₱990/mo",
+    includedIn: [] as PlanTier[],
   },
 } as const;
