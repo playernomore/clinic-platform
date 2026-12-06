@@ -261,7 +261,7 @@ export async function runDriveBackup(
         mimeType,
         parentId: folderId,
         bytes,
-        description: `ClinicSuite PH record ${record.id}`,
+        description: `VELTYCare record ${record.id}`,
       });
       await admin.from("drive_backup_items").upsert({
         record_id: record.id,

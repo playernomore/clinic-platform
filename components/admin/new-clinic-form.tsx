@@ -14,15 +14,26 @@ import type { PlanTier } from "@/types/database";
 
 const initial: AdminFormState = { status: "idle" };
 
-export function NewClinicForm({ rootDomain }: { rootDomain: string }) {
+/** Details carried over from a sales lead ("Convert to clinic"). */
+export type ClinicPrefill = {
+  leadId: string;
+  name: string;
+  specialty: string | null;
+  city: string | null;
+  email: string | null;
+  tier: PlanTier | null;
+};
+
+export function NewClinicForm({ rootDomain, prefill }: { rootDomain: string; prefill?: ClinicPrefill | null }) {
   const [state, action, pending] = useActionState(createClinicAction, initial);
-  const [name, setName] = useState("");
-  const [slug, setSlug] = useState("");
+  const [name, setName] = useState(prefill?.name ?? "");
+  const [slug, setSlug] = useState(prefill ? slugify(prefill.name) : "");
   const [slugEdited, setSlugEdited] = useState(false);
-  const [tier, setTier] = useState<PlanTier>("A");
+  const [tier, setTier] = useState<PlanTier>(prefill?.tier ?? "A");
 
   return (
     <form action={action} className="space-y-8">
+      {prefill && <input type="hidden" name="leadId" value={prefill.leadId} />}
       <fieldset className="min-w-0 space-y-4">
         <legend className="text-lg font-semibold">Clinic</legend>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -68,11 +79,11 @@ export function NewClinicForm({ rootDomain }: { rootDomain: string }) {
           </div>
           <div className="space-y-2">
             <Label htmlFor="specialty">Specialty (optional)</Label>
-            <Input id="specialty" name="specialty" maxLength={80} placeholder="Dentistry" />
+            <Input id="specialty" name="specialty" maxLength={80} placeholder="Dentistry" defaultValue={prefill?.specialty ?? ""} />
           </div>
           <div className="space-y-2">
             <Label htmlFor="city">City (optional)</Label>
-            <Input id="city" name="city" maxLength={80} placeholder="San Fernando, Pampanga" />
+            <Input id="city" name="city" maxLength={80} placeholder="San Fernando, Pampanga" defaultValue={prefill?.city ?? ""} />
           </div>
         </div>
       </fieldset>
@@ -118,7 +129,14 @@ export function NewClinicForm({ rootDomain }: { rootDomain: string }) {
         <legend className="text-lg font-semibold">Owner</legend>
         <div className="max-w-md space-y-2">
           <Label htmlFor="ownerEmail">Owner email</Label>
-          <Input id="ownerEmail" name="ownerEmail" type="email" required placeholder="owner@clinic.ph" />
+          <Input
+            id="ownerEmail"
+            name="ownerEmail"
+            type="email"
+            required
+            placeholder="owner@clinic.ph"
+            defaultValue={prefill?.email ?? ""}
+          />
           <p className="text-sm text-muted-foreground">
             They get an email invite to set a password, then manage the website and staff from Settings.
           </p>

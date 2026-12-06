@@ -121,7 +121,7 @@ export function InviteStaffForm({ doctorsFull, staffFull }: { doctorsFull: boole
       {full && (
         <p className="text-sm text-amber-700">
           All {role === "doctor" ? "doctor" : "front desk"} seats in your package are in use. Deactivate someone or ask
-          ClinicSuite to upgrade your package.
+          VELTYCare to upgrade your package.
         </p>
       )}
       {state.status !== "idle" && (
