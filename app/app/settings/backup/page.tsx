@@ -20,7 +20,7 @@ export default function BackupPage({ searchParams }: PageProps<"/app/settings/ba
       <div>
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Google Drive backup</h1>
         <p className="mt-1 text-muted-foreground">
-          A one-way copy of your patient records in your clinic&apos;s own Google Drive. ClinicSuite stays the main
+          A one-way copy of your patient records in your clinic&apos;s own Google Drive. VELTYCare stays the main
           record; nothing in Drive is ever read back.
         </p>
       </div>
@@ -34,7 +34,7 @@ export default function BackupPage({ searchParams }: PageProps<"/app/settings/ba
 const NOTICES: Record<string, { ok: boolean; text: string }> = {
   connected: { ok: true, text: "Google Drive is connected. The first backup starts on the next run, or press Back up now." },
   cancelled: { ok: false, text: "Google Drive was not connected: the consent screen was closed." },
-  scope: { ok: false, text: "Google Drive was not connected: allow access to the files ClinicSuite creates, then try again." },
+  scope: { ok: false, text: "Google Drive was not connected: allow access to the files VELTYCare creates, then try again." },
   error: { ok: false, text: "Google Drive could not be connected. Please try again." },
 };
 
@@ -61,7 +61,7 @@ async function Backup({ searchParams }: { searchParams: Promise<Record<string, s
             <CloudUpload className="size-5" aria-hidden /> Available on Growth Clinic and Managed Multi-Branch
           </CardTitle>
           <CardDescription>
-            Package {ctx.plan.tier} ({ctx.plan.name}) keeps records in ClinicSuite with one-click patient ZIP export.
+            Package {ctx.plan.tier} ({ctx.plan.name}) keeps records in VELTYCare with one-click patient ZIP export.
             Upgrade to Package B for a daily Google Drive backup, or Package C for real-time sync.
           </CardDescription>
         </CardHeader>
@@ -87,7 +87,7 @@ async function Backup({ searchParams }: { searchParams: Promise<Record<string, s
         <CardContent className="flex gap-3 pt-6 text-sm text-muted-foreground">
           <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
           Google Drive backup is included in your package but has not been switched on for your clinic yet. Ask
-          your ClinicSuite account manager to enable it.
+          your VELTYCare account manager to enable it.
         </CardContent>
       </Card>
     );
@@ -182,7 +182,7 @@ async function Backup({ searchParams }: { searchParams: Promise<Record<string, s
           <ul className="space-y-2 text-sm text-muted-foreground">
             <li className="flex gap-2">
               <FolderLock className="mt-0.5 size-4 shrink-0" aria-hidden />
-              ClinicSuite asks only for access to the files it creates (Google&apos;s drive.file permission). It cannot
+              VELTYCare asks only for access to the files it creates (Google&apos;s drive.file permission). It cannot
               see anything else in your Drive.
             </li>
             <li className="flex gap-2">

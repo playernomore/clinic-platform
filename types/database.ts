@@ -1,5 +1,5 @@
 // Hand-written to match supabase/migrations/001_init.sql, 002_public_booking.sql
-// 003_queue_and_records.sql, 004_consult_audit_drive.sql and 005_admin_settings.sql.
+// 003_queue_and_records.sql, 004_consult_audit_drive.sql, 005_admin_settings.sql (and later, incl. 011_sales_leads.sql).
 // Regenerate with `supabase gen types typescript --local > types/database.ts`
 // once a Supabase project is linked.
 
@@ -17,6 +17,39 @@ export type AppointmentStatus =
   | "cancelled"
   | "no_show";
 export type RecordType = "soap_note" | "lab_result" | "imaging" | "prescription" | "medical_cert";
+
+export type LeadStatus = "new" | "contacted" | "demo_scheduled" | "demo_done" | "won" | "lost";
+export type LeadSource = "website" | "manual";
+
+export type SalesLeadRow = {
+  id: string;
+  created_at: string;
+  updated_at: string;
+  name: string;
+  clinic_name: string;
+  specialty: string | null;
+  city: string | null;
+  mobile: string | null;
+  email: string | null;
+  doctors: number | null;
+  branches: number | null;
+  message: string | null;
+  interested_tier: PlanTier | null;
+  source: LeadSource;
+  status: LeadStatus;
+  lost_reason: string | null;
+  next_follow_up_on: string | null;
+  converted_clinic_id: string | null;
+};
+
+export type SalesLeadNoteRow = {
+  id: string;
+  lead_id: string;
+  author_id: string | null;
+  kind: "note" | "status" | "converted";
+  body: string;
+  created_at: string;
+};
 
 type Table<Row, Required extends keyof Row> = {
   Row: Row;
@@ -255,6 +288,8 @@ export type Database = {
       drive_folders: Table<DriveFolderRow, "clinic_id" | "patient_id" | "folder_id">;
       drive_backup_items: Table<DriveBackupItemRow, "record_id" | "clinic_id" | "status">;
       platform_admins: Table<PlatformAdminRow, "user_id">;
+      sales_leads: Table<SalesLeadRow, "name" | "clinic_name">;
+      sales_lead_notes: Table<SalesLeadNoteRow, "lead_id" | "body">;
       booking_notifications: Table<
         BookingNotificationRow,
         "clinic_id" | "appointment_id" | "channel" | "status" | "provider"
@@ -384,6 +419,20 @@ export type Database = {
       plan_max_branches: { Args: { p_tier: PlanTier }; Returns: number };
       update_clinic_site: { Args: { p_clinic_id: string; p_theme: Json }; Returns: Json };
       get_clinic_members: { Args: { p_clinic_id: string }; Returns: ClinicMemberWithEmail[] };
+      submit_sales_lead: {
+        Args: {
+          p_name: string;
+          p_clinic_name: string;
+          p_specialty: string | null;
+          p_city: string | null;
+          p_mobile: string;
+          p_email?: string | null;
+          p_doctors?: number | null;
+          p_branches?: number | null;
+          p_message?: string | null;
+        };
+        Returns: string;
+      };
       drive_pending_records: {
         Args: { p_clinic_id: string; p_limit?: number };
         Returns: MedicalRecordRow[];
