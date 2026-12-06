@@ -6,7 +6,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import type { ClinicRow, MemberRole } from "@/types/database";
-import { DEMO_TENANTS } from "@/lib/demo-tenants";
+import { demoClinicBySlug, demoClinicList } from "@/lib/demo/clinic-registry";
 import { demoUsedBytes } from "@/lib/demo/staff-store";
 import { PLANS } from "@/lib/plans";
 import { createClient } from "@/lib/supabase/server";
@@ -27,6 +27,7 @@ export type StaffClinic = Pick<
   | "storage_used_bytes"
   | "drive_sync_enabled"
   | "theme_config"
+  | "status"
 >;
 
 export type StaffContext = {
@@ -51,7 +52,7 @@ export const getStaffContext = cache(async (): Promise<StaffContext | null> => {
   const activeSlug = cookieStore.get(DEMO_COOKIE)?.value;
 
   if (hasDemoStaffSession(cookieStore.get(DEMO_STAFF_COOKIE)?.value)) {
-    const tenant = DEMO_TENANTS.find((item) => item.slug === activeSlug) ?? DEMO_TENANTS[0];
+    const tenant = (activeSlug && demoClinicBySlug(activeSlug)) || demoClinicList()[0];
     const clinic: StaffClinic = { ...tenant, storage_used_bytes: demoUsedBytes(tenant.id, currentTime()) };
     return build("demo", DEMO_STAFF_USER_ID, "owner", clinic);
   }
@@ -73,7 +74,7 @@ export const getStaffContext = cache(async (): Promise<StaffContext | null> => {
   const { data: clinics } = await supabase
     .from("clinics")
     .select(
-      "id, slug, name, plan_tier, max_doctors, max_staff, storage_quota_bytes, storage_used_bytes, drive_sync_enabled, theme_config",
+      "id, slug, name, plan_tier, max_doctors, max_staff, storage_quota_bytes, storage_used_bytes, drive_sync_enabled, theme_config, status",
     )
     .in(
       "id",

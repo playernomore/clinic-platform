@@ -1,7 +1,15 @@
 import { cn } from "@/lib/utils";
 
-/** Initials badge used as the clinic logo until a logo is uploaded to clinic-public. */
-export function ClinicMark({ name, className }: { name: string; className?: string }) {
+/** The clinic logo, or an initials badge until a logo is uploaded in Settings > Website. */
+export function ClinicMark({ name, logoUrl, className }: { name: string; logoUrl?: string | null; className?: string }) {
+  if (logoUrl) {
+    return (
+      // Plain <img>: logos come from the clinic-public bucket or the demo image route.
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={logoUrl} alt="" aria-hidden className={cn("size-9 shrink-0 rounded-lg object-contain", className)} />
+    );
+  }
+
   const initials = name
     .split(/\s+/)
     .filter((word) => /^[A-Z]/.test(word))

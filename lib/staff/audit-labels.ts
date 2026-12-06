@@ -22,6 +22,19 @@ const LABELS: Record<string, string> = {
   "drive.disconnected": "Google Drive disconnected",
   "drive.backup.run": "Drive backup ran",
   "audit.exported": "Audit log downloaded",
+  "clinic.site_updated": "Website updated",
+  "member.invited": "Staff invited",
+  "member.role_changed": "Staff role changed",
+  "member.deactivated": "Staff deactivated",
+  "member.reactivated": "Staff reactivated",
+  "admin.clinic_created": "Clinic created (ClinicSuite)",
+  "admin.package_changed": "Package changed (ClinicSuite)",
+  "admin.details_changed": "Clinic details changed (ClinicSuite)",
+  "admin.clinic_suspended": "Clinic suspended (ClinicSuite)",
+  "admin.clinic_reactivated": "Clinic reactivated (ClinicSuite)",
+  "admin.member_invited": "Staff invited (ClinicSuite)",
+  "admin.member_deactivated": "Staff deactivated (ClinicSuite)",
+  "admin.member_reactivated": "Staff reactivated (ClinicSuite)",
 };
 
 export function auditLabel(action: string): string {
@@ -35,6 +48,8 @@ export const AUDIT_FILTERS: { value: string; label: string; prefix: string }[] =
   { value: "queue", label: "Queue", prefix: "queue." },
   { value: "booking", label: "Online booking", prefix: "public_booking." },
   { value: "drive", label: "Google Drive", prefix: "drive." },
+  { value: "staff", label: "Staff", prefix: "member." },
+  { value: "account", label: "Package & account", prefix: "admin." },
 ];
 
 export function auditFilterPrefix(value: string | undefined): string | null {

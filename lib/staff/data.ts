@@ -24,7 +24,9 @@ import {
   demoUsedBytes,
   demoViewUrl,
 } from "@/lib/demo/staff-store";
+import { demoMembers } from "@/lib/demo/clinic-registry";
 import { toQueueItem } from "@/lib/queue/map";
+import { seatCounts } from "@/lib/settings/limits";
 import type { QueueItem } from "@/lib/queue/rules";
 import {
   DEMO_MAX_RECORD_BYTES,
@@ -67,7 +69,8 @@ export class StaffDataError extends Error {}
 export async function getDashboardCounts(ctx: StaffContext, now: Date) {
   if (ctx.mode === "demo") {
     const counts = demoCounts(ctx.clinic.id, now);
-    return { doctors: ctx.theme.doctors.length, staff: 1, ...counts };
+    const seats = seatCounts(demoMembers(ctx.clinic.id));
+    return { doctors: seats.doctors, staff: seats.staff, ...counts };
   }
   const supabase = await db();
   const today = getManilaDayRange(now);

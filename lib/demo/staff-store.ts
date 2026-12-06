@@ -9,6 +9,7 @@ import type {
   RecordType,
 } from "@/types/database";
 import { DEMO_TENANTS } from "@/lib/demo-tenants";
+import { demoClinicById } from "./clinic-registry";
 import { canTransition } from "@/lib/queue/rules";
 import { ALLOWED_MIME, DEMO_MAX_RECORD_BYTES, SIGNED_URL_SECONDS, isRecordPathFor } from "@/lib/records/rules";
 import { parseThemeConfig } from "@/lib/theme";
@@ -175,9 +176,25 @@ function iso(date: Date): string {
   return date.toISOString();
 }
 
+function emptyClinic(): ClinicState {
+  return {
+    usedBytes: 0,
+    patients: [],
+    appointments: [],
+    records: [],
+    files: new Map(),
+    audit: [],
+    drive: { connected: false, email: null, connectedAt: null, lastRunAt: null, lastRunStatus: null, synced: new Set() },
+  };
+}
+
 function seedClinic(clinicId: string, now: Date): ClinicState {
+  // Clinics created in the demo admin panel start empty; the three demo tenants get sample data.
   const tenant = DEMO_TENANTS.find((clinic) => clinic.id === clinicId);
-  if (!tenant) throw new DemoError("not_found");
+  if (!tenant) {
+    if (demoClinicById(clinicId)) return emptyClinic();
+    throw new DemoError("not_found");
+  }
   const theme = parseThemeConfig(tenant.theme_config);
   const tier = tenant.plan_tier;
   const created = iso(new Date(now.getTime() - 120 * 86400000));

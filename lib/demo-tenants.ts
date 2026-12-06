@@ -199,6 +199,7 @@ export const DEMO_TENANTS: PublicClinic[] = [
     storage_quota_bytes: 16106127360,
     drive_sync_enabled: false,
     theme_config: DEMO_THEMES.A,
+    status: "active",
   },
   {
     id: "b0000000-0000-4000-8000-00000000000b",
@@ -211,6 +212,7 @@ export const DEMO_TENANTS: PublicClinic[] = [
     storage_quota_bytes: 53687091200,
     drive_sync_enabled: true,
     theme_config: DEMO_THEMES.B,
+    status: "active",
   },
   {
     id: "c0000000-0000-4000-8000-00000000000c",
@@ -223,5 +225,6 @@ export const DEMO_TENANTS: PublicClinic[] = [
     storage_quota_bytes: 161061273600,
     drive_sync_enabled: true,
     theme_config: DEMO_THEMES.C,
+    status: "active",
   },
 ];

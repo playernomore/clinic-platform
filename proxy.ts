@@ -15,13 +15,14 @@ import {
 
 /** Paths that belong to the platform itself and are never rewritten to a clinic site. */
 function isPlatformPath(pathname: string): boolean {
-  return ["/app", "/login", "/auth", "/api", "/sites"].some(
+  return ["/app", "/admin", "/login", "/auth", "/api", "/sites"].some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
 }
 
+/** Signed-in areas: the clinic app and the platform admin panel. */
 function isAppPath(pathname: string): boolean {
-  return pathname === "/app" || pathname.startsWith("/app/");
+  return ["/app", "/admin"].some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
 
 export async function proxy(request: NextRequest) {
@@ -44,7 +45,7 @@ export async function proxy(request: NextRequest) {
   let response: NextResponse;
 
   if (isPlatformPath(pathname)) {
-    // 2. Platform routes: refresh the auth session and guard /app/*.
+    // 2. Platform routes: refresh the auth session and guard /app/* and /admin/*.
     const { response: sessionResponse, userId: supabaseUserId } = await updateSession(request);
     response = sessionResponse;
     // Demo staff session: only honoured when Supabase is not configured.

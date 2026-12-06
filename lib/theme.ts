@@ -26,6 +26,8 @@ export type GalleryItem = { caption: string; url: string | null };
 
 /** Typed view of clinics.theme_config with safe defaults. */
 export type ClinicTheme = {
+  /** Clinic logo: https URL (clinic-public bucket) or a demo image path. */
+  logoUrl: string | null;
   specialty: string | null;
   tagline: string | null;
   about: string | null;
@@ -61,6 +63,17 @@ function asString(value: Json | undefined): string | null {
 function asColor(value: Json | undefined, fallback: string): string {
   const color = asString(value);
   return color && HEX_COLOR.test(color) ? color : fallback;
+}
+
+/** Image sources we render: https (Supabase clinic-public) or the demo image route. */
+export const DEMO_IMAGE_PREFIX = "/api/demo/public-files/";
+export function isAllowedImageUrl(url: string | null | undefined): url is string {
+  return !!url && (/^https:\/\/[^\s"'<>]+$/.test(url) || /^\/api\/demo\/public-files\/[0-9a-f-]{36}$/.test(url));
+}
+
+function asImage(value: Json | undefined): string | null {
+  const url = asString(value);
+  return isAllowedImageUrl(url) ? url : null;
 }
 
 function asStringList(value: Json | undefined): string[] {
@@ -106,6 +119,7 @@ export function parseThemeConfig(raw: Json): ClinicTheme {
   const slotMinutes = typeof theme.slotMinutes === "number" ? theme.slotMinutes : 30;
 
   return {
+    logoUrl: asImage(theme.logoUrl),
     specialty: asString(theme.specialty),
     tagline: asString(theme.tagline),
     about: asString(theme.about),
@@ -129,9 +143,8 @@ export function parseThemeConfig(raw: Json): ClinicTheme {
     }),
     gallery: asList(theme.gallery, (row) => {
       const caption = asString(row.caption);
-      const url = asString(row.url);
-      // Only https URLs or clinic-public bucket paths are allowed as image sources.
-      return caption ? { caption, url: url && /^https:\/\//.test(url) ? url : null } : null;
+      // Only https URLs (clinic-public bucket) or demo image paths are allowed as image sources.
+      return caption ? { caption, url: asImage(row.url) } : null;
     }),
     doctors: uniqueIds(
       asList(theme.doctors, (row) => {

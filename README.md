@@ -99,6 +99,16 @@ auth/storage schemas) and runs `supabase/tests/003_queue_and_records.test.sql`.
   Needs `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URI`, `DRIVE_TOKEN_KEY`, `CRON_SECRET`
   and `SUPABASE_SERVICE_ROLE_KEY`; the demo simulates the connection.
 
+## Platform admin & clinic settings (Sprint 5)
+
+- **`/admin`** (platform admins only: `platform_admins` table, seeded with `sales@demo.clinic.test`): list every clinic with package, seats, storage and status; create a clinic (starter website + owner invite); change package A/B/C with optional seat/quota overrides (downgrades blocked while seats or storage are over the new limits); Drive backup toggle; custom domain; suspend/reactivate; add or deactivate staff. Writes use the service role server-side and leave `admin.*` audit rows on the clinic.
+- **`/app/settings/site`** (owners): logo, colors, about/contact, hours, appointment length, services, HMOs, doctors (≤ `max_doctors`), branches (A 1, B 2, C unlimited), gallery (B/C). Saved through `update_clinic_site()`; images go straight to the `clinic-public` bucket at `{clinic_id}/site/{uuid}.{ext}` via a signed upload.
+- **`/app/settings/staff`** (owners): invite by email, change role, deactivate/reactivate within package seats; a clinic always keeps one active owner.
+- **Suspended clinics**: public website and online booking off; the staff app keeps working (queue, charts, exports).
+- Clinic users still cannot change `plan_tier` or quotas (clinics stay SELECT-only under RLS).
+- Demo mode: `lib/demo/clinic-registry.ts` is an editable in-memory copy of the clinics and rosters; the demo login is both platform admin and owner. Edits last until the server restarts and are per server instance.
+- Invites: set `NEXT_PUBLIC_SITE_URL` so invite emails link back to `/login`.
+
 ## Project layout
 
 ```

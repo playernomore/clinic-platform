@@ -1,0 +1,291 @@
+"use client";
+
+import { useActionState, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { Loader2, PauseCircle, PlayCircle, TriangleAlert } from "lucide-react";
+
+import {
+  adminInviteAction,
+  adminMemberActiveAction,
+  changePackageAction,
+  setStatusAction,
+  updateDetailsAction,
+  type AdminFormState,
+} from "@/app/admin/actions";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
+import { PLANS, PLAN_LIST, formatLimit } from "@/lib/plans";
+import { cn, formatGigabytes, formatPeso } from "@/lib/utils";
+import type { ClinicStatus, PlanTier } from "@/types/database";
+
+const initial: AdminFormState = { status: "idle" };
+const GIB = 1024 ** 3;
+
+function Feedback({ state }: { state: AdminFormState }) {
+  if (state.status === "idle") return null;
+  return (
+    <div aria-live="polite" className="space-y-2 text-sm">
+      <p className={state.status === "ok" ? "text-emerald-700" : "text-destructive"}>{state.message}</p>
+      {!!state.blockers?.length && (
+        <ul className="list-disc space-y-1 pl-5 text-destructive">
+          {state.blockers.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      )}
+      {!!state.warnings?.length && (
+        <ul className="space-y-1">
+          {state.warnings.map((item) => (
+            <li key={item} className="flex gap-2 text-amber-700">
+              <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden /> {item}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+// -----------------------------------------------------------------------------
+// Package & limits
+// -----------------------------------------------------------------------------
+
+type PackageProps = {
+  clinicId: string;
+  tier: PlanTier;
+  maxDoctors: number;
+  maxStaff: number;
+  quotaBytes: number;
+  driveSync: boolean;
+};
+
+export function PackageForm(props: PackageProps) {
+  const [state, action, pending] = useActionState(changePackageAction, initial);
+  const [tier, setTier] = useState<PlanTier>(props.tier);
+  const plan = PLANS[tier];
+  const customised =
+    props.maxDoctors !== PLANS[props.tier].maxDoctors ||
+    props.maxStaff !== PLANS[props.tier].maxStaff ||
+    props.quotaBytes !== PLANS[props.tier].storageQuotaBytes;
+  const [override, setOverride] = useState(customised);
+  const [drive, setDrive] = useState(props.driveSync);
+
+  function pick(next: PlanTier) {
+    setTier(next);
+    if (next === "A") setDrive(false);
+    else if (props.tier === "A") setDrive(true);
+  }
+
+  return (
+    <form action={action} className="space-y-5">
+      <input type="hidden" name="clinicId" value={props.clinicId} />
+      <div className="grid gap-3 sm:grid-cols-3">
+        {PLAN_LIST.map((item) => (
+          <label
+            key={item.tier}
+            className={cn(
+              "cursor-pointer rounded-xl border p-3 text-sm has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50",
+              tier === item.tier && "border-primary ring-1 ring-primary",
+            )}
+          >
+            <input
+              type="radio"
+              name="tier"
+              value={item.tier}
+              checked={tier === item.tier}
+              onChange={() => pick(item.tier)}
+              className="sr-only"
+            />
+            <span className="flex items-center justify-between gap-2 font-semibold">
+              Package {item.tier}
+              {props.tier === item.tier && <Badge variant="outline">Current</Badge>}
+            </span>
+            <span className="block text-muted-foreground">
+              {item.name} · {formatPeso(item.launchPricePhp)}/mo
+            </span>
+          </label>
+        ))}
+      </div>
+
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" name="driveSync" checked={drive && tier !== "A"} disabled={tier === "A"} onChange={(e) => setDrive(e.target.checked)} />
+        Google Drive backup {tier === "A" ? "(not in Package A)" : tier === "C" ? "(real-time sync)" : "(daily backup)"}
+      </label>
+
+      <div className="space-y-3 rounded-lg border bg-muted/30 p-4">
+        <label className="flex items-center gap-2 text-sm font-medium">
+          <input type="checkbox" name="override" checked={override} onChange={(e) => setOverride(e.target.checked)} />
+          Override package limits for this clinic
+        </label>
+        {override ? (
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="maxDoctors">Doctor seats</Label>
+              <Input id="maxDoctors" name="maxDoctors" type="number" min={0} max={999} defaultValue={props.maxDoctors} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="maxStaff">Staff seats</Label>
+              <Input id="maxStaff" name="maxStaff" type="number" min={0} max={999} defaultValue={props.maxStaff} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="quotaGb">Storage quota (GB)</Label>
+              <Input
+                id="quotaGb"
+                name="quotaGb"
+                type="number"
+                min={1}
+                max={10000}
+                step="0.5"
+                defaultValue={Math.round((props.quotaBytes / GIB) * 10) / 10}
+              />
+            </div>
+            <p className="text-xs text-muted-foreground sm:col-span-3">999 seats shows as Unlimited.</p>
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Package {tier} defaults: {formatLimit(plan.maxDoctors)} doctor{plan.maxDoctors === 1 ? "" : "s"}, {formatLimit(plan.maxStaff)} staff,{" "}
+            {formatGigabytes(plan.storageQuotaBytes)} storage, {plan.branches}.
+          </p>
+        )}
+      </div>
+
+      <Feedback state={state} />
+      <Button type="submit" disabled={pending}>
+        {pending && <Loader2 className="animate-spin" aria-hidden />}
+        Save package
+      </Button>
+    </form>
+  );
+}
+
+// -----------------------------------------------------------------------------
+// Details
+// -----------------------------------------------------------------------------
+
+export function DetailsForm({ clinicId, name, customDomain, tier }: { clinicId: string; name: string; customDomain: string | null; tier: PlanTier }) {
+  const [state, action, pending] = useActionState(updateDetailsAction, initial);
+  return (
+    <form action={action} className="space-y-4">
+      <input type="hidden" name="clinicId" value={clinicId} />
+      <div className="space-y-1.5">
+        <Label htmlFor="detail-name">Clinic name</Label>
+        <Input id="detail-name" name="name" defaultValue={name} required maxLength={120} />
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="detail-domain">Custom domain</Label>
+        <Input id="detail-domain" name="customDomain" defaultValue={customDomain ?? ""} placeholder="www.clinic.ph" />
+        <p className="text-xs text-muted-foreground">
+          {tier === "A"
+            ? "Custom domains are part of Package B and C."
+            : "Add the domain as a Cloudflare for SaaS custom hostname too, then point the clinic's DNS at it."}
+        </p>
+      </div>
+      <Feedback state={state} />
+      <Button type="submit" variant="outline" disabled={pending}>
+        {pending && <Loader2 className="animate-spin" aria-hidden />}
+        Save details
+      </Button>
+    </form>
+  );
+}
+
+// -----------------------------------------------------------------------------
+// Status
+// -----------------------------------------------------------------------------
+
+export function StatusControl({ clinicId, status }: { clinicId: string; status: ClinicStatus }) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [confirming, setConfirming] = useState(false);
+  const [state, setState] = useState<AdminFormState>(initial);
+
+  function run(next: ClinicStatus) {
+    startTransition(async () => {
+      setState(await setStatusAction(clinicId, next));
+      setConfirming(false);
+      router.refresh();
+    });
+  }
+
+  return (
+    <div className="space-y-3">
+      {status === "active" ? (
+        confirming ? (
+          <div className="flex flex-wrap gap-2">
+            <Button variant="destructive" onClick={() => run("suspended")} disabled={pending}>
+              {pending ? <Loader2 className="animate-spin" aria-hidden /> : <PauseCircle aria-hidden />}
+              Yes, suspend
+            </Button>
+            <Button variant="ghost" onClick={() => setConfirming(false)} disabled={pending}>
+              Cancel
+            </Button>
+          </div>
+        ) : (
+          <Button variant="outline" onClick={() => setConfirming(true)}>
+            <PauseCircle aria-hidden /> Suspend clinic
+          </Button>
+        )
+      ) : (
+        <Button onClick={() => run("active")} disabled={pending}>
+          {pending ? <Loader2 className="animate-spin" aria-hidden /> : <PlayCircle aria-hidden />}
+          Reactivate clinic
+        </Button>
+      )}
+      <Feedback state={state} />
+    </div>
+  );
+}
+
+// -----------------------------------------------------------------------------
+// Members
+// -----------------------------------------------------------------------------
+
+export function AdminInviteForm({ clinicId }: { clinicId: string }) {
+  const [state, action, pending] = useActionState(adminInviteAction, initial);
+  return (
+    <form action={action} className="space-y-3">
+      <input type="hidden" name="clinicId" value={clinicId} />
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Input name="email" type="email" required placeholder="name@clinic.ph" aria-label="Email" className="sm:flex-1" />
+        <NativeSelect name="role" defaultValue="owner" aria-label="Role" className="sm:w-40">
+          <option value="owner">Owner</option>
+          <option value="doctor">Doctor</option>
+          <option value="secretary">Front desk</option>
+        </NativeSelect>
+        <Button type="submit" variant="outline" disabled={pending}>
+          {pending && <Loader2 className="animate-spin" aria-hidden />}
+          Invite
+        </Button>
+      </div>
+      <Feedback state={state} />
+    </form>
+  );
+}
+
+export function MemberToggle({ clinicId, memberId, active }: { clinicId: string; memberId: string; active: boolean }) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [state, setState] = useState<AdminFormState>(initial);
+  return (
+    <div className="flex flex-col items-end gap-1">
+      <Button
+        size="sm"
+        variant="ghost"
+        disabled={pending}
+        onClick={() =>
+          startTransition(async () => {
+            setState(await adminMemberActiveAction(clinicId, memberId, !active));
+            router.refresh();
+          })
+        }
+      >
+        {pending && <Loader2 className="animate-spin" aria-hidden />}
+        {active ? "Deactivate" : "Reactivate"}
+      </Button>
+      {state.status === "error" && <p className="max-w-64 text-right text-xs text-destructive">{state.message}</p>}
+    </div>
+  );
+}
