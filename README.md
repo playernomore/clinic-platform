@@ -180,3 +180,8 @@ Demo Bar is hidden there. `/pricing` (not linked, `noindex`) has the packages (`
 (`lib/marketing/content.ts`) and live demo links: send it to clinics after their demo. Its "Book a demo" form emails each lead to `SALES_INBOX_EMAIL` through
 Resend (`RESEND_API_KEY`, `BOOKING_EMAIL_FROM`). Without those it confirms the request and sends nothing.
 Brand names live in `lib/brand.ts`.
+
+Every Book a demo request is also saved as a **sales lead** (`011_sales_leads.sql`, anon RPC
+`submit_sales_lead`). Platform admins work them at `/admin/leads`: status (New → Contacted → Demo
+scheduled → Demo done → Won/Lost), follow-up dates, notes, and **Convert to clinic**, which opens
+`/admin/clinics/new?lead=<id>` prefilled and marks the lead Won. Demo mode keeps leads in memory.

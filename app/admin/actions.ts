@@ -14,6 +14,7 @@ import {
   setSmsAddon,
   updateClinicDetails,
 } from "@/lib/admin/data";
+import { markLeadConverted } from "@/lib/admin/leads";
 import { previewReminders, type ReminderPreview } from "@/lib/notify/reminders";
 import {
   parseDomain,
@@ -74,6 +75,11 @@ export async function createClinicAction(_prev: AdminFormState, form: FormData):
     currentTime(),
   );
   if (!result.ok || !result.id) return error(result.message);
+  const leadId = String(form.get("leadId") ?? "");
+  if (leadId) {
+    await markLeadConverted(admin, leadId, { id: result.id, name: name.value }, currentTime());
+    revalidatePath("/admin/leads");
+  }
   revalidatePath("/admin");
   redirect(`/admin/clinics/${result.id}?created=1`);
 }
