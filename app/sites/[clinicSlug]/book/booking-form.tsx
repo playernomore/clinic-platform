@@ -26,6 +26,8 @@ export type BookingFormProps = {
   demo: boolean;
   /** Cloudflare Turnstile site key, or null when bot checks run without it. */
   turnstileSiteKey: string | null;
+  /** Clinic has the paid SMS confirmation add-on. Email confirmations are always free. */
+  smsConfirmations: boolean;
 };
 
 const ANY_DOCTOR = "any";
@@ -296,7 +298,12 @@ export function BookingForm(props: BookingFormProps) {
                 placeholder="Juan Dela Cruz"
               />
             </Field>
-            <Field label="Mobile number" htmlFor="mobile" error={fieldErrors.mobile} hint="We'll text your booking confirmation to this number.">
+            <Field label="Mobile number" htmlFor="mobile" error={fieldErrors.mobile} hint={
+                props.smsConfirmations
+                  ? "We'll text your booking confirmation to this number."
+                  : "The clinic will use this to contact you about your visit."
+              }
+            >
               <Input
                 id="mobile"
                 name="mobile"
@@ -311,10 +318,14 @@ export function BookingForm(props: BookingFormProps) {
               />
             </Field>
             <Field
-              label="Email (optional)"
+              label={props.smsConfirmations ? "Email (optional)" : "Email for your confirmation (optional)"}
               htmlFor="email"
               error={fieldErrors.email}
-              hint="Get a copy of the confirmation by email. Used only for this booking."
+              hint={
+                props.smsConfirmations
+                  ? "Get a copy of the confirmation by email. Used only for this booking."
+                  : "We'll email your booking confirmation and reference. Used only for this booking."
+              }
             >
               <Input
                 id="email"
@@ -535,15 +546,16 @@ function ConfirmationNotice({
 }: {
   confirmations: Extract<BookingState, { status: "success" }>["confirmations"];
 }) {
-  const { sms, email, smsPreview } = confirmations;
+  const { sms, email, smsPreview, emailPreview } = confirmations;
   return (
     <div className="mx-auto mt-6 max-w-sm space-y-2 text-left text-sm">
-      {sms === "queued" ? (
+      {sms === "queued" && (
         <p className="flex items-start gap-2">
           <MessageSquareText className="mt-0.5 size-4 shrink-0 text-[var(--clinic-primary)]" aria-hidden />
           A confirmation SMS is on its way to your mobile number.
         </p>
-      ) : (
+      )}
+      {sms === "preview" &&
         smsPreview && (
           <div className="rounded-lg border border-dashed p-3">
             <p className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
@@ -551,14 +563,25 @@ function ConfirmationNotice({
             </p>
             <p className="mt-2 rounded-lg bg-muted px-3 py-2 text-[13px] leading-snug">{smsPreview}</p>
           </div>
-        )
+        )}
+      {email === "queued" && (
+        <p className="flex items-start gap-2">
+          <Mail className="mt-0.5 size-4 shrink-0 text-[var(--clinic-primary)]" aria-hidden />
+          A confirmation email is on its way. Check your spam folder if you don&apos;t see it.
+        </p>
       )}
-      {email !== "off" && (
+      {email === "preview" && emailPreview && (
+        <div className="rounded-lg border border-dashed p-3">
+          <p className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+            <Mail className="size-3.5" aria-hidden /> Preview: the email the patient would receive
+          </p>
+          <p className="mt-2 rounded-lg bg-muted px-3 py-2 text-[13px] leading-snug">{emailPreview}</p>
+        </div>
+      )}
+      {sms === "off" && email === "off" && (
         <p className="flex items-start gap-2 text-muted-foreground">
-          <Mail className="mt-0.5 size-4 shrink-0" aria-hidden />
-          {email === "queued"
-            ? "A copy of this confirmation was sent to your email."
-            : "In live mode, a copy of this confirmation is also emailed."}
+          <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+          Save or screenshot your booking reference. No confirmation message is sent without an email.
         </p>
       )}
     </div>

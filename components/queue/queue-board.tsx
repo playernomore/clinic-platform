@@ -317,13 +317,13 @@ function QueueCard({
       <div className="mt-2 flex flex-wrap gap-1">
         {item.visitType === "walk_in" && <Badge variant="outline">Walk-in</Badge>}
         {item.visitType === "online_booking" && item.confirmation === "sent" && (
-          <Badge variant="secondary" title="Booking confirmation SMS delivered to the provider">
-            SMS sent
+          <Badge variant="secondary" title="Booking confirmation (SMS or email) handed to the provider">
+            Confirmation sent
           </Badge>
         )}
         {item.visitType === "online_booking" && item.confirmation === "failed" && (
-          <Badge variant="destructive" title="Confirmation SMS failed. Call the patient to confirm.">
-            SMS failed
+          <Badge variant="destructive" title="Booking confirmation failed. Call the patient to confirm.">
+            Confirmation failed
           </Badge>
         )}
         {item.hmo && <Badge variant="outline">{item.hmo}</Badge>}

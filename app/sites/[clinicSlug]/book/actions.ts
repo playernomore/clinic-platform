@@ -14,6 +14,7 @@ import {
   type BookingFieldErrors,
 } from "@/lib/booking/validate";
 import { planConfirmations, sendConfirmations, type ConfirmationJob } from "@/lib/notify";
+import { smsAddonEnabled } from "@/lib/notify/addon";
 import { clientIp } from "@/lib/security/client-ip";
 import { BOOKING_SUBMIT_RULE, SLOT_LOOKUP_RULE, takeToken } from "@/lib/security/throttle";
 import { verifyTurnstile } from "@/lib/security/turnstile";
@@ -32,10 +33,13 @@ export type BookingState =
       demo: boolean;
       summary: { date: string; time: string; branch: string | null; doctor: string | null };
       confirmations: {
-        sms: "queued" | "preview";
+        /** "off" when the clinic has no SMS add-on. */
+        sms: "queued" | "preview" | "off";
         email: "queued" | "preview" | "off";
         /** Shown as "the SMS the patient would get" when not actually sent. */
         smsPreview: string | null;
+        /** Subject line of the email preview when not actually sent. */
+        emailPreview: string | null;
       };
     };
 
@@ -178,7 +182,7 @@ export async function submitBooking(_prev: BookingState, formData: FormData): Pr
       clinicPhone: branch?.phone ?? site.theme.phone,
     },
   };
-  const plan = planConfirmations(job, result.demo);
+  const plan = planConfirmations(job, result.demo, await smsAddonEnabled(site.clinic.id));
   if (plan.sms === "queued" || plan.email === "queued") after(() => sendConfirmations(job, plan));
 
   return {
@@ -186,9 +190,10 @@ export async function submitBooking(_prev: BookingState, formData: FormData): Pr
     reference: result.reference,
     demo: result.demo,
     confirmations: {
-      sms: plan.sms === "queued" ? "queued" : "preview",
+      sms: plan.sms,
       email: plan.email,
-      smsPreview: plan.sms === "queued" ? null : plan.smsText,
+      smsPreview: plan.sms === "preview" ? plan.smsText : null,
+      emailPreview: plan.email === "preview" ? plan.emailSubject : null,
     },
     summary: {
       date: day.toLocaleDateString("en-PH", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }),

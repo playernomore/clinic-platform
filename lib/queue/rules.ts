@@ -71,7 +71,7 @@ export type QueueItem = {
   doctor: string | null;
   hmo: string | null;
   bookingRef: string | null;
-  /** SMS confirmation result for online bookings (006). */
+  /** Booking confirmation result for online bookings (006): SMS with the add-on, else email. */
   confirmation: "sent" | "failed" | "skipped" | null;
   patient: {
     id: string;

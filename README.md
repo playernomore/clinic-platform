@@ -106,12 +106,14 @@ auth/storage schemas) and runs `supabase/tests/003_queue_and_records.test.sql`.
   Cloudflare Turnstile verified server-side (`lib/security/turnstile.ts`) when
   `NEXT_PUBLIC_TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` are set. If Cloudflare's siteverify is
   unreachable the booking is allowed (logged), so an outage doesn't block patients.
-- **Confirmations** (`lib/notify/*`): SMS via Semaphore to every online booking, plus email via Resend
-  when the patient enters one (optional, not stored). Sent after the response with `after()`; no patient
+- **Confirmations** (`lib/notify/*`): email via Resend is the free standard for every clinic (sent when
+  the patient enters an email; not stored). SMS via Semaphore is a paid add-on, only for clinics with
+  `clinics.sms_addon_enabled = true` (platform-set; seed turns it on for the Package C demo). Sent after the response with `after()`; no patient
   name or medical detail in the text. Results go to `booking_notifications` (no phone/email/body stored)
-  and `appointments.confirmation_status`, shown as an "SMS sent / SMS failed" badge on the queue.
+  and `appointments.confirmation_status` (follows SMS with the add-on, else email), shown as a
+  "Confirmation sent / failed" badge on the queue.
   Logging needs `SUPABASE_SERVICE_ROLE_KEY`.
-- Demo mode or missing keys: nothing is sent; the success screen shows a preview of the SMS.
+- Demo mode or missing keys: nothing is sent; the success screen shows a preview of the SMS / email.
 - Env: `SEMAPHORE_API_KEY`, `SEMAPHORE_SENDER_NAME`, `RESEND_API_KEY`, `BOOKING_EMAIL_FROM`.
 
 ## Project layout

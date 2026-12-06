@@ -35,6 +35,8 @@ export type ClinicRow = {
   storage_quota_bytes: number;
   storage_used_bytes: number;
   drive_sync_enabled: boolean;
+  /** 006: paid SMS confirmation add-on, platform-set. */
+  sms_addon_enabled: boolean;
   theme_config: Json;
   created_at: string;
 };
@@ -79,7 +81,7 @@ export type AppointmentRow = {
   checked_in_at: string | null;
   consult_started_at: string | null;
   completed_at: string | null;
-  /** 006: latest SMS confirmation result for online bookings. */
+  /** 006: latest booking confirmation result (SMS with the add-on, else email). */
   confirmation_status: ConfirmationStatus | null;
   created_at: string;
 };

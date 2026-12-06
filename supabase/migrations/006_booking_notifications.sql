@@ -1,7 +1,10 @@
 -- 006: booking confirmations (SMS / email) delivery log.
 --
---   * appointments.confirmation_status: latest SMS confirmation result for an
---     online booking, shown as a badge on the front-desk queue card. Changes
+--   * clinics.sms_addon_enabled: SMS confirmations are a paid add-on, set by
+--     the platform (service role) like drive_sync_enabled. Off by default;
+--     email confirmations are free for every clinic.
+--   * appointments.confirmation_status: latest confirmation result for an
+--     online booking (SMS when the clinic has the add-on, otherwise email), shown as a badge on the front-desk queue card. Changes
 --     reach the queue through the existing Realtime publication.
 --   * booking_notifications: one row per send attempt. Holds NO phone number,
 --     email address or message text (RA 10173 data minimisation), only the
@@ -9,6 +12,9 @@
 --   * record_booking_notification(): service role only. Called by the server
 --     after it tries to send, keyed by (clinic, booking_ref) because the
 --     public booking RPC returns the reference, not the appointment id.
+
+ALTER TABLE public.clinics
+  ADD COLUMN IF NOT EXISTS sms_addon_enabled BOOLEAN NOT NULL DEFAULT FALSE;
 
 ALTER TABLE public.appointments
   ADD COLUMN IF NOT EXISTS confirmation_status TEXT
@@ -62,7 +68,9 @@ BEGIN
     (p_clinic_id, v_appt, p_channel, p_status, left(p_provider, 32), left(p_provider_message_id, 128), p_error_code)
   RETURNING id INTO v_id;
 
-  IF p_channel = 'sms' THEN
+  -- The badge follows SMS when the clinic has the add-on, else email.
+  IF p_channel = (SELECT CASE WHEN sms_addon_enabled THEN 'sms' ELSE 'email' END
+                  FROM public.clinics WHERE id = p_clinic_id) THEN
     UPDATE public.appointments SET confirmation_status = p_status WHERE id = v_appt;
   END IF;
   RETURN v_id;

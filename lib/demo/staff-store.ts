@@ -230,7 +230,7 @@ function seedClinic(clinicId: string, now: Date): ClinicState {
       branch_name: branch,
       requested_doctor: doctor?.name ?? null,
       booking_ref: visit.walkIn ? null : `BK-D${String(100 + i)}${tier}`,
-      // One failed SMS in the demo so the front desk badge is visible.
+      // One failed confirmation in the demo so the front desk badge is visible.
       confirmation_status: visit.walkIn ? null : i === 1 ? "failed" : "sent",
       queue_date: queueNumber ? day.start.slice(0, 10) : null,
       checked_in_at: checkedIn && visit.status !== "no_show" ? iso(checkedIn) : null,

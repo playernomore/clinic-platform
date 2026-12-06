@@ -16,6 +16,7 @@ export type ConfirmationPlan = {
   sms: "queued" | "preview" | "off";
   email: "queued" | "preview" | "off";
   smsText: string;
+  emailSubject: string;
 };
 
 export type ConfirmationJob = {
@@ -28,16 +29,17 @@ export type ConfirmationJob = {
 };
 
 /**
- * Decides what will be sent for a booking. Real sends happen only for bookings
- * that were actually saved (never in demo mode) and only when provider keys
- * are set; otherwise the success screen shows a preview.
+ * Decides what will be sent for a booking. Email (free) goes to every patient
+ * who enters one; SMS only for clinics with the paid add-on. Real sends happen
+ * only for bookings that were actually saved (never in demo mode) and only
+ * when provider keys are set; otherwise the success screen shows a preview.
  */
-export function planConfirmations(job: ConfirmationJob, demo: boolean): ConfirmationPlan {
-  const smsText = bookingSms(job.message);
+export function planConfirmations(job: ConfirmationJob, demo: boolean, smsAddon: boolean): ConfirmationPlan {
   return {
-    sms: !demo && smsConfigured() ? "queued" : "preview",
+    sms: !smsAddon ? "off" : !demo && smsConfigured() ? "queued" : "preview",
     email: !job.email ? "off" : !demo && emailConfigured() ? "queued" : "preview",
-    smsText,
+    smsText: bookingSms(job.message),
+    emailSubject: bookingEmailSubject(job.message),
   };
 }
 
