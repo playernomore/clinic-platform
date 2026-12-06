@@ -139,13 +139,31 @@ auth/storage schemas) and runs `supabase/tests/003_queue_and_records.test.sql`.
   new patients, Senior/PWD visits, fees logged, average wait and consult times, visits by day and hour, by doctor,
   by branch and by payment (HMO / cash), plus confirmation and reminder message counts. Filters: preset periods or
   custom dates (max 366 days), and branch. CSV download at `/api/reports/export`.
-- Paid add-on: ₱990/mo for Package A and B (`clinics.reports_addon_enabled`, platform-set), included in Package C
-  (`lib/plans.ts` `ADDONS`). Clinics without it see a blurred sample with an upsell card.
+- Paid add-on: ₱990/mo on top of any package (`clinics.reports_addon_enabled`, platform-set; `lib/plans.ts` `ADDONS`).
+  Clinics without it see a blurred sample with an upsell card. Package C clinics that had it before 009 keep it.
 - `008_reports_addon.sql`: `clinic_has_reports()` and `clinic_report(clinic, from, to, branch)` (clinicians only,
   raises `addon_required` / `invalid_range`). Aggregates only; no patient names leave the database.
 - Audit: `reports.viewed`, `reports.exported`, `admin.reports_addon_changed`. Admin `/admin/clinics/[id]` has a
   "Reports" card to switch it on; the clinic list shows a Reports column.
 - Demo mode builds a deterministic sample from the demo clinics (today comes from the live demo queue).
+
+## Billing add-on
+
+- Paid add-on on top of any package (`clinics.billing_addon_enabled`, platform-set; price placeholder ₱990/mo in
+  `lib/plans.ts` `ADDONS`). All add-ons (SMS, Reports, Billing) are sold separately on every package, Package C included.
+- `/app/billing/visit/[appointmentId]` (from the queue's "Bill" button or the consult screen): fee, OR number, HMO
+  provider / LOA / amount covered, payment method, amount received. The server computes the Senior/PWD discount:
+  20% of the patient's share **after** HMO coverage; VAT-registered clinics (`clinics.billing_vat_registered`, owner
+  setting) also remove the 12% VAT first. Corrections are "void & rebill"; the voided bill stays with its reason.
+- `/app/billing`: period / status / HMO filters, totals (charges, collected, balance, HMO receivable, Senior/PWD
+  discounts), bulk HMO claim updates (submitted / paid / denied / back to pending). Every staff role can bill.
+- CSV `/api/billing/export` (owners only: it has patient names and Senior/PWD IDs for the BIR sales book and HMO
+  claims; audited as `billing.exported`).
+- `009_billing_log.sql`: `visit_bills` (one live bill per visit, RLS read-only for members), `compute_visit_bill()`,
+  `record_visit_bill()` (also sets `appointments.fee_php` = HMO share + patient due, so Reports match),
+  `void_visit_bill()`, `set_hmo_claim_status()`, `set_billing_vat_registered()`; audit `billing.*`. Also redefines
+  `clinic_has_reports()` to the flag only.
+- Demo: `lib/demo/billing-store.ts` (30 days of sample bills; the Package C demo has Reports and Billing on).
 
 ## Project layout
 

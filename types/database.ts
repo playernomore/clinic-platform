@@ -40,6 +40,8 @@ export type ClinicRow = {
   sms_addon_enabled: boolean;
   /** 008: paid Reports add-on for Package A/B (Package C always has reports). */
   reports_addon_enabled: boolean;
+  billing_addon_enabled: boolean;
+  billing_vat_registered: boolean;
   theme_config: Json;
   /** 005 */
   status: ClinicStatus;
@@ -203,6 +205,35 @@ export type ClinicMemberWithEmail = {
   invite_pending: boolean;
 };
 
+export type PaymentMethod = "cash" | "ewallet" | "card" | "hmo" | "mixed" | "unpaid";
+export type HmoClaimStatus = "pending" | "submitted" | "paid" | "denied";
+
+export type VisitBillRow = {
+  id: string;
+  clinic_id: string;
+  appointment_id: string;
+  patient_id: string;
+  gross_php: number;
+  hmo_provider: string | null;
+  hmo_loa_code: string | null;
+  hmo_covered_php: number;
+  senior_pwd_id: string | null;
+  vat_exempt_php: number;
+  discount_php: number;
+  patient_due_php: number;
+  paid_php: number;
+  payment_method: PaymentMethod;
+  or_number: string | null;
+  hmo_claim_status: HmoClaimStatus | null;
+  hmo_submitted_on: string | null;
+  hmo_settled_on: string | null;
+  voided_at: string | null;
+  void_reason: string | null;
+  voided_by: string | null;
+  created_by: string | null;
+  created_at: string;
+};
+
 export type PlatformAdminRow = { user_id: string; created_at: string };
 
 export type Database = {
@@ -227,6 +258,10 @@ export type Database = {
       booking_notifications: Table<
         BookingNotificationRow,
         "clinic_id" | "appointment_id" | "channel" | "status" | "provider"
+      >;
+      visit_bills: Table<
+        VisitBillRow,
+        "clinic_id" | "appointment_id" | "patient_id" | "gross_php" | "patient_due_php" | "payment_method"
       >;
     };
     Views: { [_ in never]: never };
@@ -309,6 +344,27 @@ export type Database = {
         Args: { p_clinic_id: string; p_booking_ref: string; p_email: string };
         Returns: undefined;
       };
+      clinic_has_billing: { Args: { target_clinic_id: string }; Returns: boolean };
+      record_visit_bill: {
+        Args: {
+          p_appointment_id: string;
+          p_gross_php: number;
+          p_payment_method: PaymentMethod;
+          p_paid_php?: number | null;
+          p_or_number?: string | null;
+          p_hmo_provider?: string | null;
+          p_hmo_loa_code?: string | null;
+          p_hmo_covered_php?: number;
+          p_senior_pwd_id?: string | null;
+        };
+        Returns: VisitBillRow;
+      };
+      void_visit_bill: { Args: { p_bill_id: string; p_reason: string }; Returns: VisitBillRow };
+      set_hmo_claim_status: {
+        Args: { p_clinic_id: string; p_bill_ids: string[]; p_status: HmoClaimStatus; p_on?: string | null };
+        Returns: number;
+      };
+      set_billing_vat_registered: { Args: { p_clinic_id: string; p_enabled: boolean }; Returns: undefined };
       clinic_has_reports: { Args: { target_clinic_id: string }; Returns: boolean };
       clinic_report: {
         Args: { p_clinic_id: string; p_from: string; p_to: string; p_branch?: string | null };

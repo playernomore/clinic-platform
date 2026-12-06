@@ -79,8 +79,10 @@ function seed(): Registry {
       ...tenant,
       // 006: SMS add-on on the Package C demo only (matches seed.sql).
       sms_addon_enabled: tenant.plan_tier === "C",
-      // 008: Package C has reports built in; A/B demo start without the add-on.
-      reports_addon_enabled: false,
+      // 008/009: add-ons are paid on every package; the Package C demo has them all (matches seed.sql).
+      reports_addon_enabled: tenant.plan_tier === "C",
+      billing_addon_enabled: tenant.plan_tier === "C",
+      billing_vat_registered: false,
       created_at: "2026-08-01T00:00:00.000Z",
     });
     const roster: DemoMember[] = [
@@ -202,6 +204,8 @@ export type DemoClinicPatch = Partial<
     | "drive_sync_enabled"
     | "sms_addon_enabled"
     | "reports_addon_enabled"
+    | "billing_addon_enabled"
+    | "billing_vat_registered"
     | "status"
     | "theme_config"
   >

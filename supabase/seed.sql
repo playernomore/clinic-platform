@@ -606,3 +606,8 @@ WHERE id::text LIKE 'e3000000-%' AND queue_number IS NOT NULL AND queue_date IS 
 -- 006: SMS confirmation add-on on the Package C demo only (email is free for all).
 UPDATE public.clinics SET sms_addon_enabled = (slug = 'demo-tier-c')
 WHERE slug IN ('demo-tier-a', 'demo-tier-b', 'demo-tier-c');
+
+
+-- 009: Add-ons are paid on top of every package. The Package C demo shows them all.
+UPDATE public.clinics SET reports_addon_enabled = (slug = 'demo-tier-c'), billing_addon_enabled = (slug = 'demo-tier-c')
+WHERE slug IN ('demo-tier-a', 'demo-tier-b', 'demo-tier-c');

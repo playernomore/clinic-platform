@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 
 import { QueueBoard } from "@/components/queue/queue-board";
 import { formatManilaDay } from "@/lib/format";
+import { hasBillingAddon } from "@/lib/billing/data";
 import { requireStaffContext } from "@/lib/staff/context";
 import { listTodayQueue } from "@/lib/staff/data";
 import { queueOptions } from "@/lib/staff/queue-props";
@@ -40,6 +41,7 @@ async function Queue() {
         branches={options.branches}
         doctors={options.doctors}
         hmos={options.hmos}
+        billing={hasBillingAddon(ctx)}
       />
     </div>
   );

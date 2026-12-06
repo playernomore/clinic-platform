@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
-import { MonitorPlay, Radio, RefreshCw, Stethoscope, WifiOff } from "lucide-react";
+import { MonitorPlay, Radio, Receipt, RefreshCw, Stethoscope, WifiOff } from "lucide-react";
 
 import { changeQueueStatus } from "@/app/app/queue/actions";
 import { Badge } from "@/components/ui/badge";
@@ -35,6 +35,8 @@ export type QueueBoardProps = {
   branches: { name: string; prefix: string | null }[];
   doctors: { name: string; branches: string[] }[];
   hmos: string[];
+  /** Billing add-on on: completed visits get a "Bill" button. */
+  billing?: boolean;
 };
 
 const COLUMNS: { id: QueueColumn; title: string; empty: string }[] = [
@@ -198,6 +200,7 @@ export function QueueBoard(props: QueueBoardProps) {
                       showBranch={props.branches.length > 1 && !branch}
                       pending={pendingId === item.id}
                       onMove={move}
+                      billing={!!props.billing}
                     />
                   ))}
                 </ul>
@@ -251,7 +254,9 @@ function QueueCard({
   showBranch,
   pending,
   onMove,
+  billing,
 }: {
+  billing: boolean;
   item: QueueItem;
   now: number;
   prefix: string | null;
@@ -357,6 +362,13 @@ function QueueCard({
           <Button size="sm" variant={item.status === "in_consult" ? "secondary" : "ghost"} asChild>
             <Link href={`/app/consult/${item.id}`}>
               <Stethoscope aria-hidden /> Consult
+            </Link>
+          </Button>
+        )}
+        {billing && item.status === "completed" && (
+          <Button size="sm" variant="outline" asChild>
+            <Link href={`/app/billing/visit/${item.id}`}>
+              <Receipt aria-hidden /> Bill
             </Link>
           </Button>
         )}

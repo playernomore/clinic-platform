@@ -10,6 +10,7 @@ import {
   changePackage,
   createClinic,
   setClinicStatus,
+  setBillingAddon,
   setReportsAddon,
   setSmsAddon,
   updateClinicDetails,
@@ -135,6 +136,15 @@ export async function setReportsAddonAction(clinicId: string, enabled: boolean):
   const admin = await getPlatformAdmin();
   if (!admin) return error("Only ClinicSuite platform admins can change add-ons.");
   const result = await setReportsAddon(admin, clinicId, enabled === true, currentTime());
+  revalidatePath(`/admin/clinics/${clinicId}`);
+  revalidatePath("/admin");
+  return { status: result.ok ? "ok" : "error", message: result.message, at: Date.now() };
+}
+
+export async function setBillingAddonAction(clinicId: string, enabled: boolean): Promise<AdminFormState> {
+  const admin = await getPlatformAdmin();
+  if (!admin) return error("Only ClinicSuite platform admins can change add-ons.");
+  const result = await setBillingAddon(admin, clinicId, enabled === true, currentTime());
   revalidatePath(`/admin/clinics/${clinicId}`);
   revalidatePath("/admin");
   return { status: result.ok ? "ok" : "error", message: result.message, at: Date.now() };

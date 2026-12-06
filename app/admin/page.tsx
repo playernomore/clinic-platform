@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requirePlatformAdmin } from "@/lib/admin/auth";
 import { listClinics } from "@/lib/admin/data";
-import { PLANS, formatLimit } from "@/lib/plans";
+import { ADDONS, PLANS, formatLimit } from "@/lib/plans";
 import { currentTime } from "@/lib/time";
 import { cn, formatGigabytes, formatPeso } from "@/lib/utils";
 
@@ -74,6 +74,7 @@ async function ClinicTable() {
                 <th className="px-4 py-3 font-medium">Drive</th>
                 <th className="px-4 py-3 font-medium">SMS</th>
                 <th className="px-4 py-3 font-medium">Reports</th>
+                <th className="px-4 py-3 font-medium">Billing</th>
                 <th className="px-4 py-3 font-medium">Status</th>
               </tr>
             </thead>
@@ -109,7 +110,10 @@ async function ClinicTable() {
                     <td className="px-4 py-3">{clinic.drive_sync_enabled ? "On" : "Off"}</td>
                     <td className="px-4 py-3">{clinic.sms_addon_enabled ? "Add-on" : "Off"}</td>
                     <td className="px-4 py-3">
-                      {clinic.plan_tier === "C" ? "Included" : clinic.reports_addon_enabled ? "Add-on" : "Off"}
+                      {ADDONS.reports.includedIn.includes(clinic.plan_tier) ? "Included" : clinic.reports_addon_enabled ? "Add-on" : "Off"}
+                    </td>
+                    <td className="px-4 py-3">
+                      {ADDONS.billing.includedIn.includes(clinic.plan_tier) ? "Included" : clinic.billing_addon_enabled ? "Add-on" : "Off"}
                     </td>
                     <td className="px-4 py-3">
                       {clinic.status === "active" ? (

@@ -153,6 +153,8 @@ export async function createClinic(admin: PlatformAdmin, input: NewClinicInput, 
     drive_sync_enabled: input.limits.drive_sync_enabled,
     sms_addon_enabled: false,
     reports_addon_enabled: false,
+    billing_addon_enabled: false,
+    billing_vat_registered: false,
     theme_config: starterTheme({ tier: input.tier, specialty: input.specialty, city: input.city }),
     status: "active" as ClinicStatus,
   };
@@ -297,7 +299,7 @@ export async function setSmsAddon(
   };
 }
 
-/** Paid Reports add-on for Package A/B (Package C includes reports). */
+/** Paid Reports add-on (on top of any package). */
 export async function setReportsAddon(
   admin: PlatformAdmin,
   clinicId: string,
@@ -318,6 +320,30 @@ export async function setReportsAddon(
   return {
     ok: true,
     message: enabled ? "Reports add-on on: owners and doctors can open Reports." : "Reports add-on off.",
+  };
+}
+
+/** Paid Billing add-on (on top of any package). */
+export async function setBillingAddon(
+  admin: PlatformAdmin,
+  clinicId: string,
+  enabled: boolean,
+  now: Date,
+): Promise<AdminResult> {
+  if (admin.mode === "demo") {
+    try {
+      demoUpdateClinic(clinicId, { billing_addon_enabled: enabled });
+    } catch (error) {
+      return fail(registryMessage(error));
+    }
+  } else {
+    const { error } = await createAdminClient().from("clinics").update({ billing_addon_enabled: enabled }).eq("id", clinicId);
+    if (error) return fail("The Billing add-on could not be saved.");
+  }
+  await audit(admin, clinicId, "admin.billing_addon_changed", { enabled }, now);
+  return {
+    ok: true,
+    message: enabled ? "Billing add-on on: staff can bill visits and track HMO claims." : "Billing add-on off.",
   };
 }
 

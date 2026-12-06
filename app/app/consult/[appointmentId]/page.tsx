@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Download, FileText, Lock } from "lucide-react";
+import { ArrowLeft, Download, FileText, Lock, Receipt } from "lucide-react";
 
 import { ConsultStatusButtons } from "@/components/consult/consult-status";
 import { NoteComposer } from "@/components/consult/note-composer";
@@ -16,6 +16,7 @@ import { ageOn, formatManilaDate, formatManilaTime } from "@/lib/format";
 import { STATUS_LABEL, branchPrefixes, ticketLabel } from "@/lib/queue/rules";
 import { isUuid } from "@/lib/records/rules";
 import { logAudit } from "@/lib/staff/audit";
+import { hasBillingAddon } from "@/lib/billing/data";
 import { requireStaffContext } from "@/lib/staff/context";
 import { getConsult } from "@/lib/staff/data";
 import { currentTime } from "@/lib/time";
@@ -117,6 +118,13 @@ async function Consult({ params }: { params: Promise<{ appointmentId: string }> 
               <FileText aria-hidden /> Full chart
             </Link>
           </Button>
+          {hasBillingAddon(ctx) && (
+            <Button variant="outline" size="sm" asChild>
+              <Link href={`/app/billing/visit/${appointment.id}`}>
+                <Receipt aria-hidden /> Bill visit
+              </Link>
+            </Button>
+          )}
           {clinician && (
             <Button variant="outline" size="sm" asChild>
               <a href={`/api/patients/${patient.id}/export`}>

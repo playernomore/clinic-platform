@@ -57,6 +57,6 @@ SELECT pg_temp.check(position('R1' IN j::text) = 0 AND position('0918' IN j::tex
 SELECT pg_temp.check((clinic_report('b0000000-0000-4000-8000-00000000000b','2025-01-10','2025-01-11','Ortigas')->'totals'->>'visits')::int = 1, 'branch filter');
 RESET ROLE;
 
-\echo ===== Package C has reports without the flag
-SELECT pg_temp.check(clinic_has_reports('c0000000-0000-4000-8000-00000000000c') AND NOT clinic_has_reports('a0000000-0000-4000-8000-00000000000a'), 'C included, A not');
+\echo ===== Package C demo has reports (flag set by 009 / seed), A does not
+SELECT pg_temp.check(clinic_has_reports('c0000000-0000-4000-8000-00000000000c') AND NOT clinic_has_reports('a0000000-0000-4000-8000-00000000000a'), 'C on, A off');
 \echo ===== 008 OK
