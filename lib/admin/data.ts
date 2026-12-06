@@ -270,6 +270,32 @@ export async function setClinicStatus(
   };
 }
 
+/** Paid SMS confirmations & reminders add-on (email is free for every clinic). */
+export async function setSmsAddon(
+  admin: PlatformAdmin,
+  clinicId: string,
+  enabled: boolean,
+  now: Date,
+): Promise<AdminResult> {
+  if (admin.mode === "demo") {
+    try {
+      demoUpdateClinic(clinicId, { sms_addon_enabled: enabled });
+    } catch (error) {
+      return fail(registryMessage(error));
+    }
+  } else {
+    const { error } = await createAdminClient().from("clinics").update({ sms_addon_enabled: enabled }).eq("id", clinicId);
+    if (error) return fail("The SMS add-on could not be saved.");
+  }
+  await audit(admin, clinicId, "admin.sms_addon_changed", { enabled }, now);
+  return {
+    ok: true,
+    message: enabled
+      ? "SMS add-on on: bookings get SMS confirmations and day-before SMS reminders."
+      : "SMS add-on off: confirmations and reminders go by email only.",
+  };
+}
+
 export async function adminInviteMember(
   admin: PlatformAdmin,
   clinicId: string,

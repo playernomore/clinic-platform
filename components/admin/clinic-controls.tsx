@@ -2,12 +2,14 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, PauseCircle, PlayCircle, TriangleAlert } from "lucide-react";
+import { BellRing, Loader2, Mail, MessageSquareText, PauseCircle, PlayCircle, TriangleAlert } from "lucide-react";
 
 import {
   adminInviteAction,
   adminMemberActiveAction,
   changePackageAction,
+  previewRemindersAction,
+  setSmsAddonAction,
   setStatusAction,
   updateDetailsAction,
   type AdminFormState,
@@ -195,6 +197,85 @@ export function DetailsForm({ clinicId, name, customDomain, tier }: { clinicId: 
 // -----------------------------------------------------------------------------
 // Status
 // -----------------------------------------------------------------------------
+
+// -----------------------------------------------------------------------------
+// Confirmations & reminders (SMS add-on)
+// -----------------------------------------------------------------------------
+
+type Preview = Extract<Awaited<ReturnType<typeof previewRemindersAction>>, { ok: true }>["preview"];
+
+export function MessagingControl({ clinicId, smsAddon }: { clinicId: string; smsAddon: boolean }) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [state, setState] = useState<AdminFormState>(initial);
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+
+  function toggle(next: boolean) {
+    startTransition(async () => {
+      setState(await setSmsAddonAction(clinicId, next));
+      setPreview(null);
+      router.refresh();
+    });
+  }
+
+  function loadPreview() {
+    startTransition(async () => {
+      const result = await previewRemindersAction(clinicId);
+      if (result.ok) {
+        setPreview(result.preview);
+        setPreviewError(null);
+      } else setPreviewError(result.message);
+    });
+  }
+
+  return (
+    <div className="space-y-4">
+      <ul className="space-y-1.5 text-sm">
+        <li className="flex items-center gap-2">
+          <Mail className="size-4 text-muted-foreground" aria-hidden /> Email confirmation + day-before reminder
+          <Badge variant="secondary">Free, all packages</Badge>
+        </li>
+        <li className="flex items-center gap-2">
+          <MessageSquareText className="size-4 text-muted-foreground" aria-hidden /> SMS confirmation + reminder
+          <Badge variant={smsAddon ? "default" : "outline"}>{smsAddon ? "Add-on on" : "Add-on off"}</Badge>
+        </li>
+      </ul>
+      <div className="flex flex-wrap gap-2">
+        <Button variant={smsAddon ? "outline" : "default"} onClick={() => toggle(!smsAddon)} disabled={pending}>
+          {pending ? <Loader2 className="animate-spin" aria-hidden /> : <MessageSquareText aria-hidden />}
+          {smsAddon ? "Turn off SMS add-on" : "Turn on SMS add-on"}
+        </Button>
+        <Button variant="ghost" onClick={loadPreview} disabled={pending}>
+          <BellRing aria-hidden /> Preview tomorrow&apos;s reminders
+        </Button>
+      </div>
+      <Feedback state={state} />
+      {previewError && <p className="text-sm text-destructive">{previewError}</p>}
+      {preview && (
+        <div className="space-y-2 rounded-lg border border-dashed p-3 text-sm">
+          <p className="font-medium">
+            Reminders for {preview.day}:{" "}
+            {preview.due === null ? "demo mode, no stored bookings" : `${preview.due} due at 6 PM tonight`}
+          </p>
+          {preview.sampleSms && (
+            <p className="rounded-md bg-muted px-3 py-2 text-[13px]">
+              <span className="font-semibold">SMS:</span> {preview.sampleSms}
+            </p>
+          )}
+          <p className="rounded-md bg-muted px-3 py-2 text-[13px]">
+            <span className="font-semibold">Email subject:</span> {preview.sampleEmailSubject}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            {preview.live.email || preview.live.sms
+              ? `Live sending: ${[preview.live.email && "email", preview.live.sms && "SMS"].filter(Boolean).join(" and ")}.`
+              : "No provider keys set, so nothing is sent yet."}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function StatusControl({ clinicId, status }: { clinicId: string; status: ClinicStatus }) {
   const router = useRouter();

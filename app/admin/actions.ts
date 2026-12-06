@@ -10,8 +10,10 @@ import {
   changePackage,
   createClinic,
   setClinicStatus,
+  setSmsAddon,
   updateClinicDetails,
 } from "@/lib/admin/data";
+import { previewReminders, type ReminderPreview } from "@/lib/notify/reminders";
 import {
   parseDomain,
   parseEmail,
@@ -117,6 +119,24 @@ export async function updateDetailsAction(_prev: AdminFormState, form: FormData)
   const result = await updateClinicDetails(admin, clinicId, { name: name.value, custom_domain: domain.value }, currentTime());
   revalidatePath(`/admin/clinics/${clinicId}`);
   return { status: result.ok ? "ok" : "error", message: result.message, at: Date.now() };
+}
+
+export async function setSmsAddonAction(clinicId: string, enabled: boolean): Promise<AdminFormState> {
+  const admin = await getPlatformAdmin();
+  if (!admin) return error("Only ClinicSuite platform admins can change add-ons.");
+  const result = await setSmsAddon(admin, clinicId, enabled === true, currentTime());
+  revalidatePath(`/admin/clinics/${clinicId}`);
+  revalidatePath("/admin");
+  return { status: result.ok ? "ok" : "error", message: result.message, at: Date.now() };
+}
+
+export async function previewRemindersAction(
+  clinicId: string,
+): Promise<{ ok: true; preview: ReminderPreview } | { ok: false; message: string }> {
+  const admin = await getPlatformAdmin();
+  if (!admin) return { ok: false, message: "Only ClinicSuite platform admins can preview reminders." };
+  const preview = await previewReminders(clinicId, currentTime());
+  return preview ? { ok: true, preview } : { ok: false, message: "Clinic not found." };
 }
 
 export async function setStatusAction(clinicId: string, rawStatus: string): Promise<AdminFormState> {

@@ -4,7 +4,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CheckCircle2, ExternalLink } from "lucide-react";
 
-import { AdminInviteForm, DetailsForm, MemberToggle, PackageForm, StatusControl } from "@/components/admin/clinic-controls";
+import {
+  AdminInviteForm,
+  DetailsForm,
+  MemberToggle,
+  MessagingControl,
+  PackageForm,
+  StatusControl,
+} from "@/components/admin/clinic-controls";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -121,6 +128,17 @@ async function ClinicDetail({
             </CardHeader>
             <CardContent>
               <DetailsForm clinicId={clinic.id} name={clinic.name} customDomain={clinic.custom_domain} tier={clinic.plan_tier} />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Confirmations & reminders</CardTitle>
+              <CardDescription>
+                Email is free for every clinic. SMS is a paid add-on billed separately (about PHP 0.56 per text).
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <MessagingControl clinicId={clinic.id} smsAddon={clinic.sms_addon_enabled} />
             </CardContent>
           </Card>
           <Card>

@@ -72,6 +72,7 @@ async function ClinicTable() {
                 <th className="px-4 py-3 font-medium">Staff</th>
                 <th className="px-4 py-3 font-medium">Storage</th>
                 <th className="px-4 py-3 font-medium">Drive</th>
+                <th className="px-4 py-3 font-medium">SMS</th>
                 <th className="px-4 py-3 font-medium">Status</th>
               </tr>
             </thead>
@@ -105,6 +106,7 @@ async function ClinicTable() {
                       </p>
                     </td>
                     <td className="px-4 py-3">{clinic.drive_sync_enabled ? "On" : "Off"}</td>
+                    <td className="px-4 py-3">{clinic.sms_addon_enabled ? "Add-on" : "Off"}</td>
                     <td className="px-4 py-3">
                       {clinic.status === "active" ? (
                         <Badge variant="secondary">Active</Badge>
