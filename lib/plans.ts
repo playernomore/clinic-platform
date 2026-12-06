@@ -93,10 +93,10 @@ export function formatLimit(value: number): string {
   return value >= 999 ? "Unlimited" : String(value);
 }
 
-/** Paid add-ons, switched on per clinic by ClinicSuite in /admin. */
 /**
- * Paid add-ons, sold on top of every package (Package C included) since
- * 2026-12-06. includedIn stays so a package can bundle one again later.
+ * Paid add-ons, switched on per clinic by VELTYCare in /admin and sold on top
+ * of every package (Package C included) since 2026-12-06. includedIn stays so
+ * a package can bundle one again later.
  */
 export const ADDONS = {
   sms: {

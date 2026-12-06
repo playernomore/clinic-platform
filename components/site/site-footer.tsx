@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Lock, Mail, MapPin, Phone } from "lucide-react";
 
+import { BRAND_CREDIT } from "@/lib/brand";
 import type { SiteContext } from "@/lib/site";
 import { displayHours } from "@/lib/theme";
 
@@ -65,7 +66,7 @@ export function SiteFooter({ site }: { site: SiteContext }) {
       </div>
       <div className="border-t">
         <p className="mx-auto max-w-6xl px-4 py-4 text-xs text-muted-foreground sm:px-6">
-          © {clinic.name} · Website by ClinicSuite PH
+          © {clinic.name} · Website by {BRAND_CREDIT}
         </p>
       </div>
     </footer>

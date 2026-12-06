@@ -244,7 +244,7 @@ export function SiteEditor({ initial, tier, features, siteUrl }: Props) {
           items={draft.doctors}
           max={features.maxDoctors}
           addLabel="Add doctor"
-          limitNote={`Package ${tier} includes ${features.maxDoctors} doctor${features.maxDoctors === 1 ? "" : "s"}. Ask ClinicSuite to upgrade for more.`}
+          limitNote={`Package ${tier} includes ${features.maxDoctors} doctor${features.maxDoctors === 1 ? "" : "s"}. Ask VELTYCare to upgrade for more.`}
           onChange={(items) => update("doctors", items)}
           blank={{ id: "", name: "", title: "", bio: "", branches: [], maxDaily: "" }}
           render={(item, set) => (
@@ -314,7 +314,7 @@ export function SiteEditor({ initial, tier, features, siteUrl }: Props) {
           max={features.maxBranches}
           min={1}
           addLabel="Add branch"
-          limitNote={`Package ${tier} includes ${features.maxBranches} branch${features.maxBranches === 1 ? "" : "es"}. Ask ClinicSuite to upgrade for more.`}
+          limitNote={`Package ${tier} includes ${features.maxBranches} branch${features.maxBranches === 1 ? "" : "es"}. Ask VELTYCare to upgrade for more.`}
           onChange={(items) => update("branches", items)}
           blank={{ id: "", name: "", address: "", phone: "", schedule: [] }}
           render={(item, set) => (
@@ -363,7 +363,7 @@ export function SiteEditor({ initial, tier, features, siteUrl }: Props) {
             )}
           />
         ) : (
-          <Locked text="The photo gallery is part of Package B (Growth Clinic) and C. Ask ClinicSuite to upgrade your package." />
+          <Locked text="The photo gallery is part of Package B (Growth Clinic) and C. Ask VELTYCare to upgrade your package." />
         )}
       </Section>
     </div>

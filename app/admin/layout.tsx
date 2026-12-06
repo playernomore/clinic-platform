@@ -1,24 +1,33 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Building2, LayoutGrid, Plus } from "lucide-react";
+import { Building2, Inbox, LayoutGrid, Plus } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { requirePlatformAdmin } from "@/lib/admin/auth";
+import { getPlatformAdmin, requirePlatformAdmin } from "@/lib/admin/auth";
+import { countNewLeads } from "@/lib/admin/leads";
 
-/** Platform admin panel for the agency running ClinicSuite: every clinic, package and limit. */
+/** Platform admin panel for the agency running VELTYCare: every clinic, package and limit. */
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
     <div className="flex flex-1 flex-col bg-muted/30">
       <header className="border-b bg-background">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
           <Link href="/admin" className="flex items-center gap-2 font-bold">
-            ClinicSuite PH <Badge variant="secondary">Platform admin</Badge>
+            VELTYCare <Badge variant="secondary">Platform admin</Badge>
           </Link>
           <nav aria-label="Admin" className="flex gap-1">
             <Button asChild variant="ghost" size="sm">
               <Link href="/admin">
                 <LayoutGrid aria-hidden /> Clinics
+              </Link>
+            </Button>
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/admin/leads">
+                <Inbox aria-hidden /> Leads
+                <Suspense fallback={null}>
+                  <NewLeadsBadge />
+                </Suspense>
               </Link>
             </Button>
             <Button asChild variant="ghost" size="sm">
@@ -53,4 +62,12 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
 async function AdminGate({ children }: { children: React.ReactNode }) {
   await requirePlatformAdmin();
   return children;
+}
+
+/** Number of leads still marked New, next to "Leads" in the nav. */
+async function NewLeadsBadge() {
+  const admin = await getPlatformAdmin();
+  if (!admin) return null;
+  const count = await countNewLeads(admin);
+  return count ? <Badge className="ml-0.5 h-5 min-w-5 px-1.5 tabular-nums">{count}</Badge> : null;
 }

@@ -15,7 +15,11 @@ export function turnstileSiteKey(): string | null {
 
 export type TurnstileResult = { ok: true } | { ok: false; reason: "missing_token" | "invalid_token" | "unavailable" };
 
-export async function verifyTurnstile(token: string, ip: string | null): Promise<TurnstileResult> {
+export async function verifyTurnstile(
+  token: string,
+  ip: string | null,
+  expectedAction: string = TURNSTILE_ACTION,
+): Promise<TurnstileResult> {
   const secret = process.env.TURNSTILE_SECRET_KEY;
   if (!secret || !turnstileSiteKey()) return { ok: true };
   if (!token || token.length > 2048) return { ok: false, reason: "missing_token" };
@@ -25,7 +29,7 @@ export async function verifyTurnstile(token: string, ip: string | null): Promise
   try {
     const response = await fetch(VERIFY_URL, { method: "POST", body, signal: AbortSignal.timeout(8000) });
     const data = (await response.json()) as { success?: boolean; action?: string; "error-codes"?: string[] };
-    if (data.success && (!data.action || data.action === TURNSTILE_ACTION)) return { ok: true };
+    if (data.success && (!data.action || data.action === expectedAction)) return { ok: true };
     console.warn("turnstile rejected:", (data["error-codes"] ?? []).join(",") || "no reason");
     return { ok: false, reason: "invalid_token" };
   } catch {
