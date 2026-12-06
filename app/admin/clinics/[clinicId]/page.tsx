@@ -10,6 +10,7 @@ import {
   MemberToggle,
   MessagingControl,
   PackageForm,
+  ReportsAddonControl,
   StatusControl,
 } from "@/components/admin/clinic-controls";
 import { Badge } from "@/components/ui/badge";
@@ -139,6 +140,15 @@ async function ClinicDetail({
             </CardHeader>
             <CardContent>
               <MessagingControl clinicId={clinic.id} smsAddon={clinic.sms_addon_enabled} />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Reports</CardTitle>
+              <CardDescription>Included in Package C. Paid add-on for Package A and B.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ReportsAddonControl clinicId={clinic.id} tier={clinic.plan_tier} enabled={clinic.reports_addon_enabled} />
             </CardContent>
           </Card>
           <Card>

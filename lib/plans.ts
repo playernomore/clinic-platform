@@ -94,3 +94,18 @@ export const DEMO_SLUGS: Record<PlanTier, string> = {
 export function formatLimit(value: number): string {
   return value >= 999 ? "Unlimited" : String(value);
 }
+
+/** Paid add-ons, switched on per clinic by ClinicSuite in /admin. */
+export const ADDONS = {
+  sms: {
+    name: "SMS confirmations & reminders",
+    priceLabel: "about ₱0.56 per text",
+    includedIn: [] as PlanTier[],
+  },
+  reports: {
+    name: "Reports",
+    monthlyPricePhp: 990,
+    priceLabel: "₱990/mo",
+    includedIn: ["C"] as PlanTier[],
+  },
+} as const;

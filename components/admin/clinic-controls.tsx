@@ -2,13 +2,14 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { BellRing, Loader2, Mail, MessageSquareText, PauseCircle, PlayCircle, TriangleAlert } from "lucide-react";
+import { BarChart3, BellRing, Loader2, Mail, MessageSquareText, PauseCircle, PlayCircle, TriangleAlert } from "lucide-react";
 
 import {
   adminInviteAction,
   adminMemberActiveAction,
   changePackageAction,
   previewRemindersAction,
+  setReportsAddonAction,
   setSmsAddonAction,
   setStatusAction,
   updateDetailsAction,
@@ -19,7 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
-import { PLANS, PLAN_LIST, formatLimit } from "@/lib/plans";
+import { ADDONS, PLANS, PLAN_LIST, formatLimit } from "@/lib/plans";
 import { cn, formatGigabytes, formatPeso } from "@/lib/utils";
 import type { ClinicStatus, PlanTier } from "@/types/database";
 
@@ -273,6 +274,51 @@ export function MessagingControl({ clinicId, smsAddon }: { clinicId: string; sms
           </p>
         </div>
       )}
+    </div>
+  );
+}
+
+export function ReportsAddonControl({
+  clinicId,
+  tier,
+  enabled,
+}: {
+  clinicId: string;
+  tier: PlanTier;
+  enabled: boolean;
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [state, setState] = useState<AdminFormState>(initial);
+  const included = ADDONS.reports.includedIn.includes(tier);
+
+  function toggle(next: boolean) {
+    startTransition(async () => {
+      setState(await setReportsAddonAction(clinicId, next));
+      router.refresh();
+    });
+  }
+
+  return (
+    <div className="space-y-3">
+      <p className="flex flex-wrap items-center gap-2 text-sm">
+        <BarChart3 className="size-4 text-muted-foreground" aria-hidden /> Reports (visits, no-shows, waiting times,
+        doctors, branches, HMO mix)
+        {included ? (
+          <Badge variant="secondary">Included in Package {tier}</Badge>
+        ) : (
+          <Badge variant={enabled ? "default" : "outline"}>
+            {enabled ? "Add-on on" : "Add-on off"} · {ADDONS.reports.priceLabel}
+          </Badge>
+        )}
+      </p>
+      {!included && (
+        <Button variant={enabled ? "outline" : "default"} onClick={() => toggle(!enabled)} disabled={pending}>
+          {pending ? <Loader2 className="animate-spin" aria-hidden /> : <BarChart3 aria-hidden />}
+          {enabled ? "Turn off Reports add-on" : "Turn on Reports add-on"}
+        </Button>
+      )}
+      <Feedback state={state} />
     </div>
   );
 }

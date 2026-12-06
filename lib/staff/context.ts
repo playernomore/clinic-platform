@@ -26,6 +26,7 @@ export type StaffClinic = Pick<
   | "storage_quota_bytes"
   | "storage_used_bytes"
   | "drive_sync_enabled"
+  | "reports_addon_enabled"
   | "theme_config"
   | "status"
 >;
@@ -74,7 +75,7 @@ export const getStaffContext = cache(async (): Promise<StaffContext | null> => {
   const { data: clinics } = await supabase
     .from("clinics")
     .select(
-      "id, slug, name, plan_tier, max_doctors, max_staff, storage_quota_bytes, storage_used_bytes, drive_sync_enabled, theme_config, status",
+      "id, slug, name, plan_tier, max_doctors, max_staff, storage_quota_bytes, storage_used_bytes, drive_sync_enabled, reports_addon_enabled, theme_config, status",
     )
     .in(
       "id",

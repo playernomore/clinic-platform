@@ -79,6 +79,8 @@ function seed(): Registry {
       ...tenant,
       // 006: SMS add-on on the Package C demo only (matches seed.sql).
       sms_addon_enabled: tenant.plan_tier === "C",
+      // 008: Package C has reports built in; A/B demo start without the add-on.
+      reports_addon_enabled: false,
       created_at: "2026-08-01T00:00:00.000Z",
     });
     const roster: DemoMember[] = [
@@ -199,6 +201,7 @@ export type DemoClinicPatch = Partial<
     | "storage_quota_bytes"
     | "drive_sync_enabled"
     | "sms_addon_enabled"
+    | "reports_addon_enabled"
     | "status"
     | "theme_config"
   >

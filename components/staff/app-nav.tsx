@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CloudUpload, Globe, LayoutDashboard, ListOrdered, ShieldCheck, UserCog, Users } from "lucide-react";
+import { BarChart3, CloudUpload, Globe, LayoutDashboard, ListOrdered, ShieldCheck, UserCog, Users } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -12,6 +12,9 @@ const LINKS = [
   { href: "/app/patients", label: "Patients", icon: Users, exact: false },
 ];
 
+/** Owners and doctors (reports include fee totals). */
+const CLINICIAN_LINKS = [{ href: "/app/reports", label: "Reports", icon: BarChart3, exact: false }];
+
 const OWNER_LINKS = [
   { href: "/app/settings/site", label: "Website", icon: Globe, exact: false },
   { href: "/app/settings/staff", label: "Staff", icon: UserCog, exact: false },
@@ -20,19 +23,20 @@ const OWNER_LINKS = [
 ];
 
 /** owner: adds website and staff settings, the audit log and Drive backup. */
-export function AppNav({ owner = false }: { owner?: boolean }) {
-  return <NavLinks pathname={usePathname()} owner={owner} />;
+export function AppNav({ owner = false, clinician = false }: { owner?: boolean; clinician?: boolean }) {
+  return <NavLinks pathname={usePathname()} owner={owner} clinician={clinician} />;
 }
 
 /** Same links without the active state, while the pathname streams in. */
 export function AppNavFallback() {
-  return <NavLinks pathname={null} owner={false} />;
+  return <NavLinks pathname={null} owner={false} clinician={false} />;
 }
 
-function NavLinks({ pathname, owner }: { pathname: string | null; owner: boolean }) {
+function NavLinks({ pathname, owner, clinician }: { pathname: string | null; owner: boolean; clinician: boolean }) {
+  const links = [...LINKS, ...(clinician ? CLINICIAN_LINKS : []), ...(owner ? OWNER_LINKS : [])];
   return (
     <nav aria-label="Clinic app" className="flex gap-1 overflow-x-auto">
-      {(owner ? [...LINKS, ...OWNER_LINKS] : LINKS).map(({ href, label, icon: Icon, exact }) => {
+      {links.map(({ href, label, icon: Icon, exact }) => {
         const active = !!pathname && (exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`));
         return (
           <Link
