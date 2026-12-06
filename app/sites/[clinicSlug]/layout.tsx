@@ -1,6 +1,7 @@
 import { Suspense, type CSSProperties, type ReactNode } from "react";
 import type { Metadata } from "next";
 
+import { ClinicMark } from "@/components/site/clinic-mark";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
 import { getSiteClinic, loadSite } from "@/lib/site";
@@ -37,6 +38,24 @@ async function SiteShell({ params, children }: { params: Promise<{ clinicSlug: s
     "--clinic-primary": site.theme.primaryColor,
     "--clinic-accent": site.theme.accentColor,
   } as CSSProperties;
+
+  if (site.clinic.status === "suspended") {
+    return (
+      <div style={style} className="flex min-h-full flex-1 flex-col">
+        <main className="flex flex-1 items-center justify-center px-6 py-24 text-center">
+          <div className="max-w-md space-y-3">
+            <ClinicMark name={site.clinic.name} logoUrl={site.theme.logoUrl} className="mx-auto size-12" />
+            <h1 className="text-2xl font-semibold">{site.clinic.name}</h1>
+            <p className="text-muted-foreground">
+              Our website and online booking are temporarily unavailable.
+              {site.theme.phone ? ` Please call ${site.theme.phone} to book or ask about your appointment.` : " Please contact the clinic directly."}
+            </p>
+          </div>
+        </main>
+        {isDemoModeEnabled() && <div aria-hidden className="h-28 bg-muted/40" />}
+      </div>
+    );
+  }
 
   return (
     <div style={style} className="flex min-h-full flex-1 flex-col">

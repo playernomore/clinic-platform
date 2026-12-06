@@ -24,7 +24,7 @@ export function SiteHeader({ site }: { site: SiteContext }) {
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
         <Link href={site.href("home")} className="flex min-w-0 items-center gap-2">
-          <ClinicMark name={site.clinic.name} />
+          <ClinicMark name={site.clinic.name} logoUrl={site.theme.logoUrl} />
           <span className="truncate font-semibold">{site.clinic.name}</span>
         </Link>
 

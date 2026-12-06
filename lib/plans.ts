@@ -10,6 +10,8 @@ export type Plan = {
   maxDoctors: number;
   maxStaff: number;
   branches: string;
+  /** Branches allowed on the website and in booking. Mirrors plan_max_branches() in 005. */
+  maxBranches: number;
   storageQuotaBytes: number;
   driveSync: "none" | "optional" | "realtime";
   features: string[];
@@ -27,6 +29,7 @@ export const PLANS: Record<PlanTier, Plan> = {
     maxDoctors: 1,
     maxStaff: 2,
     branches: "1 branch",
+    maxBranches: 1,
     storageQuotaBytes: 16106127360,
     driveSync: "none",
     features: [
@@ -46,6 +49,7 @@ export const PLANS: Record<PlanTier, Plan> = {
     maxDoctors: 5,
     maxStaff: 5,
     branches: "1–2 branches",
+    maxBranches: 2,
     storageQuotaBytes: 53687091200,
     driveSync: "optional",
     features: [
@@ -66,6 +70,7 @@ export const PLANS: Record<PlanTier, Plan> = {
     maxDoctors: 999,
     maxStaff: 999,
     branches: "3+ branches",
+    maxBranches: 999,
     storageQuotaBytes: 161061273600,
     driveSync: "realtime",
     features: [

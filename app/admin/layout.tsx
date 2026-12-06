@@ -1,0 +1,56 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { Building2, LayoutGrid, Plus } from "lucide-react";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { requirePlatformAdmin } from "@/lib/admin/auth";
+
+/** Platform admin panel for the agency running ClinicSuite: every clinic, package and limit. */
+export default function AdminLayout({ children }: LayoutProps<"/admin">) {
+  return (
+    <div className="flex flex-1 flex-col bg-muted/30">
+      <header className="border-b bg-background">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
+          <Link href="/admin" className="flex items-center gap-2 font-bold">
+            ClinicSuite PH <Badge variant="secondary">Platform admin</Badge>
+          </Link>
+          <nav aria-label="Admin" className="flex gap-1">
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/admin">
+                <LayoutGrid aria-hidden /> Clinics
+              </Link>
+            </Button>
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/admin/clinics/new">
+                <Plus aria-hidden /> New clinic
+              </Link>
+            </Button>
+          </nav>
+          <div className="ml-auto flex items-center gap-2">
+            <Button asChild variant="outline" size="sm">
+              <Link href="/app">
+                <Building2 aria-hidden /> Clinic app
+              </Link>
+            </Button>
+            <form action="/auth/signout" method="post">
+              <Button type="submit" variant="ghost" size="sm">
+                Sign out
+              </Button>
+            </form>
+          </div>
+        </div>
+      </header>
+      <div className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-32 sm:px-6 sm:pt-8">
+        <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
+          <AdminGate>{children}</AdminGate>
+        </Suspense>
+      </div>
+    </div>
+  );
+}
+
+async function AdminGate({ children }: { children: React.ReactNode }) {
+  await requirePlatformAdmin();
+  return children;
+}

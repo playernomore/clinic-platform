@@ -3,7 +3,7 @@
 -- All people, clinics and patients below are FICTIONAL demo data.
 -- Demo logins (local / demo environments only — change before any shared use):
 --   owner-a@demo.clinic.test, owner-b@demo.clinic.test, owner-c@demo.clinic.test
---   sales@demo.clinic.test  (owner of all three, for live switching in /app)
+--   sales@demo.clinic.test  (owner of all three + platform admin for /admin)
 --   Password for all: DemoClinic2026!
 -- Keep IDs and theme_config in sync with lib/demo-tenants.ts.
 -- =============================================================================
@@ -564,6 +564,11 @@ INSERT INTO public.clinic_members (clinic_id, user_id, role) VALUES
   ('b0000000-0000-4000-8000-00000000000b', 'd1000000-0000-4000-8000-0000000000d1', 'owner'),
   ('c0000000-0000-4000-8000-00000000000c', 'd1000000-0000-4000-8000-0000000000d1', 'owner')
 ON CONFLICT (clinic_id, user_id) DO NOTHING;
+
+-- Platform admin (agency owner) for the /admin panel. 005_admin_settings.sql.
+INSERT INTO public.platform_admins (user_id) VALUES
+  ('d1000000-0000-4000-8000-0000000000d1')
+ON CONFLICT (user_id) DO NOTHING;
 
 -- -----------------------------------------------------------------------------
 -- Fictional demo patients and today's appointments (9-11 AM Manila time)

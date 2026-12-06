@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CloudUpload, LayoutDashboard, ListOrdered, ShieldCheck, Users } from "lucide-react";
+import { CloudUpload, Globe, LayoutDashboard, ListOrdered, ShieldCheck, UserCog, Users } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -13,11 +13,13 @@ const LINKS = [
 ];
 
 const OWNER_LINKS = [
+  { href: "/app/settings/site", label: "Website", icon: Globe, exact: false },
+  { href: "/app/settings/staff", label: "Staff", icon: UserCog, exact: false },
   { href: "/app/audit", label: "Audit log", icon: ShieldCheck, exact: false },
   { href: "/app/settings/backup", label: "Backup", icon: CloudUpload, exact: false },
 ];
 
-/** owner: adds the audit log and Drive backup settings. */
+/** owner: adds website and staff settings, the audit log and Drive backup. */
 export function AppNav({ owner = false }: { owner?: boolean }) {
   return <NavLinks pathname={usePathname()} owner={owner} />;
 }
