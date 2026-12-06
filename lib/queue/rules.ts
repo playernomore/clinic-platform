@@ -73,6 +73,10 @@ export type QueueItem = {
   bookingRef: string | null;
   /** Booking confirmation result for online bookings (006): SMS with the add-on, else email. */
   confirmation: "sent" | "failed" | "skipped" | null;
+  /** 012: the patient cancelled or moved this visit from their link. */
+  patientChange: "cancelled" | "rescheduled" | null;
+  /** Optional reason the patient typed when cancelling. */
+  patientCancelReason: string | null;
   patient: {
     id: string;
     name: string;

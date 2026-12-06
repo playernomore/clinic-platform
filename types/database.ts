@@ -93,6 +93,11 @@ export type AppointmentRow = {
   /** 007: email typed at booking (with consent), for the day-before reminder. */
   reminder_email: string | null;
   reminder_sent_at: string | null;
+  /** 012: set when the patient cancels or moves the visit from their link. */
+  patient_cancelled_at?: string | null;
+  patient_cancel_reason?: string | null;
+  patient_rescheduled_at?: string | null;
+  patient_reschedule_count?: number;
   created_at: string;
 };
 
@@ -344,6 +349,15 @@ export type Database = {
         Args: { p_clinic_id: string; p_booking_ref: string; p_email: string };
         Returns: undefined;
       };
+      /** 012: patient cancel/reschedule link. Results are JSON objects with ok or error. */
+      issue_manage_token: {
+        Args: { p_clinic_id: string; p_booking_ref: string; p_mobile: string };
+        Returns: string;
+      };
+      issue_reminder_manage_token: { Args: { p_appointment_id: string }; Returns: string };
+      get_managed_booking: { Args: { p_code: string; p_last4: string }; Returns: Json };
+      cancel_booking_by_patient: { Args: { p_code: string; p_last4: string; p_reason?: string | null }; Returns: Json };
+      reschedule_booking_by_patient: { Args: { p_code: string; p_last4: string; p_new_at: string }; Returns: Json };
       get_online_booking_counts: {
         Args: { p_clinic_id: string; p_from: string; p_to: string };
         Returns: { day: string; branch_name: string | null; requested_doctor: string | null; bookings: number }[];

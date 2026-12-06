@@ -14,6 +14,8 @@ export type BookingMessageInput = {
   branch: string | null;
   doctor: string | null;
   clinicPhone: string | null;
+  /** 012: patient's cancel/reschedule link, when one was issued. */
+  manageUrl?: string | null;
 };
 
 function clip(value: string, max: number): string {
@@ -23,16 +25,44 @@ function clip(value: string, max: number): string {
 
 export type MessageKind = "confirmation" | "reminder";
 
-/** About 160 characters for typical clinic names (one SMS credit). */
+export const SMS_MAX = 160;
+
+/**
+ * One SMS credit (160 characters) where possible. With a cancel/reschedule
+ * link, the link replaces the "call to change" line and the clinic name and
+ * branch are shortened first.
+ */
 export function bookingSms(input: BookingMessageInput, kind: MessageKind = "confirmation"): string {
-  const where = input.branch ? ` (${clip(input.branch, 24)})` : "";
-  const call = input.clinicPhone ? ` To change, call ${clip(input.clinicPhone, 20)}.` : "";
-  const what =
-    kind === "reminder"
-      ? `reminder, your visit is tomorrow ${input.dateLabel}, ${input.timeLabel}${where}.`
-      : `you're booked ${input.dateLabel}, ${input.timeLabel}${where}.`;
-  const tail = kind === "reminder" ? "" : " Arrive 15 min early.";
-  return `${clip(input.clinicName, 40)}: ${what} Ref ${input.reference}.${tail}${call}`;
+  const build = (nameMax: number, branchMax: number, withTail: boolean, compact: boolean) => {
+    const where = input.branch && branchMax > 0 ? ` (${clip(input.branch, branchMax)})` : "";
+    const when = `${input.dateLabel}, ${input.timeLabel}${where}`;
+    const what =
+      kind === "reminder"
+        ? compact
+          ? `visit tomorrow ${when}.`
+          : `reminder, your visit is tomorrow ${when}.`
+        : `you're booked ${when}.`;
+    const tail = kind === "reminder" || !withTail ? "" : " Arrive 15 min early.";
+    const change = input.manageUrl
+      ? ` Change/cancel: ${input.manageUrl}`
+      : input.clinicPhone
+        ? ` To change, call ${clip(input.clinicPhone, 20)}.`
+        : "";
+    return `${clip(input.clinicName, nameMax)}: ${what} Ref ${input.reference}.${tail}${change}`;
+  };
+  if (!input.manageUrl) return build(40, 24, true, false);
+  const attempts = [
+    [40, 24, true, false],
+    [40, 24, false, false],
+    [28, 16, false, true],
+    [18, 12, false, true],
+    [18, 0, false, true],
+  ] as const;
+  for (const [nameMax, branchMax, withTail, compact] of attempts) {
+    const text = build(nameMax, branchMax, withTail, compact);
+    if (text.length <= SMS_MAX) return text;
+  }
+  return build(18, 0, false, true);
 }
 
 export function bookingEmailSubject(input: BookingMessageInput, kind: MessageKind = "confirmation"): string {
@@ -54,6 +84,13 @@ function rows(input: BookingMessageInput): [string, string][] {
   ];
 }
 
+function changeLine(input: BookingMessageInput): string {
+  if (input.manageUrl) {
+    return `To cancel or reschedule, open ${input.manageUrl} (you'll need the last 4 digits of your mobile number)${input.clinicPhone ? ` or call ${input.clinicPhone}` : ""}.`;
+  }
+  return input.clinicPhone ? `To change or cancel, call ${input.clinicPhone}.` : "To change or cancel, please contact the clinic.";
+}
+
 const ARRIVAL_NOTE =
   "Please arrive 15 minutes early and show your reference at the front desk. Bring a valid ID, your HMO card, and your Senior/PWD ID if you have one.";
 
@@ -66,7 +103,7 @@ export function bookingEmailText(input: BookingMessageInput, kind: MessageKind =
     ...rows(input).map(([label, value]) => `${label}: ${value}`),
     "",
     ARRIVAL_NOTE,
-    input.clinicPhone ? `To change or cancel, call ${input.clinicPhone}.` : "To change or cancel, please contact the clinic.",
+    changeLine(input),
     "",
     "You received this because this email was entered when booking, for a confirmation and a reminder the day before. Your details are protected under the Data Privacy Act of 2012 (RA 10173).",
   ].join("\n");
@@ -80,9 +117,14 @@ export function bookingEmailHtml(input: BookingMessageInput, kind: MessageKind =
         `<tr><td style="padding:6px 12px 6px 0;color:#6b7280">${e(label)}</td><td style="padding:6px 0;font-weight:600">${e(value)}</td></tr>`,
     )
     .join("");
-  const change = input.clinicPhone
-    ? `To change or cancel, call <a href="tel:${e(input.clinicPhone.replace(/[^\d+]/g, ""))}">${e(input.clinicPhone)}</a>.`
-    : "To change or cancel, please contact the clinic.";
+  const tel = input.clinicPhone
+    ? `<a href="tel:${e(input.clinicPhone.replace(/[^\d+]/g, ""))}">${e(input.clinicPhone)}</a>`
+    : null;
+  const change = input.manageUrl
+    ? `<a href="${e(input.manageUrl)}" style="display:inline-block;margin:4px 0 8px;padding:10px 16px;border-radius:8px;background:#111827;color:#fff;text-decoration:none;font-weight:600">Cancel or reschedule</a><br><span style="color:#6b7280">You'll need the last 4 digits of your mobile number.${tel ? ` Or call ${tel}.` : ""}</span>`
+    : tel
+      ? `To change or cancel, call ${tel}.`
+      : "To change or cancel, please contact the clinic.";
   return `<!doctype html><html><body style="margin:0;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif;color:#111827">
 <div style="max-width:520px;margin:24px auto;background:#fff;border-radius:12px;padding:28px">
 <h1 style="margin:0 0 4px;font-size:22px">${kind === "reminder" ? "See you tomorrow!" : "You're booked!"}</h1>

@@ -331,11 +331,22 @@ function QueueCard({
             Confirmation failed
           </Badge>
         )}
+        {item.patientChange === "rescheduled" && (
+          <Badge variant="secondary" title="The patient moved this visit using their booking link">
+            Rescheduled by patient
+          </Badge>
+        )}
         {item.hmo && <Badge variant="outline">{item.hmo}</Badge>}
         {item.patient.seniorPwd && <Badge variant="secondary">Senior/PWD</Badge>}
         {showBranch && item.branch && <Badge variant="outline">{item.branch}</Badge>}
-        {(item.status === "no_show" || item.status === "cancelled") && (
-          <Badge variant="destructive">{STATUS_LABEL[item.status]}</Badge>
+        {item.status === "cancelled" && item.patientChange === "cancelled" ? (
+          <Badge variant="destructive" title={item.patientCancelReason ? `Reason: ${item.patientCancelReason}` : "Cancelled using their booking link"}>
+            Cancelled by patient
+          </Badge>
+        ) : (
+          (item.status === "no_show" || item.status === "cancelled") && (
+            <Badge variant="destructive">{STATUS_LABEL[item.status]}</Badge>
+          )
         )}
       </div>
 

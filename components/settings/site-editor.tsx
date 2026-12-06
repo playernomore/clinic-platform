@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import { MAX_GALLERY, MAX_HMOS, MAX_SERVICES, SLOT_CAPACITY_OPTIONS, SLOT_OPTIONS, type SiteDraft } from "@/lib/settings/site";
+import { MANAGE_CUTOFF_OPTIONS, MAX_GALLERY, MAX_HMOS, MAX_SERVICES, SLOT_CAPACITY_OPTIONS, SLOT_OPTIONS, type SiteDraft } from "@/lib/settings/site";
 import type { ScheduleWindow } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import type { PlanTier } from "@/types/database";
@@ -195,6 +195,21 @@ export function SiteEditor({ initial, tier, features, siteUrl }: Props) {
         <p className="text-xs text-muted-foreground">
           Leave a box blank for no limit. You can also set a different daily limit for each doctor below.
         </p>
+        <div className="space-y-1.5 border-t pt-4 sm:max-w-sm">
+          <Label htmlFor="manage-cutoff">Patients can cancel or reschedule online</Label>
+          <NativeSelect id="manage-cutoff" value={draft.manageCutoff} onChange={(e) => update("manageCutoff", e.target.value)}>
+            {MANAGE_CUTOFF_OPTIONS.map((hours) => (
+              <option key={hours} value={String(hours)}>
+                {hours === 0 ? "Until the visit time" : `Up to ${hours} ${hours === 1 ? "hour" : "hours"} before`}
+              </option>
+            ))}
+            <option value="off">Off (patients call the clinic)</option>
+          </NativeSelect>
+          <p className="text-xs text-muted-foreground">
+            Confirmations and reminders include a link. Patients confirm with the last 4 digits of their mobile number and
+            can reschedule up to 2 times. Changes show on your queue.
+          </p>
+        </div>
       </Section>
 
       <Section id="services" title="Services & HMOs">

@@ -18,6 +18,8 @@ export function toQueueItem(appt: AppointmentRow, patient: PatientSummary | unde
     hmo: appt.hmo_provider,
     bookingRef: appt.booking_ref,
     confirmation: appt.confirmation_status ?? null,
+    patientChange: appt.patient_cancelled_at ? "cancelled" : appt.patient_rescheduled_at ? "rescheduled" : null,
+    patientCancelReason: appt.patient_cancel_reason ?? null,
     patient: {
       id: appt.patient_id,
       name: patient?.full_name ?? "Unknown patient",

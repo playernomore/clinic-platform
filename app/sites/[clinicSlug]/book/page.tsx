@@ -53,6 +53,7 @@ async function Booking({
     slug: clinic.slug,
     clinicName: clinic.name,
     homeHref: site.href("home"),
+    manageBase: site.href("m"),
     branches: theme.branches.map(({ id, name, address }) => ({ id, name, address })),
     doctors: theme.doctors.map(({ id, name, title, branches }) => ({ id, name, title, branches })),
     hmos: theme.hmos,

@@ -27,6 +27,8 @@ export type SiteDraft = {
   slotCapacity: number;
   maxDailyPerDoctor: string;
   maxDailyPerBranch: string;
+  /** 012: "off", or hours before the visit when patient changes close. */
+  manageCutoff: string;
   hmos: string[];
   services: { name: string; description: string }[];
   gallery: { caption: string; url: string }[];
@@ -36,6 +38,8 @@ export type SiteDraft = {
 
 export const SLOT_OPTIONS = [15, 20, 30, 45, 60];
 export const SLOT_CAPACITY_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+/** Hours before the visit when the patient's cancel/reschedule link stops working. */
+export const MANAGE_CUTOFF_OPTIONS = [0, 1, 2, 3, 6, 12, 24, 48];
 
 /** "" or blank = no limit; otherwise a whole number 1-500. */
 function dailyLimit(value: unknown, label: string): number | null {
@@ -77,6 +81,7 @@ export function draftFromTheme(theme: ClinicTheme): SiteDraft {
     slotCapacity: theme.slotCapacity,
     maxDailyPerDoctor: theme.maxDailyPerDoctor ? String(theme.maxDailyPerDoctor) : "",
     maxDailyPerBranch: theme.maxDailyPerBranch ? String(theme.maxDailyPerBranch) : "",
+    manageCutoff: theme.patientChanges ? String(theme.manageCutoffHours) : "off",
     hmos: theme.hmos,
     services: theme.services,
     gallery: theme.gallery.map((item) => ({ caption: item.caption, url: item.url ?? "" })),
@@ -158,6 +163,10 @@ export function normalizeSiteDraft(raw: unknown, tier: PlanTier, maxDoctors: num
     if (!SLOT_CAPACITY_OPTIONS.includes(slotCapacity)) throw new DraftError("Pick how many patients each doctor sees per time slot (1 to 10).");
     const maxDailyPerDoctor = dailyLimit(draft.maxDailyPerDoctor, "Online bookings per doctor per day");
     const maxDailyPerBranch = dailyLimit(draft.maxDailyPerBranch, "Online bookings per branch per day");
+    const manageCutoff = String(draft.manageCutoff ?? "2");
+    const patientChanges = manageCutoff !== "off";
+    const manageCutoffHours = patientChanges ? Number(manageCutoff) : 2;
+    if (!MANAGE_CUTOFF_OPTIONS.includes(manageCutoffHours)) throw new DraftError("Pick when patients can still cancel or reschedule online.");
 
     const clinicSchedule = schedule(draft.schedule, "Clinic hours");
     if (!clinicSchedule.length) throw new DraftError("Clinic hours: add at least one opening time so patients can book.");
@@ -242,6 +251,8 @@ export function normalizeSiteDraft(raw: unknown, tier: PlanTier, maxDoctors: num
       slotCapacity,
       maxDailyPerDoctor,
       maxDailyPerBranch,
+      patientChanges,
+      manageCutoffHours,
       hmos,
       services,
       gallery,
