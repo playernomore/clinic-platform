@@ -21,7 +21,7 @@ export default function AdminHomePage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Clinics</h1>
           <p className="mt-1 text-muted-foreground">
-            Every clinic on ClinicSuite: package, seats, storage and status. Clinics can&apos;t change these themselves.
+            Every clinic on VELTYCare: package, seats, storage and status. Clinics can&apos;t change these themselves.
           </p>
         </div>
         <Button asChild>
