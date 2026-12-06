@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import { MAX_GALLERY, MAX_HMOS, MAX_SERVICES, SLOT_OPTIONS, type SiteDraft } from "@/lib/settings/site";
+import { MAX_GALLERY, MAX_HMOS, MAX_SERVICES, SLOT_CAPACITY_OPTIONS, SLOT_OPTIONS, type SiteDraft } from "@/lib/settings/site";
 import type { ScheduleWindow } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import type { PlanTier } from "@/types/database";
@@ -157,6 +157,46 @@ export function SiteEditor({ initial, tier, features, siteUrl }: Props) {
         </div>
       </Section>
 
+      <Section
+        id="booking-limits"
+        title="Online booking limits"
+        description="Control how many patients can book online. Walk-ins you add at the front desk are never blocked. When a day is full, the booking page shows it as fully booked."
+      >
+        <div className="grid gap-4 sm:grid-cols-3 sm:items-end">
+          <div className="space-y-1.5">
+            <Label htmlFor="slot-capacity">Patients per time slot, per doctor</Label>
+            <NativeSelect
+              id="slot-capacity"
+              value={draft.slotCapacity}
+              onChange={(e) => update("slotCapacity", Number(e.target.value))}
+            >
+              {SLOT_CAPACITY_OPTIONS.map((n) => (
+                <option key={n} value={n}>
+                  {n} {n === 1 ? "patient" : "patients"}
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
+          <Field
+            label="Max online bookings per doctor per day"
+            value={draft.maxDailyPerDoctor}
+            onChange={(v) => update("maxDailyPerDoctor", v.replace(/\D/g, ""))}
+            max={3}
+            placeholder="No limit"
+          />
+          <Field
+            label={multiBranch ? "Max online bookings per branch per day" : "Max online bookings per day (whole clinic)"}
+            value={draft.maxDailyPerBranch}
+            onChange={(v) => update("maxDailyPerBranch", v.replace(/\D/g, ""))}
+            max={3}
+            placeholder="No limit"
+          />
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Leave a box blank for no limit. You can also set a different daily limit for each doctor below.
+        </p>
+      </Section>
+
       <Section id="services" title="Services & HMOs">
         <ListEditor
           items={draft.services}
@@ -191,11 +231,20 @@ export function SiteEditor({ initial, tier, features, siteUrl }: Props) {
           addLabel="Add doctor"
           limitNote={`Package ${tier} includes ${features.maxDoctors} doctor${features.maxDoctors === 1 ? "" : "s"}. Ask VELTYCare to upgrade for more.`}
           onChange={(items) => update("doctors", items)}
-          blank={{ id: "", name: "", title: "", bio: "", branches: [] }}
+          blank={{ id: "", name: "", title: "", bio: "", branches: [], maxDaily: "" }}
           render={(item, set) => (
             <div className="grid flex-1 gap-2 sm:grid-cols-2">
               <Input aria-label="Doctor name" placeholder="Dra. Maria Santos" value={item.name} maxLength={80} onChange={(e) => set({ ...item, name: e.target.value })} />
               <Input aria-label="Title" placeholder="Pediatrician, FPPS" value={item.title} maxLength={80} onChange={(e) => set({ ...item, title: e.target.value })} />
+              <Input
+                aria-label="Online bookings per day for this doctor"
+                placeholder={draft.maxDailyPerDoctor ? `Online bookings per day (default ${draft.maxDailyPerDoctor})` : "Online bookings per day (no limit)"}
+                inputMode="numeric"
+                className="sm:col-span-2"
+                value={item.maxDaily}
+                maxLength={3}
+                onChange={(e) => set({ ...item, maxDaily: e.target.value.replace(/\D/g, "") })}
+              />
               <Textarea
                 aria-label="Short bio"
                 placeholder="Short bio"

@@ -379,6 +379,10 @@ export type Database = {
         Args: { p_clinic_id: string; p_booking_ref: string; p_email: string };
         Returns: undefined;
       };
+      get_online_booking_counts: {
+        Args: { p_clinic_id: string; p_from: string; p_to: string };
+        Returns: { day: string; branch_name: string | null; requested_doctor: string | null; bookings: number }[];
+      };
       clinic_has_billing: { Args: { target_clinic_id: string }; Returns: boolean };
       record_visit_bill: {
         Args: {

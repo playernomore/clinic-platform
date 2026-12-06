@@ -44,7 +44,9 @@ async function Booking({
   const now = currentTime();
   const branchKeys = theme.branches.length ? theme.branches.map((branch) => branch.id) : [""];
   const datesByBranch = Object.fromEntries(
-    branchKeys.map((id) => [id, datesForBranch(site, id || null, now)]),
+    await Promise.all(
+      branchKeys.map(async (id) => [id, await datesForBranch(site, theme.branches.find((b) => b.id === id) ?? null, now)] as const),
+    ),
   );
 
   const props: BookingFormProps = {

@@ -4,7 +4,7 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/types/database";
 import { getSupabasePublicEnv } from "@/lib/supabase/env";
-import { manilaTimeOf } from "./slots";
+import { manilaNow, manilaTimeOf, type DayCount } from "./slots";
 
 /**
  * Public booking data access. Uses the anon key and the two SECURITY DEFINER
@@ -32,13 +32,63 @@ function demoBooked(date: string, branch: string | null): { time: string; doctor
   return times.filter((_, i) => (seed >> i) & 1 && i % 2 === 0).map((time) => ({ time, doctor: null }));
 }
 
+/**
+ * Demo mode stores nothing in a database, but bookings made on the demo site are
+ * remembered in memory (per server instance) so slot and daily limits can be shown.
+ */
+type DemoBooking = { clinicId: string; date: string; time: string; branch: string | null; doctor: string | null };
+const DEMO_KEY = "__clinicSuiteDemoPublicBookings";
+const demoStore = globalThis as unknown as Record<string, DemoBooking[] | undefined>;
+function demoBookings(): DemoBooking[] {
+  return (demoStore[DEMO_KEY] ??= []);
+}
+
+function demoFor(clinicId: string, date: string, branch: string | null) {
+  return [
+    ...demoBooked(date, branch),
+    ...demoBookings()
+      .filter((b) => b.clinicId === clinicId && b.date === date && (branch === null || b.branch === null || b.branch === branch))
+      .map((b) => ({ time: b.time, doctor: b.doctor })),
+  ];
+}
+
+/** Active online bookings per day (YYYY-MM-DD) for the daily limits. Counts only. */
+export async function getOnlineCounts(
+  clinicId: string,
+  from: string,
+  to: string,
+): Promise<Map<string, DayCount[]>> {
+  const byDay = new Map<string, DayCount[]>();
+  const add = (day: string, row: DayCount) => byDay.set(day, [...(byDay.get(day) ?? []), row]);
+  const supabase = anonClient();
+  if (!supabase) {
+    for (let d = from; d <= to; d = nextDay(d)) {
+      for (const b of demoBooked(d, null)) add(d, { branch: null, doctor: b.doctor, bookings: 1 });
+    }
+    for (const b of demoBookings()) {
+      if (b.clinicId === clinicId && b.date >= from && b.date <= to) add(b.date, { branch: b.branch, doctor: b.doctor, bookings: 1 });
+    }
+    return byDay;
+  }
+  const { data, error } = await supabase.rpc("get_online_booking_counts", { p_clinic_id: clinicId, p_from: from, p_to: to });
+  if (error) throw new Error(`get_online_booking_counts failed: ${error.message}`);
+  for (const row of data ?? []) add(row.day, { branch: row.branch_name, doctor: row.requested_doctor, bookings: row.bookings });
+  return byDay;
+}
+
+function nextDay(date: string): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
 export async function getBookedSlots(
   clinicId: string,
   date: string,
   branch: string | null,
 ): Promise<{ time: string; doctor: string | null }[]> {
   const supabase = anonClient();
-  if (!supabase) return demoBooked(date, branch);
+  if (!supabase) return demoFor(clinicId, date, branch);
 
   const { data, error } = await supabase.rpc("get_booked_slots", {
     p_clinic_id: clinicId,
@@ -74,6 +124,7 @@ const KNOWN_REASONS = new Set([
   "invalid_branch",
   "invalid_doctor",
   "invalid_hmo",
+  "day_full",
   "consent_required",
   "clinic_not_found",
 ]);
@@ -82,6 +133,10 @@ export async function createBooking(input: CreateBookingInput): Promise<CreateBo
   const supabase = anonClient();
   if (!supabase) {
     const reference = `BK-${crypto.randomUUID().replace(/-/g, "").slice(0, 6).toUpperCase()}`;
+    const at = new Date(input.scheduledAt);
+    const list = demoBookings();
+    list.push({ clinicId: input.clinicId, date: manilaNow(at).date, time: manilaTimeOf(input.scheduledAt), branch: input.branch, doctor: input.doctor });
+    if (list.length > 5000) list.splice(0, list.length - 5000);
     return { ok: true, reference, demo: true };
   }
 

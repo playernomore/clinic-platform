@@ -10,6 +10,8 @@ export type ClinicDoctor = {
   bio: string | null;
   /** Branch ids this doctor sees patients at. Empty = all branches. */
   branches: string[];
+  /** Max online bookings per day for this doctor (overrides maxDailyPerDoctor). */
+  maxDaily: number | null;
 };
 
 export type ClinicBranch = {
@@ -40,6 +42,10 @@ export type ClinicTheme = {
   hours: { days: string; time: string }[];
   schedule: ScheduleWindow[];
   slotMinutes: number;
+  /** Online booking limits (010). Walk-ins are never limited. */
+  slotCapacity: number;
+  maxDailyPerDoctor: number | null;
+  maxDailyPerBranch: number | null;
   hmos: string[];
   services: ClinicService[];
   gallery: GalleryItem[];
@@ -114,6 +120,14 @@ function uniqueIds<T extends { id: string }>(items: T[]): T[] {
   return items.filter((item) => item.id && !seen.has(item.id) && seen.add(item.id));
 }
 
+/** Whole number in [min, max], else the fallback. Mirrors theme_int() in 010. */
+export function asLimit(value: Json | undefined, max: number): number | null {
+  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= max ? value : null;
+}
+
+export const MAX_SLOT_CAPACITY = 10;
+export const MAX_DAILY_LIMIT = 10000;
+
 export function parseThemeConfig(raw: Json): ClinicTheme {
   const theme = asRecord(raw);
   const slotMinutes = typeof theme.slotMinutes === "number" ? theme.slotMinutes : 30;
@@ -136,6 +150,9 @@ export function parseThemeConfig(raw: Json): ClinicTheme {
     }),
     schedule: parseSchedule(theme.schedule),
     slotMinutes: [15, 20, 30, 45, 60].includes(slotMinutes) ? slotMinutes : 30,
+    slotCapacity: Math.min(asLimit(theme.slotCapacity, MAX_DAILY_LIMIT) ?? 1, MAX_SLOT_CAPACITY),
+    maxDailyPerDoctor: asLimit(theme.maxDailyPerDoctor, MAX_DAILY_LIMIT),
+    maxDailyPerBranch: asLimit(theme.maxDailyPerBranch, MAX_DAILY_LIMIT),
     hmos: asStringList(theme.hmos),
     services: asList(theme.services, (row) => {
       const name = asString(row.name);
@@ -156,6 +173,7 @@ export function parseThemeConfig(raw: Json): ClinicTheme {
           title: asString(row.title) ?? "",
           bio: asString(row.bio),
           branches: asStringList(row.branches),
+          maxDaily: asLimit(row.maxDaily, MAX_DAILY_LIMIT),
         };
       }),
     ),
