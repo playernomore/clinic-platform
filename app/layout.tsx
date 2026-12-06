@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 
+import { BRAND } from "@/lib/brand";
 import { DemoBarSlot } from "@/components/demo-bar/demo-bar-slot";
 import "./globals.css";
 
@@ -16,9 +17,11 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ClinicSuite PH — Clinic websites, booking & patient records",
+  title: `${BRAND.product} — ${BRAND.tagline}`,
   description:
-    "Branded clinic websites, online booking, live waiting-room queues and RA 10173-compliant patient records for independent clinics in the Philippines.",
+    "Branded clinic websites, online booking, live waiting-room queues and RA 10173-compliant patient records for independent clinics in the Philippines. By VELTY Solutions.",
+  applicationName: BRAND.product,
+  openGraph: { siteName: BRAND.product, type: "website" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

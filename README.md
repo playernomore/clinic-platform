@@ -1,4 +1,6 @@
-# clinic-platform
+# VELTYCare
+
+**VELTYCare by VELTY Solutions** (repository: `clinic-platform`).
 
 Multi-tenant clinic SaaS and branded clinic website engine for independent clinics in the
 Philippines (OB-GYN, Pediatrics, Dental, Specialty, Polyclinics), built with privacy by design
@@ -170,3 +172,11 @@ supabase/seed.sql         demo-tier-a / -b / -c tenants
 - Never commit `.env.local`.
 - Patient files live at `patient-records/{clinic_id}/{patient_id}/{uuid}.pdf` — no names or PII in paths.
 - Plan tier and quotas can only be changed with the service role; clinic users cannot edit them.
+
+## Sales page
+
+`/` on the platform host is the VELTYCare sales page. It shows no packages or prices, and the Sales
+Demo Bar is hidden there. `/pricing` (not linked, `noindex`) has the packages (`lib/plans.ts`), add-ons
+(`lib/marketing/content.ts`) and live demo links: send it to clinics after their demo. Its "Book a demo" form emails each lead to `SALES_INBOX_EMAIL` through
+Resend (`RESEND_API_KEY`, `BOOKING_EMAIL_FROM`). Without those it confirms the request and sends nothing.
+Brand names live in `lib/brand.ts`.

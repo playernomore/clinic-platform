@@ -11,7 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 export type PlatformAdmin = { mode: "supabase" | "demo"; userId: string };
 
 /**
- * The signed-in platform admin (the agency running ClinicSuite), or null.
+ * The signed-in platform admin (the agency running VELTYCare), or null.
  * Supabase: a row in platform_admins, checked with is_platform_admin().
  * Demo mode: the demo login is the platform admin.
  */
