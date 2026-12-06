@@ -6,6 +6,7 @@ import { takeToken, type ThrottleRule } from "@/lib/security/throttle";
 import { verifyTurnstile } from "@/lib/security/turnstile";
 
 import { DEMO_TURNSTILE_ACTION } from "./constants";
+import { saveLead } from "./leads";
 import { type DemoRequestErrors, demoRequestEmail, parseDemoRequest } from "./demo-request";
 
 export type DemoRequestState =
@@ -18,9 +19,9 @@ const DEMO_REQUEST_RULE: ThrottleRule = { limit: 3, windowMs: 30 * 60_000 };
 
 /**
  * "Book a demo" lead form on the sales page. Bot checks match the clinic
- * booking form. The lead is emailed to SALES_INBOX_EMAIL through Resend; with
- * no inbox or keys (demo mode) the request is confirmed and nothing is sent.
- * Nothing is stored in the database.
+ * booking form. Every request is saved as a sales lead (/admin/leads; the
+ * in-memory demo store without Supabase) and, when SALES_INBOX_EMAIL and the
+ * Resend keys are set, also emailed to the sales inbox.
  */
 export async function requestDemo(_prev: DemoRequestState, formData: FormData): Promise<DemoRequestState> {
   const startedAt = Number(formData.get("startedAt"));
@@ -41,17 +42,29 @@ export async function requestDemo(_prev: DemoRequestState, formData: FormData): 
     return { status: "error", message: "Please complete the security check and try again.", fieldErrors: {} };
   }
 
-  const inbox = process.env.SALES_INBOX_EMAIL?.trim();
-  if (!inbox || !emailConfigured()) return { status: "sent", delivered: false, clinic: parsed.value.clinic };
+  const saved = await saveLead(parsed.value);
+  if (!saved.ok && saved.reason === "too_many") {
+    return {
+      status: "error",
+      message: "We already have your request. Our team will contact you soon.",
+      fieldErrors: {},
+    };
+  }
 
-  const mail = demoRequestEmail(parsed.value);
-  const result = await sendEmail({ to: inbox, ...mail, replyTo: parsed.value.email || null });
-  if (result.status !== "sent") {
+  // The lead is the record of truth; the email only alerts the sales inbox.
+  const inbox = process.env.SALES_INBOX_EMAIL?.trim();
+  let emailed = false;
+  if (inbox && emailConfigured()) {
+    const result = await sendEmail({ to: inbox, ...demoRequestEmail(parsed.value), replyTo: parsed.value.email || null });
+    emailed = result.status === "sent";
+  }
+
+  if (!saved.ok && !emailed) {
     return {
       status: "error",
       message: "We couldn't send your request just now. Please try again in a few minutes.",
       fieldErrors: {},
     };
   }
-  return { status: "sent", delivered: true, clinic: parsed.value.clinic };
+  return { status: "sent", delivered: emailed || (saved.ok && saved.stored === "database"), clinic: parsed.value.clinic };
 }

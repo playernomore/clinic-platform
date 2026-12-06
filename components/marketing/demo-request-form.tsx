@@ -39,7 +39,7 @@ export function DemoRequestForm({ turnstileSiteKey }: { turnstileSiteKey: string
         </p>
         {!state.delivered && (
           <p className="mt-4 text-xs text-muted-foreground">
-            Demo mode: this request was checked but not sent anywhere.
+            Demo mode: this request was saved to the demo Leads page only.
           </p>
         )}
       </div>
