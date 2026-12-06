@@ -602,3 +602,7 @@ SET queue_date = (scheduled_at AT TIME ZONE 'Asia/Manila')::date,
     consult_started_at = CASE WHEN status IN ('in_consult', 'completed') THEN coalesce(consult_started_at, scheduled_at + INTERVAL '10 minutes') END,
     completed_at = CASE WHEN status = 'completed' THEN coalesce(completed_at, scheduled_at + INTERVAL '30 minutes') END
 WHERE id::text LIKE 'e3000000-%' AND queue_number IS NOT NULL AND queue_date IS NULL;
+
+-- 006: SMS confirmation add-on on the Package C demo only (email is free for all).
+UPDATE public.clinics SET sms_addon_enabled = (slug = 'demo-tier-c')
+WHERE slug IN ('demo-tier-a', 'demo-tier-b', 'demo-tier-c');

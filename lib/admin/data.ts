@@ -151,6 +151,7 @@ export async function createClinic(admin: PlatformAdmin, input: NewClinicInput, 
     max_staff: input.limits.max_staff,
     storage_quota_bytes: input.limits.storage_quota_bytes,
     drive_sync_enabled: input.limits.drive_sync_enabled,
+    sms_addon_enabled: false,
     theme_config: starterTheme({ tier: input.tier, specialty: input.specialty, city: input.city }),
     status: "active" as ClinicStatus,
   };

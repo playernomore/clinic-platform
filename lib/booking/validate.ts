@@ -1,6 +1,6 @@
 /** Input rules for the public booking form. Mirrored in book_public_appointment(). */
 
-export type BookingFieldErrors = Partial<Record<"fullName" | "mobile" | "birthDate" | "consent" | "slot", string>>;
+export type BookingFieldErrors = Partial<Record<"fullName" | "mobile" | "email" | "birthDate" | "consent" | "slot", string>>;
 
 /** Accepts 09XXXXXXXXX, +639XXXXXXXXX or 639XXXXXXXXX (spaces/dashes ok). Returns 09XXXXXXXXX or null. */
 export function normalizePhMobile(raw: string): string | null {
@@ -26,4 +26,12 @@ export function validateBirthDate(value: string, today: string): string | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value < "1900-01-01") return "Please enter a valid birth date.";
   if (value > today) return "Birth date cannot be in the future.";
   return null;
+}
+
+/** Optional email for the confirmation. Returns "" for blank, null when invalid. */
+export function normalizeEmail(raw: string): string | null {
+  const value = raw.trim().toLowerCase();
+  if (!value) return "";
+  if (value.length > 254) return null;
+  return /^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:"]+\.[a-z]{2,}$/i.test(value) ? value : null;
 }

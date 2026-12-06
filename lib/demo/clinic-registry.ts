@@ -75,7 +75,12 @@ function seed(): Registry {
   const clinics = new Map<string, RegistryClinic>();
   const members = new Map<string, DemoMember[]>();
   for (const tenant of DEMO_TENANTS) {
-    clinics.set(tenant.id, { ...tenant, created_at: "2026-08-01T00:00:00.000Z" });
+    clinics.set(tenant.id, {
+      ...tenant,
+      // 006: SMS add-on on the Package C demo only (matches seed.sql).
+      sms_addon_enabled: tenant.plan_tier === "C",
+      created_at: "2026-08-01T00:00:00.000Z",
+    });
     const roster: DemoMember[] = [
       {
         id: memberId(),

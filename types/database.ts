@@ -36,6 +36,8 @@ export type ClinicRow = {
   storage_quota_bytes: number;
   storage_used_bytes: number;
   drive_sync_enabled: boolean;
+  /** 006: paid SMS confirmation add-on, platform-set. */
+  sms_addon_enabled: boolean;
   theme_config: Json;
   /** 005 */
   status: ClinicStatus;
@@ -82,6 +84,23 @@ export type AppointmentRow = {
   checked_in_at: string | null;
   consult_started_at: string | null;
   completed_at: string | null;
+  /** 006: latest booking confirmation result (SMS with the add-on, else email). */
+  confirmation_status: ConfirmationStatus | null;
+  created_at: string;
+};
+
+export type ConfirmationStatus = "sent" | "failed" | "skipped";
+
+/** 006: one row per confirmation send attempt. No phone, email or message text. */
+export type BookingNotificationRow = {
+  id: string;
+  clinic_id: string;
+  appointment_id: string;
+  channel: "sms" | "email";
+  status: ConfirmationStatus;
+  provider: string;
+  provider_message_id: string | null;
+  error_code: string | null;
   created_at: string;
 };
 
@@ -183,6 +202,10 @@ export type Database = {
       drive_folders: Table<DriveFolderRow, "clinic_id" | "patient_id" | "folder_id">;
       drive_backup_items: Table<DriveBackupItemRow, "record_id" | "clinic_id" | "status">;
       platform_admins: Table<PlatformAdminRow, "user_id">;
+      booking_notifications: Table<
+        BookingNotificationRow,
+        "clinic_id" | "appointment_id" | "channel" | "status" | "provider"
+      >;
     };
     Views: { [_ in never]: never };
     Functions: {
@@ -244,6 +267,18 @@ export type Database = {
           p_target_table: string;
           p_target_id?: string | null;
           p_details?: Json;
+        };
+        Returns: string;
+      };
+      record_booking_notification: {
+        Args: {
+          p_clinic_id: string;
+          p_booking_ref: string;
+          p_channel: "sms" | "email";
+          p_status: ConfirmationStatus;
+          p_provider: string;
+          p_provider_message_id?: string | null;
+          p_error_code?: string | null;
         };
         Returns: string;
       };
