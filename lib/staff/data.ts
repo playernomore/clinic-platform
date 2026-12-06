@@ -7,10 +7,14 @@ import type {
   PatientRow,
   RecordType,
 } from "@/types/database";
+import type { NoteType } from "@/lib/consult/notes";
 import {
   DemoError,
   demoAddWalkIn,
+  demoAppointment,
   demoAppointmentsToday,
+  demoFileBytes,
+  demoSaveNote,
   demoCounts,
   demoCreateUpload,
   demoFinalize,
@@ -33,6 +37,7 @@ import {
 } from "@/lib/records/rules";
 import { createClient } from "@/lib/supabase/server";
 import { getManilaDayRange } from "@/lib/time";
+import { logAudit } from "./audit";
 import type { StaffContext } from "./context";
 
 /**
@@ -408,16 +413,111 @@ export async function getRecordViewUrl(ctx: StaffContext, recordId: string, now:
     .createSignedUrl(record.storage_path, SIGNED_URL_SECONDS);
   if (error || !data) return null;
 
-  await supabase.from("audit_logs").insert({
-    clinic_id: record.clinic_id,
-    actor_id: ctx.userId,
-    action: "medical_record.viewed",
-    target_table: "medical_records",
-    target_id: record.id,
-  });
+  await logAudit(ctx, "medical_record.viewed", "medical_records", record.id, {}, now);
   return data.signedUrl;
 }
 
 export async function getUsage(ctx: StaffContext, now: Date) {
   return currentUsage(ctx, now);
+}
+
+// -----------------------------------------------------------------------------
+// Sprint 4: consult view
+// -----------------------------------------------------------------------------
+
+export type ConsultData = PatientChart & { appointment: AppointmentRow };
+
+export async function getConsult(ctx: StaffContext, appointmentId: string, now: Date): Promise<ConsultData | null> {
+  if (ctx.mode === "demo") return demoAppointment(ctx.clinic.id, appointmentId, now);
+
+  const supabase = await db();
+  const { data: appointment } = await supabase
+    .from("appointments")
+    .select("*")
+    .eq("clinic_id", ctx.clinic.id)
+    .eq("id", appointmentId)
+    .maybeSingle();
+  if (!appointment) return null;
+  const chart = await getPatientChart(ctx, appointment.patient_id, now);
+  return chart ? { appointment, ...chart } : null;
+}
+
+export async function saveClinicalNote(
+  ctx: StaffContext,
+  input: { appointmentId: string; type: NoteType; title: string; text: string },
+  now: Date,
+): Promise<{ ok: true; recordId: string; patientId: string } | { ok: false; reason: string }> {
+  if (ctx.mode === "demo") {
+    try {
+      const record = demoSaveNote(ctx.clinic.id, input.appointmentId, input.type, input.title, input.text, now);
+      return { ok: true, recordId: record.id, patientId: record.patient_id };
+    } catch (error) {
+      return { ok: false, reason: error instanceof DemoError ? error.message : "unknown" };
+    }
+  }
+  const supabase = await db();
+  const { data, error } = await supabase.rpc("save_clinical_note", {
+    p_appointment_id: input.appointmentId,
+    p_record_type: input.type,
+    p_title: input.title,
+    p_notes: input.text,
+  });
+  if (error || !data) return { ok: false, reason: reasonOf(error) };
+  return { ok: true, recordId: data.id, patientId: data.patient_id };
+}
+
+/** One record (RLS hides note text from secretaries). */
+export async function getRecord(ctx: StaffContext, recordId: string, now: Date): Promise<MedicalRecordRow | null> {
+  if (ctx.mode === "demo") {
+    return (
+      demoAppointmentRecords(ctx, now).find((record) => record.id === recordId) ?? null
+    );
+  }
+  const supabase = await db();
+  const { data } = await supabase
+    .from("medical_records")
+    .select("*")
+    .eq("clinic_id", ctx.clinic.id)
+    .eq("id", recordId)
+    .maybeSingle();
+  return data;
+}
+
+function demoAppointmentRecords(ctx: StaffContext, now: Date): MedicalRecordRow[] {
+  // The demo store keeps records per patient; search every chart in the clinic.
+  return demoSearchPatients(ctx.clinic.id, "", now).flatMap(
+    (patient) => demoPatient(ctx.clinic.id, patient.id, now)?.records ?? [],
+  );
+}
+
+// -----------------------------------------------------------------------------
+// Sprint 4: export (every record, not just the latest 200)
+// -----------------------------------------------------------------------------
+
+export async function getFullChart(ctx: StaffContext, patientId: string, now: Date): Promise<PatientChart | null> {
+  if (ctx.mode === "demo") return demoPatient(ctx.clinic.id, patientId, now);
+
+  const supabase = await db();
+  const { data: patient } = await supabase
+    .from("patients")
+    .select("*")
+    .eq("clinic_id", ctx.clinic.id)
+    .eq("id", patientId)
+    .maybeSingle();
+  if (!patient) return null;
+  const [appointments, records] = await Promise.all([
+    supabase.from("appointments").select("*").eq("patient_id", patientId).order("scheduled_at").limit(2000),
+    supabase.from("medical_records").select("*").eq("patient_id", patientId).order("created_at").limit(2000),
+  ]);
+  if (appointments.error || records.error) throw new StaffDataError("chart_load_failed");
+  return { patient, appointments: appointments.data, records: records.data };
+}
+
+/** Bytes of one stored file, read as the signed-in user (RLS applies). */
+export async function readRecordFile(ctx: StaffContext, path: string, now: Date): Promise<Uint8Array | null> {
+  if (ctx.mode === "demo") return demoFileBytes(ctx.clinic.id, path, now)?.bytes ?? null;
+  const supabase = await db();
+  const { data, error } = await supabase.storage.from(RECORDS_BUCKET).download(path);
+  if (error || !data) return null;
+  return new Uint8Array(await data.arrayBuffer());
 }

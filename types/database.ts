@@ -1,5 +1,5 @@
 // Hand-written to match supabase/migrations/001_init.sql, 002_public_booking.sql
-// and 003_queue_and_records.sql.
+// 003_queue_and_records.sql and 004_consult_audit_drive.sql.
 // Regenerate with `supabase gen types typescript --local > types/database.ts`
 // once a Supabase project is linked.
 
@@ -104,7 +104,34 @@ export type AuditLogRow = {
   action: string;
   target_table: string;
   target_id: string | null;
+  /** 004 */
+  details: Json;
   created_at: string;
+};
+
+/** 004: service role only. */
+export type DriveConnectionRow = {
+  clinic_id: string;
+  google_email: string | null;
+  refresh_token_enc: string;
+  root_folder_id: string;
+  connected_by: string | null;
+  connected_at: string;
+  last_run_at: string | null;
+  last_run_status: "ok" | "partial" | "failed" | null;
+  last_error: string | null;
+};
+
+export type DriveFolderRow = { clinic_id: string; patient_id: string; folder_id: string };
+
+export type DriveBackupItemRow = {
+  record_id: string;
+  clinic_id: string;
+  status: "done" | "failed";
+  drive_file_id: string | null;
+  attempts: number;
+  last_error: string | null;
+  synced_at: string;
 };
 
 export type PublicClinic = Pick<
@@ -136,6 +163,9 @@ export type Database = {
         "clinic_id" | "patient_id" | "record_type" | "title"
       >;
       audit_logs: Table<AuditLogRow, "clinic_id" | "action" | "target_table">;
+      clinic_drive_connections: Table<DriveConnectionRow, "clinic_id" | "refresh_token_enc" | "root_folder_id">;
+      drive_folders: Table<DriveFolderRow, "clinic_id" | "patient_id" | "folder_id">;
+      drive_backup_items: Table<DriveBackupItemRow, "record_id" | "clinic_id" | "status">;
     };
     Views: { [_ in never]: never };
     Functions: {
@@ -188,6 +218,25 @@ export type Database = {
           p_appointment_id?: string | null;
         };
         Returns: MedicalRecordRow;
+      };
+      is_clinic_clinician: { Args: { target_clinic_id: string }; Returns: boolean };
+      log_audit_event: {
+        Args: {
+          p_clinic_id: string;
+          p_action: string;
+          p_target_table: string;
+          p_target_id?: string | null;
+          p_details?: Json;
+        };
+        Returns: string;
+      };
+      save_clinical_note: {
+        Args: { p_appointment_id: string; p_record_type: RecordType; p_title: string; p_notes: string };
+        Returns: MedicalRecordRow;
+      };
+      drive_pending_records: {
+        Args: { p_clinic_id: string; p_limit?: number };
+        Returns: MedicalRecordRow[];
       };
     };
     Enums: { [_ in never]: never };
