@@ -5,7 +5,7 @@ import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { DEMO_STAFF_COOKIE, DEMO_STAFF_USER_ID, hasDemoStaffSession } from "@/lib/staff/session";
+import { ADMIN_LOGIN_PATH, DEMO_ADMIN_COOKIE, DEMO_ADMIN_USER_ID, hasDemoAdminSession } from "@/lib/admin/session";
 import { createClient } from "@/lib/supabase/server";
 
 export type PlatformAdmin = { mode: "supabase" | "demo"; userId: string };
@@ -13,13 +13,14 @@ export type PlatformAdmin = { mode: "supabase" | "demo"; userId: string };
 /**
  * The signed-in platform admin (the agency running VELTYCare), or null.
  * Supabase: a row in platform_admins, checked with is_platform_admin().
- * Demo mode: the demo login is the platform admin.
+ * Demo mode: the separate demo VELTY staff entry on /admin/login (never the
+ * clinic demo login).
  */
 export const getPlatformAdmin = cache(async (): Promise<PlatformAdmin | null> => {
   const cookieStore = await cookies();
   await io();
-  if (hasDemoStaffSession(cookieStore.get(DEMO_STAFF_COOKIE)?.value)) {
-    return { mode: "demo", userId: DEMO_STAFF_USER_ID };
+  if (hasDemoAdminSession(cookieStore.get(DEMO_ADMIN_COOKIE)?.value)) {
+    return { mode: "demo", userId: DEMO_ADMIN_USER_ID };
   }
   const supabase = await createClient();
   if (!supabase) return null;
@@ -30,9 +31,9 @@ export const getPlatformAdmin = cache(async (): Promise<PlatformAdmin | null> =>
   return isAdmin ? { mode: "supabase", userId } : null;
 });
 
-/** For /admin pages: the admin, or a redirect (sign in, or back to the clinic app). */
+/** For /admin pages: the admin, or a redirect to the VELTY staff sign-in. */
 export async function requirePlatformAdmin(): Promise<PlatformAdmin> {
   const admin = await getPlatformAdmin();
-  if (!admin) redirect("/app");
+  if (!admin) redirect(`${ADMIN_LOGIN_PATH}?denied=1`);
   return admin;
 }

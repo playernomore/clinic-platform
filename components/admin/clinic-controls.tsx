@@ -15,7 +15,7 @@ import {
   setStatusAction,
   updateDetailsAction,
   type AdminFormState,
-} from "@/app/admin/actions";
+} from "@/app/admin/(panel)/actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { Loader2 } from "lucide-react";
 
-import { createClinicAction, type AdminFormState } from "@/app/admin/actions";
+import { createClinicAction, type AdminFormState } from "@/app/admin/(panel)/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
