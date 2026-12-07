@@ -12,6 +12,8 @@ export type Plan = {
   branches: string;
   /** Branches allowed on the website and in booking. Mirrors plan_max_branches() in 005. */
   maxBranches: number;
+  /** Photos on the website gallery (0 = no Gallery page). Mirrors plan_max_gallery() in 013. */
+  maxGalleryPhotos: number;
   storageQuotaBytes: number;
   driveSync: "none" | "optional" | "realtime";
   features: string[];
@@ -30,6 +32,7 @@ export const PLANS: Record<PlanTier, Plan> = {
     maxStaff: 2,
     branches: "1 branch",
     maxBranches: 1,
+    maxGalleryPhotos: 0,
     storageQuotaBytes: 16106127360,
     driveSync: "none",
     features: [
@@ -50,6 +53,7 @@ export const PLANS: Record<PlanTier, Plan> = {
     maxStaff: 5,
     branches: "1–2 branches",
     maxBranches: 2,
+    maxGalleryPhotos: 24,
     storageQuotaBytes: 53687091200,
     driveSync: "optional",
     features: [
@@ -70,6 +74,7 @@ export const PLANS: Record<PlanTier, Plan> = {
     maxStaff: 999,
     branches: "3+ branches",
     maxBranches: 999,
+    maxGalleryPhotos: 60,
     storageQuotaBytes: 161061273600,
     driveSync: "realtime",
     features: [

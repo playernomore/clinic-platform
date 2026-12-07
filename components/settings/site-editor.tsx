@@ -11,19 +11,21 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import { MANAGE_CUTOFF_OPTIONS, MAX_GALLERY, MAX_HMOS, MAX_SERVICES, SLOT_CAPACITY_OPTIONS, SLOT_OPTIONS, type SiteDraft } from "@/lib/settings/site";
+import { MANAGE_CUTOFF_OPTIONS, MAX_HMOS, MAX_SERVICES, SLOT_CAPACITY_OPTIONS, SLOT_OPTIONS, type SiteDraft } from "@/lib/settings/site";
 import type { ScheduleWindow } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import type { PlanTier } from "@/types/database";
+import { GalleryManager } from "./gallery-manager";
 import { ImageUpload } from "./image-upload";
 
-type Features = { gallery: boolean; branchPages: boolean; maxBranches: number; maxDoctors: number };
+type Features = { gallery: boolean; maxGallery: number; branchPages: boolean; maxBranches: number; maxDoctors: number };
 
 type Props = {
   initial: SiteDraft;
   tier: PlanTier;
   features: Features;
   siteUrl: string;
+  clinicName: string;
 };
 
 const SECTIONS = [
@@ -36,12 +38,13 @@ const SECTIONS = [
   ["gallery", "Gallery"],
 ] as const;
 
-export function SiteEditor({ initial, tier, features, siteUrl }: Props) {
+export function SiteEditor({ initial, tier, features, siteUrl, clinicName }: Props) {
   const router = useRouter();
   const [draft, setDraft] = useState<SiteDraft>(initial);
   const [saved, setSaved] = useState<SiteDraft>(initial);
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [uploading, setUploading] = useState(false);
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
 
   function update<K extends keyof SiteDraft>(key: K, value: SiteDraft[K]) {
@@ -77,13 +80,13 @@ export function SiteEditor({ initial, tier, features, siteUrl }: Props) {
           ))}
         </nav>
         <div className="flex items-center gap-2">
-          <span className="hidden text-sm text-muted-foreground sm:inline">{dirty ? "Unsaved changes" : "All changes saved"}</span>
+          <span className="hidden text-sm text-muted-foreground sm:inline">{uploading ? "Uploading photos…" : dirty ? "Unsaved changes" : "All changes saved"}</span>
           <Button asChild variant="outline" size="sm">
             <a href={siteUrl} target="_blank" rel="noreferrer">
               <ExternalLink aria-hidden /> View site
             </a>
           </Button>
-          <Button size="sm" onClick={save} disabled={pending || !dirty}>
+          <Button size="sm" onClick={save} disabled={pending || !dirty || uploading} title={uploading ? "Wait for the photos to finish uploading" : undefined}>
             {pending ? <Loader2 className="animate-spin" aria-hidden /> : <Save aria-hidden />}
             Save
           </Button>
@@ -347,20 +350,17 @@ export function SiteEditor({ initial, tier, features, siteUrl }: Props) {
         />
       </Section>
 
-      <Section id="gallery" title="Photo gallery" description="Photoshoot pictures for your Gallery page.">
+      <Section id="gallery" title="Photo gallery" description="Photoshoot pictures for your Gallery page and home page.">
         {features.gallery ? (
-          <ListEditor
+          <GalleryManager
             items={draft.gallery}
-            max={MAX_GALLERY}
-            addLabel="Add photo"
-            onChange={(items) => update("gallery", items)}
-            blank={{ caption: "", url: "" }}
-            render={(item, set) => (
-              <div className="flex flex-1 flex-col gap-2 sm:flex-row sm:items-center">
-                <ImageUpload label="Upload gallery photo" value={item.url} onChange={(url) => set({ ...item, url })} />
-                <Input aria-label="Caption" placeholder="Caption" value={item.caption} maxLength={80} onChange={(e) => set({ ...item, caption: e.target.value })} />
-              </div>
-            )}
+            max={features.maxGallery}
+            clinicName={clinicName}
+            onBusyChange={setUploading}
+            onChange={(change) => {
+              setDraft((current) => ({ ...current, gallery: change(current.gallery) }));
+              setMessage(null);
+            }}
           />
         ) : (
           <Locked text="The photo gallery is part of Package B (Growth Clinic) and C. Ask VELTYCare to upgrade your package." />

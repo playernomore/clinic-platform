@@ -41,6 +41,7 @@ async function Editor() {
       tier={ctx.clinic.plan_tier}
       features={siteFeatures(ctx.clinic.plan_tier, ctx.clinic.max_doctors)}
       siteUrl={`/sites/${ctx.clinic.slug}`}
+      clinicName={ctx.clinic.name}
     />
   );
 }
