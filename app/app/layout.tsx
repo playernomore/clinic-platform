@@ -64,7 +64,7 @@ async function AdminLink() {
   if (!admin) return null;
   return (
     <Button asChild variant="outline" size="sm">
-      <Link href="/admin">Platform admin</Link>
+      <Link href="/admin">Control center</Link>
     </Button>
   );
 }

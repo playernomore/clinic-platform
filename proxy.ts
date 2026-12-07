@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { ADMIN_LOGIN_PATH, DEMO_ADMIN_COOKIE, hasDemoAdminSession } from "@/lib/admin/session";
 import { getPublicClinicByDomain } from "@/lib/clinic-directory";
 import { DEMO_STAFF_COOKIE, hasDemoStaffSession } from "@/lib/staff/session";
 import { updateSession } from "@/lib/supabase/proxy";
@@ -21,9 +22,8 @@ function isPlatformPath(pathname: string): boolean {
   );
 }
 
-/** Signed-in areas: the clinic app and the platform admin panel. */
-function isAppPath(pathname: string): boolean {
-  return ["/app", "/admin"].some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+function isUnder(pathname: string, prefix: string): boolean {
+  return pathname === prefix || pathname.startsWith(`${prefix}/`);
 }
 
 export async function proxy(request: NextRequest) {
@@ -46,18 +46,32 @@ export async function proxy(request: NextRequest) {
   let response: NextResponse;
 
   if (isPlatformPath(pathname)) {
-    // 2. Platform routes: refresh the auth session and guard /app/* and /admin/*.
+    // 2. Platform routes: refresh the auth session and guard /app/* and /admin/*
+    //    (the clinic app signs in at /login, VELTY staff at /admin/login).
     const { response: sessionResponse, userId: supabaseUserId } = await updateSession(request);
     response = sessionResponse;
-    // Demo staff session: only honoured when Supabase is not configured.
-    const userId =
-      supabaseUserId ?? (hasDemoStaffSession(request.cookies.get(DEMO_STAFF_COOKIE)?.value) ? "demo" : null);
+    // Demo sessions: only honoured when Supabase is not configured. The clinic
+    // demo login (demo_staff) and the VELTY staff demo (demo_admin) are separate.
+    const demoClinic = hasDemoStaffSession(request.cookies.get(DEMO_STAFF_COOKIE)?.value);
+    const demoAdmin = hasDemoAdminSession(request.cookies.get(DEMO_ADMIN_COOKIE)?.value);
+    const clinicUserId = supabaseUserId ?? (demoClinic ? "demo" : null);
+    const adminUserId = supabaseUserId ?? (demoAdmin ? "demo-admin" : null);
 
-    if (isAppPath(pathname) && !userId) {
+    if (isUnder(pathname, ADMIN_LOGIN_PATH)) {
+      // VELTY staff sign-in: open to everyone. A demo admin goes straight in;
+      // Supabase users are checked against platform_admins on the page itself.
+      if (demoAdmin) response = redirectWithCookies(new URL("/admin", request.url), sessionResponse);
+    } else if (isUnder(pathname, "/admin")) {
+      if (!adminUserId) {
+        const loginUrl = new URL(ADMIN_LOGIN_PATH, request.url);
+        loginUrl.searchParams.set("next", pathname);
+        response = redirectWithCookies(loginUrl, sessionResponse);
+      }
+    } else if (isUnder(pathname, "/app") && !clinicUserId) {
       const loginUrl = new URL("/login", request.url);
       loginUrl.searchParams.set("next", pathname);
       response = redirectWithCookies(loginUrl, sessionResponse);
-    } else if (pathname === "/login" && userId) {
+    } else if (pathname === "/login" && clinicUserId) {
       response = redirectWithCookies(new URL("/app", request.url), sessionResponse);
     }
   } else {

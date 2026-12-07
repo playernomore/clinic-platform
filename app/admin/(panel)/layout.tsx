@@ -1,20 +1,24 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Building2, Inbox, LayoutGrid, Plus } from "lucide-react";
+import { Inbox, LayoutGrid, Plus } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getPlatformAdmin, requirePlatformAdmin } from "@/lib/admin/auth";
 import { countNewLeads } from "@/lib/admin/leads";
+import { BRAND } from "@/lib/brand";
 
-/** Platform admin panel for the agency running VELTYCare: every clinic, package and limit. */
+/**
+ * VELTY Solutions control center (the agency running VELTYCare): every clinic,
+ * package and limit. Staff sign in at /admin/login, never the clinic /login.
+ */
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
     <div className="flex flex-1 flex-col bg-muted/30">
       <header className="border-b bg-background">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
           <Link href="/admin" className="flex items-center gap-2 font-bold">
-            VELTYCare <Badge variant="secondary">Platform admin</Badge>
+            {BRAND.company} <Badge variant="secondary">Control center</Badge>
           </Link>
           <nav aria-label="Admin" className="flex gap-1">
             <Button asChild variant="ghost" size="sm">
@@ -37,12 +41,8 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
             </Button>
           </nav>
           <div className="ml-auto flex items-center gap-2">
-            <Button asChild variant="outline" size="sm">
-              <Link href="/app">
-                <Building2 aria-hidden /> Clinic app
-              </Link>
-            </Button>
             <form action="/auth/signout" method="post">
+              <input type="hidden" name="to" value="admin" />
               <Button type="submit" variant="ghost" size="sm">
                 Sign out
               </Button>
