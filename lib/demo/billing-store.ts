@@ -148,6 +148,8 @@ export function demoRecordBill(clinicId: string, input: DemoBillInput, now: Date
   };
   list.push(bill);
   appt.fee_php = input.hmoCovered + math.due;
+  // 016: a fully paid bill marks the visit paid (releases held documents).
+  if (input.method !== "unpaid" && paid >= math.due) appt.is_paid = true;
   if (input.hmoProvider) appt.hmo_provider = input.hmoProvider;
   demoLogAudit(clinicId, "billing.recorded", "appointments", appt.id, { bill_id: bill.id, gross_php: input.gross, discount_php: math.discount }, now);
   return bill;

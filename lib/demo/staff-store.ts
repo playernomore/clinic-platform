@@ -765,3 +765,56 @@ export function demoFindCertificate(clinicId: string, code: string, now: Date) {
   const appointment = state.appointments.find((item) => item.id === record.appointment_id) ?? null;
   return { record, patient, appointment };
 }
+
+// -----------------------------------------------------------------------------
+// 016: teleconsult, payment status and proofs, portal lookups
+// -----------------------------------------------------------------------------
+
+function demoFindAppointment(clinicId: string, appointmentId: string, now: Date): AppointmentRow {
+  const appt = clinicState(clinicId, now).appointments.find((item) => item.id === appointmentId);
+  if (!appt) throw new DemoError("forbidden");
+  return appt;
+}
+
+export function demoSetTeleconsult(
+  clinicId: string,
+  appointmentId: string,
+  input: { consultType: "in_person" | "teleconsult"; meetingUrl: string | null; holdDocuments: boolean },
+  now: Date,
+): AppointmentRow {
+  const appt = demoFindAppointment(clinicId, appointmentId, now);
+  appt.consult_type = input.consultType;
+  appt.meeting_url = input.consultType === "teleconsult" ? input.meetingUrl : null;
+  appt.release_docs_on_payment = input.holdDocuments;
+  demoAudit(clinicState(clinicId, now), "appointment.teleconsult_updated", "appointments", appt.id, {
+    consult_type: input.consultType,
+    hold_documents: input.holdDocuments,
+    patient_id: appt.patient_id,
+  }, now);
+  return appt;
+}
+
+export function demoSetPaid(clinicId: string, appointmentId: string, paid: boolean, now: Date): AppointmentRow {
+  const appt = demoFindAppointment(clinicId, appointmentId, now);
+  appt.is_paid = paid;
+  demoAudit(clinicState(clinicId, now), paid ? "appointment.marked_paid" : "appointment.marked_unpaid", "appointments", appt.id, {
+    patient_id: appt.patient_id,
+  }, now);
+  return appt;
+}
+
+/** Stores a proof of payment image and returns the previous path. */
+export function demoSetPaymentProof(clinicId: string, appointmentId: string, path: string, file: StoredFile, now: Date) {
+  const state = clinicState(clinicId, now);
+  const appt = demoFindAppointment(clinicId, appointmentId, now);
+  const previous = appt.payment_proof_path ?? null;
+  if (previous) state.files.delete(previous);
+  state.files.set(path, file);
+  appt.payment_proof_path = path;
+  demoAudit(state, "appointment.payment_proof_uploaded", "appointments", appt.id, { patient_id: appt.patient_id }, now);
+  return previous;
+}
+
+export function demoRecordById(clinicId: string, recordId: string, now: Date): MedicalRecordRow | null {
+  return clinicState(clinicId, now).records.find((item) => item.id === recordId) ?? null;
+}

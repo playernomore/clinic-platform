@@ -269,3 +269,15 @@ scheduled → Demo done → Won/Lost), follow-up dates, notes, and **Convert to 
   doctor, PRC, patient initials, issue date and rest days (`verify_medical_cert`, callable by anon).
 - The searchable audit trail (patient filter, any date range, CSV export) needs the Audit Log add-on;
   without it, staff see the last 7 days only.
+
+## Patient portal, teleconsult & pay-to-unlock (016)
+
+- Staff create a portal link from the consult page or patient chart (**Patient portal → Create portal link**).
+  The link is `https://[slug].veltysolutions.com/p/[CODE]`; the patient also types the last 4 digits of their
+  mobile number (5 wrong tries lock it for 30 minutes). A new link turns off the old one. Codes are stored hashed.
+- The portal lists visits from the last 180 days and upcoming, a **Join video consult** button while a teleconsult
+  is active, and the visit's e-Rx, lab requests and medical certificates as letterhead PDFs. SOAP notes are never shown.
+- **Teleconsult & payment** card on the consult page: in person / teleconsult with an https meeting link, and
+  "Hold documents until paid". Held documents show as locked until staff press **Mark paid** (a fully paid visit
+  bill also marks the visit paid). Patients can upload a PNG/JPG proof of payment to the private `payment-proofs`
+  bucket; staff open it from the same card. Every view, download, upload and change is in the audit log.

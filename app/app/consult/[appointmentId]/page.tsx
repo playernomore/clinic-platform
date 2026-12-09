@@ -7,6 +7,7 @@ import { ArrowLeft, Download, FileText, Lock, Receipt } from "lucide-react";
 import { ConsultStatusButtons } from "@/components/consult/consult-status";
 import { NoteComposer } from "@/components/consult/note-composer";
 import { NoteTimeline } from "@/components/consult/note-timeline";
+import { PortalLinkControls, VisitPortalCard } from "@/components/portal/visit-portal-card";
 import { RecordList } from "@/components/records/record-list";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -117,6 +118,10 @@ async function Consult({ params }: { params: Promise<{ appointmentId: string }> 
             {appointment.visit_type === "walk_in" && <Badge variant="outline">Walk-in</Badge>}
             {appointment.hmo_provider && <Badge variant="outline">HMO: {appointment.hmo_provider}</Badge>}
             {patient.senior_pwd_id && <Badge variant="secondary">Senior/PWD · 20% discount</Badge>}
+            {appointment.consult_type === "teleconsult" && <Badge variant="outline">Teleconsult</Badge>}
+            {appointment.release_docs_on_payment && !appointment.is_paid && (
+              <Badge variant="outline">Documents held until paid</Badge>
+            )}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -198,6 +203,26 @@ async function Consult({ params }: { params: Promise<{ appointmentId: string }> 
         </div>
 
         <div className="min-w-0 space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Teleconsult &amp; payment</CardTitle>
+              <CardDescription>What the patient sees in their portal for this visit.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <VisitPortalCard
+                appointmentId={appointment.id}
+                consultType={appointment.consult_type === "teleconsult" ? "teleconsult" : "in_person"}
+                meetingUrl={appointment.meeting_url ?? null}
+                holdDocuments={!!appointment.release_docs_on_payment}
+                isPaid={!!appointment.is_paid}
+                hasProof={!!appointment.payment_proof_path}
+              />
+              <div className="border-t pt-4">
+                <h3 className="mb-2 text-sm font-semibold">Patient portal link</h3>
+                <PortalLinkControls patientId={patient.id} hasMobile={/\d{4}$/.test(patient.mobile_number ?? "")} />
+              </div>
+            </CardContent>
+          </Card>
           {clinician && (
             <Card>
               <CardHeader>
