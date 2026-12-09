@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { isDemoStaffEnabled } from "@/lib/staff/session";
+import { isDemoSignInEnabled, isDemoStaffEnabled } from "@/lib/staff/session";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { DemoEntry } from "./demo-entry";
 import { LoginForm } from "./login-form";
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Clinic staff login" };
 
 export default function LoginPage() {
   const configured = isSupabaseConfigured();
-  const demoStaff = isDemoStaffEnabled();
+  const demoMode = isDemoStaffEnabled() ? "memory" : isDemoSignInEnabled() ? "hosted" : null;
 
   return (
     <main className="flex flex-1 items-center justify-center px-6 py-16">
@@ -29,7 +29,7 @@ export default function LoginPage() {
             </p>
           )}
           <Suspense fallback={<div className="h-48" />}>
-            {demoStaff && <DemoEntry />}
+            {demoMode && <DemoEntry mode={demoMode} />}
             <LoginForm />
           </Suspense>
           <Link href="/" className="text-center text-sm text-muted-foreground hover:underline">

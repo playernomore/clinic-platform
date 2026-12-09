@@ -68,6 +68,13 @@ price, limits and features from `lib/plans.ts`. It is shown in `next dev` and wh
   A trigger on `storage.objects` keeps `storage_used_bytes` correct. Files open through
   15-minute signed URLs, and each open is written to `audit_logs`.
 
+### Demo sign-in (hosted demo)
+
+With Supabase configured, `NEXT_PUBLIC_DEMO_MODE=true` and the server-only secret
+`DEMO_LOGIN_PASSWORD` set to the seeded demo password, `/login` shows "Package A/B/C" buttons that
+sign in as `owner-a/b/c@demo.clinic.test`. The password never reaches the browser. Leave the secret
+unset to hide the buttons, and never turn demo mode on where real clinic data lives.
+
 ### Demo staff mode (no Supabase)
 
 When Supabase is not configured and demo mode is on, `/login` shows "Package A/B/C" buttons
@@ -204,7 +211,7 @@ Cloudflare is the only host; there is no Vercel deployment.
   `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_DEMO_MODE`. `NEXT_PUBLIC_*`
   values are baked in at build time, so set them as build variables too.
 - Runtime: set the same public values as variables, and
-  `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET` (and any email/SMS keys) as
+  `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, `DEMO_LOGIN_PASSWORD` (demo only) and any email/SMS keys as
   encrypted secrets. `keep_vars` stops a deploy from wiping them.
 
 ## Project layout

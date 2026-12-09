@@ -18,3 +18,20 @@ export function isDemoStaffEnabled(): boolean {
 export function hasDemoStaffSession(cookieValue: string | undefined | null): boolean {
   return isDemoStaffEnabled() && cookieValue === DEMO_STAFF_VALUE;
 }
+
+/**
+ * Demo sign-in on the hosted demo. With Supabase configured and demo mode on,
+ * /login offers "Package A/B/C" buttons that sign in as the seeded demo owner
+ * accounts (supabase/seed.sql). The password stays on the server in
+ * DEMO_LOGIN_PASSWORD. Never turn demo mode on for an environment holding real
+ * clinic data.
+ */
+export const DEMO_OWNER_EMAILS = {
+  A: "owner-a@demo.clinic.test",
+  B: "owner-b@demo.clinic.test",
+  C: "owner-c@demo.clinic.test",
+} as const;
+
+export function isDemoSignInEnabled(): boolean {
+  return isSupabaseConfigured() && isDemoModeEnabled() && Boolean(process.env.DEMO_LOGIN_PASSWORD);
+}

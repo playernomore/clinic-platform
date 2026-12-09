@@ -4,7 +4,13 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { DEMO_SLUGS } from "@/lib/plans";
-import { DEMO_STAFF_COOKIE, DEMO_STAFF_VALUE, isDemoStaffEnabled } from "@/lib/staff/session";
+import {
+  DEMO_OWNER_EMAILS,
+  DEMO_STAFF_COOKIE,
+  DEMO_STAFF_VALUE,
+  isDemoSignInEnabled,
+  isDemoStaffEnabled,
+} from "@/lib/staff/session";
 import { createClient } from "@/lib/supabase/server";
 import { DEMO_COOKIE } from "@/lib/tenant";
 
@@ -47,5 +53,23 @@ export async function enterDemo(formData: FormData): Promise<void> {
   const options = { path: "/", httpOnly: true, sameSite: "lax" as const, maxAge: 60 * 60 * 8 };
   cookieStore.set(DEMO_STAFF_COOKIE, DEMO_STAFF_VALUE, options);
   cookieStore.set(DEMO_COOKIE, slug, options);
+  redirect(safeNextPath(formData.get("next")));
+}
+
+/**
+ * Hosted demo only (Supabase configured, demo mode on, DEMO_LOGIN_PASSWORD
+ * set): sign in as the seeded demo owner of a package. Does nothing otherwise.
+ */
+export async function demoSignIn(formData: FormData): Promise<void> {
+  const password = process.env.DEMO_LOGIN_PASSWORD;
+  if (!isDemoSignInEnabled() || !password) redirect("/login");
+  const tier = formData.get("tier");
+  const email = tier === "A" || tier === "B" || tier === "C" ? DEMO_OWNER_EMAILS[tier] : DEMO_OWNER_EMAILS.A;
+
+  const supabase = await createClient();
+  if (!supabase) redirect("/login");
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) redirect("/login?demo_error=1");
+
   redirect(safeNextPath(formData.get("next")));
 }
