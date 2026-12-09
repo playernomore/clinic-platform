@@ -6,7 +6,7 @@ Multi-tenant clinic SaaS and branded clinic website engine for independent clini
 Philippines (OB-GYN, Pediatrics, Dental, Specialty, Polyclinics), built with privacy by design
 for the Data Privacy Act (RA 10173).
 
-**Stack:** Next.js 16 (App Router, TypeScript, Tailwind CSS v4, shadcn/ui) on Vercel ·
+**Stack:** Next.js 16 (App Router, TypeScript, Tailwind CSS v4, shadcn/ui) on Cloudflare Workers (OpenNext) ·
 Supabase (Postgres + RLS, Auth, Realtime, Storage) · Cloudflare wildcard DNS / custom hostnames.
 
 ## Getting started
@@ -89,7 +89,7 @@ auth/storage schemas) and runs `supabase/tests/003_queue_and_records.test.sql`.
 - **Note privacy:** written notes (`medical_records.clinical_notes`) are readable and writable by owners and
   doctors only (RLS in `004_consult_audit_drive.sql`); secretaries still upload and open files.
 - **Export** `GET /api/patients/[id]/export` (owners/doctors): ZIP with `summary.pdf`, `files/`, `manifest.json`
-  (SHA-256) and `README.txt`, built with `jszip` + `pdf-lib`. Vercel caps function responses at ~4.5 MB, so with
+  (SHA-256) and `README.txt`, built with `jszip` + `pdf-lib`. Charts can be large, so with
   Supabase the ZIP goes to the private `patient-exports` bucket (`{clinic_id}/{uuid}.zip`, not counted against the
   quota, deleted after 24 h) and the browser is redirected to a 15-minute signed link. Demo mode streams it.
 - **Audit log** `/app/audit` (owners): date/activity filters, CSV via `/api/audit/export`. App events go through
@@ -97,7 +97,7 @@ auth/storage schemas) and runs `supabase/tests/003_queue_and_records.test.sql`.
 - **Google Drive backup** `/app/settings/backup` (owners, Package B/C with `drive_sync_enabled`): OAuth with the
   `drive.file` scope, refresh token AES-GCM encrypted (`DRIVE_TOKEN_KEY`) in `clinic_drive_connections`
   (service role only). Files go to `Clinic Records Backup/<patient id>/<date>-<type>-<id>.<ext>`; notes as PDFs.
-  Package B: daily Vercel Cron (`vercel.json`, 3 AM Manila). Package C: also right after each upload or note.
+  Package B: daily Cloudflare cron trigger (`wrangler.jsonc`, 3 AM Manila). Package C: also right after each upload or note.
   Needs `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URI`, `DRIVE_TOKEN_KEY`, `CRON_SECRET`
   and `SUPABASE_SERVICE_ROLE_KEY`; the demo simulates the connection.
 
@@ -127,7 +127,7 @@ auth/storage schemas) and runs `supabase/tests/003_queue_and_records.test.sql`.
   Logging needs `SUPABASE_SERVICE_ROLE_KEY`.
 - Demo mode or missing keys: nothing is sent; the success screen shows a preview of the SMS / email.
 - Env: `SEMAPHORE_API_KEY`, `SEMAPHORE_SENDER_NAME`, `RESEND_API_KEY`, `BOOKING_EMAIL_FROM`.
-- **Day-before reminders** (`lib/notify/reminders.ts`, `007_reminders.sql`): Vercel Cron `0 10 * * *` (6 PM Manila)
+- **Day-before reminders** (`lib/notify/reminders.ts`, `007_reminders.sql`): Cloudflare cron trigger `0 10 * * *` (6 PM Manila)
   hits `/api/cron/booking-reminders` (`CRON_SECRET`). `claim_due_reminders()` atomically marks tomorrow's
   still-scheduled online bookings of active clinics (`reminder_sent_at`), so a visit never gets two. Email goes to
   `appointments.reminder_email` (stored only when the patient gave one and email sending is configured; kept on
@@ -192,8 +192,8 @@ auth/storage schemas) and runs `supabase/tests/003_queue_and_records.test.sql`.
 
 The app deploys as a Cloudflare Worker through the OpenNext adapter
 (`@opennextjs/cloudflare`). Config: `wrangler.jsonc`, `open-next.config.ts`,
-and `worker.ts` (the Worker entry, which adds the two daily cron triggers that
-`vercel.json` runs on Vercel).
+and `worker.ts` (the Worker entry, which adds the two daily cron triggers).
+Cloudflare is the only host; there is no Vercel deployment.
 
 - `npm run cf:build` builds for Cloudflare (`npm run build` is unchanged).
 - `npm run preview` runs the Worker locally; `npm run deploy` deploys it.

@@ -3,7 +3,7 @@ import "server-only";
 import type { SalesLeadNoteRow, SalesLeadRow } from "@/types/database";
 
 /**
- * Demo-mode sales leads, in memory (lost on restart, per instance on Vercel).
+ * Demo-mode sales leads, in memory (lost on restart, per Worker instance).
  * Seeded with a few fictional leads so the admin Leads page looks lived-in.
  */
 

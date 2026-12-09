@@ -263,8 +263,7 @@ export async function renderDataProcessingAgreement(input: PrivacyKitInput): Pro
   w.para("The Clinic authorizes the Processor to use these sub-processors, each bound to equivalent data protection terms:");
   w.bullets([
     "Supabase: database and file storage.",
-    "Vercel: application hosting.",
-    "Cloudflare: domain name service, website security and bot protection.",
+    "Cloudflare: application hosting, domain name service, website security and bot protection.",
     "Semaphore: SMS booking confirmations and reminders (only when the Clinic uses SMS credits).",
     "Resend: email booking confirmations and reminders.",
     ...(input.driveBackup ? ["Google (Google Drive): the Clinic's own backup copy, in the Clinic's Google account."] : []),

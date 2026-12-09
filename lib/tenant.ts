@@ -5,7 +5,7 @@
  *   demo-tier-a.yourapp.ph      -> { kind: "slug", value: "demo-tier-a" }
  *   demo-tier-a.localhost:3000  -> { kind: "slug", value: "demo-tier-a" }
  *   clinic.example.com          -> { kind: "domain", value: "clinic.example.com" }
- *   yourapp.ph, www.yourapp.ph, localhost:3000, *.vercel.app -> null (platform)
+ *   yourapp.ph, www.yourapp.ph, localhost:3000-> null (platform)
  */
 
 export const DEMO_COOKIE = "demo_tenant";
@@ -62,7 +62,7 @@ function stripPort(host: string): string {
   return host.replace(/:\d+$/, "");
 }
 
-/** Prefers x-forwarded-host (Vercel / Cloudflare), then host. */
+/** Prefers x-forwarded-host (proxies), then host. */
 export function getRequestHost(headers: Headers): string {
   const forwarded = headers.get("x-forwarded-host")?.split(",")[0]?.trim();
   return (forwarded || headers.get("host") || "").toLowerCase();
@@ -74,7 +74,7 @@ export function resolveTenantFromHost(rawHost: string): TenantKey | null {
 
   const root = getRootDomain();
   const platformHosts = new Set([root, `www.${root}`, "localhost", "127.0.0.1"]);
-  if (platformHosts.has(host) || host.endsWith(".vercel.app")) return null;
+  if (platformHosts.has(host)) return null;
 
   for (const base of [root, "localhost"]) {
     if (host.endsWith(`.${base}`)) {

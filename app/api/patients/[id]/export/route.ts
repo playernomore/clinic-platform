@@ -9,7 +9,7 @@ import { getStaffContext } from "@/lib/staff/context";
 import { getFullChart } from "@/lib/staff/data";
 import { currentTime } from "@/lib/time";
 
-/** Large charts take a while to collect; Vercel Hobby allows up to 60 s. */
+/** Large charts take a while to collect; allow up to 60 s. */
 export const maxDuration = 60;
 
 /**
