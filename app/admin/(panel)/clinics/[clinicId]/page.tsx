@@ -14,6 +14,8 @@ import {
   BillingAddonControl,
   StatusControl,
 } from "@/components/admin/clinic-controls";
+import { BookingLinks, type BookingLink } from "@/components/admin/booking-links";
+import { ImportControl } from "@/components/admin/import-controls";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -30,6 +32,8 @@ import { roleName } from "@/lib/admin/validate";
 import { formatManilaDate } from "@/lib/format";
 import { PLANS, formatLimit, upgradeName } from "@/lib/plans";
 import { isDemoModeEnabled } from "@/lib/tenant";
+import { clinicPublicUrl } from "@/lib/booking/manage-rules";
+import { parseThemeConfig } from "@/lib/theme";
 import { currentTime } from "@/lib/time";
 import { formatGigabytes, formatPeso } from "@/lib/utils";
 
@@ -275,9 +279,40 @@ async function ClinicDetail({
           <section className="space-y-2">
             <h3 className="text-sm font-semibold">Apply after payment</h3>
             <ApplyUpgradeForm clinicId={clinic.id} />
+            <p className="text-xs text-muted-foreground">
+              Several items, or a quote first?{" "}
+              <Link href={`/admin/quotes/new?clinic=${clinic.id}`} className="underline underline-offset-4">
+                Build a quote
+              </Link>
+              .
+            </p>
           </section>
         </CardContent>
       </Card>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Import from CSV</CardTitle>
+            <CardDescription>
+              Paper-to-Cloud encoding: patients from paper records, or the dispensary&apos;s opening stock and prices.
+              Check the file first, then import. Logged in the clinic&apos;s audit log.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ImportControl clinicId={clinic.id} hasDispensary={clinic.has_dispensary} />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Facebook & Google booking links</CardTitle>
+            <CardDescription>For the &quot;Book Now&quot; &amp; Google Maps setup service. Copy a link, then follow the steps.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <BookingLinks links={bookingLinks(clinic)} />
+          </CardContent>
+        </Card>
+      </div>
 
       <Card>
         <CardHeader>
@@ -318,4 +353,17 @@ function Usage({ label, value }: { label: string; value: string }) {
       </CardContent>
     </Card>
   );
+}
+
+/** Main booking link, then one per branch and per doctor (preselected on /book). */
+function bookingLinks(clinic: { slug: string; custom_domain: string | null; theme_config: Parameters<typeof parseThemeConfig>[0] }): BookingLink[] {
+  const theme = parseThemeConfig(clinic.theme_config);
+  const url = (query: string) => clinicPublicUrl(clinic, `/book${query}`);
+  return [
+    { label: "Main booking link", url: url("") },
+    ...(theme.branches.length > 1
+      ? theme.branches.map((branch) => ({ label: `Branch: ${branch.name}`, url: url(`?branch=${encodeURIComponent(branch.id)}`) }))
+      : []),
+    ...theme.doctors.map((doctor) => ({ label: `Doctor: ${doctor.name}`, url: url(`?doctor=${encodeURIComponent(doctor.id)}`) })),
+  ];
 }

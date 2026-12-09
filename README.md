@@ -323,3 +323,19 @@ scheduled → Demo done → Won/Lost), follow-up dates, notes, and **Convert to 
 - **SMS language**: English or Taglish, under Website > Clinic hours (`theme_config.smsLanguage`). SMS text is
   kept to plain characters (Parañaque → Paranaque) so 160 characters fit one credit.
 - The confirmation badge follows SMS when a confirmation credit was spent for that booking, else email.
+
+## Done-For-You fulfillment (020)
+
+- **Privacy kit** (`/app/settings/privacy`, owners): name the Data Protection Officer (`set_clinic_privacy_contact()`,
+  stored in `theme_config.privacy` and kept when the website is saved), then print a reception **Privacy Notice** and a
+  **Data Processing Agreement** with VELTY Solutions (`/api/privacy/notice`, `/api/privacy/dpa`, audited). Both are
+  templates: have a lawyer or DPO review them. The DPA lists the sub-processors in use (Google Drive only when backup is on).
+- **CSV import** (`/admin/clinics/[id]`): patients from paper records (up to 2,000 rows) or dispensary opening stock and
+  prices (up to 500 rows; needs the Dispensary add-on). Download the template, choose the file, **Check** (dry run with
+  per-line problems), then **Import**. `admin_import_patients()` / `admin_import_medicines()` are service role only,
+  re-check every row, skip patients already in the clinic (same name and the same mobile or birth date) and are audited.
+- **Booking links** (`/admin/clinics/[id]`): the main `/book` link plus one per branch and doctor, with copy buttons and
+  the Facebook "Book Now" and Google Business Profile steps.
+- **Quotes & invoices** (`/admin/quotes`): starts with the five Done-For-You services; add catalog add-ons or custom
+  lines. Draft, sent, void; turn an accepted quote into an invoice (same number); **Mark paid & apply** runs
+  `pay_sales_invoice()`, which applies catalog lines to the clinic. A4 PDF at `/api/admin/quotes/[id]`.

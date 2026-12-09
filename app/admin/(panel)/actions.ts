@@ -16,6 +16,7 @@ import {
   adjustSmsCredits,
   updateClinicDetails,
 } from "@/lib/admin/data";
+import { runImport, type ImportResult } from "@/lib/admin/imports";
 import { markLeadConverted } from "@/lib/admin/leads";
 import { applyUpgrade, declineUpgradeRequest, getClinicUpgrades, removeAddon } from "@/lib/admin/upgrades";
 import { STORAGE_ADDON_BYTES, UPGRADE_CATALOG, isUpgradeCode } from "@/lib/plans";
@@ -258,4 +259,19 @@ export async function declineUpgradeRequestAction(clinicId: string, requestId: s
   revalidatePath(`/admin/clinics/${clinicId}`);
   revalidatePath("/admin");
   return { status: result.ok ? "ok" : "error", message: result.message, at: Date.now() };
+}
+
+/** 020: Done-For-You CSV import (patients or medicine stock). Rows were parsed in the browser. */
+export async function importCsvAction(
+  clinicId: string,
+  kind: string,
+  rows: Record<string, string>[],
+  dryRun: boolean,
+): Promise<ImportResult> {
+  const admin = await getPlatformAdmin();
+  if (!admin) return { ok: false, message: "Only VELTYCare platform admins can import." };
+  if (kind !== "patients" && kind !== "medicines") return { ok: false, message: "Pick what to import." };
+  const result = await runImport(admin, clinicId, kind, rows, dryRun !== false, currentTime());
+  if (result.ok && !result.report.dryRun) revalidatePath(`/admin/clinics/${clinicId}`);
+  return result;
 }

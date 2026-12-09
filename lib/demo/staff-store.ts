@@ -454,6 +454,57 @@ export function demoAddWalkIn(clinicId: string, input: DemoWalkIn, now: Date) {
 // Patients & records
 // -----------------------------------------------------------------------------
 
+/**
+ * 020: in-memory twin of admin_import_patients(). Rows are already checked
+ * (lib/import/rules.ts); duplicates (same name and the same mobile or birth
+ * date, in the clinic or earlier in the file) are skipped.
+ */
+export function demoImportPatients(
+  clinicId: string,
+  rows: { fullName: string; mobile: string | null; birthDate: string | null; sex: "M" | "F" | null; seniorPwdId: string | null; notes: string | null }[],
+  dryRun: boolean,
+  now: Date,
+): { inserted: number; skipped: number } {
+  const state = clinicState(clinicId, now);
+  const key = (name: string) => name.replace(/\s+/g, " ").trim().toLowerCase();
+  const seen = new Set<string>();
+  let inserted = 0;
+  let skipped = 0;
+  for (const row of rows) {
+    const name = key(row.fullName);
+    const dup =
+      (row.mobile && seen.has(`${name}|m|${row.mobile}`)) ||
+      (row.birthDate && seen.has(`${name}|b|${row.birthDate}`)) ||
+      state.patients.some(
+        (p) =>
+          key(p.full_name) === name &&
+          ((row.mobile && p.mobile_number === row.mobile) || (row.birthDate && p.birth_date === row.birthDate)),
+      );
+    if (dup) {
+      skipped++;
+      continue;
+    }
+    if (row.mobile) seen.add(`${name}|m|${row.mobile}`);
+    if (row.birthDate) seen.add(`${name}|b|${row.birthDate}`);
+    inserted++;
+    if (dryRun) continue;
+    state.patients.push({
+      id: demoId("d2000000"),
+      clinic_id: clinicId,
+      full_name: row.fullName,
+      birth_date: row.birthDate,
+      sex: row.sex,
+      mobile_number: row.mobile,
+      senior_pwd_id: row.seniorPwdId,
+      notes: row.notes,
+      created_at: now.toISOString(),
+    });
+  }
+  if (!dryRun && inserted) demoLogAudit(clinicId, "admin.patients_imported", "patients", null, { inserted, skipped }, now);
+  return { inserted, skipped };
+}
+
+
 export function demoCounts(clinicId: string, now: Date) {
   const state = clinicState(clinicId, now);
   return {
