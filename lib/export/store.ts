@@ -3,8 +3,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 
 /**
- * Real exports are too big to send back from a Vercel function (about
- * 4.5 MB response cap), so the ZIP goes to the private patient-exports
+ * Real exports can be large, so the ZIP goes to the private patient-exports
  * bucket and the browser follows a 15-minute signed link. Exports are kept
  * for 24 hours at most and never count against the clinic's quota.
  */

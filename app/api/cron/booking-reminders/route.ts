@@ -5,8 +5,8 @@ import { runDueReminders } from "@/lib/notify/reminders";
 export const maxDuration = 60;
 
 /**
- * Day-before booking reminders, daily at 6 PM Manila (vercel.json cron,
- * 10:00 UTC). Vercel sends `Authorization: Bearer $CRON_SECRET`.
+ * Day-before booking reminders, daily at 6 PM Manila (Cloudflare cron
+ * trigger in wrangler.jsonc / worker.ts, 10:00 UTC), sent with `Authorization: Bearer $CRON_SECRET`.
  */
 export async function GET(request: NextRequest) {
   const secret = process.env.CRON_SECRET;

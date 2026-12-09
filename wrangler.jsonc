@@ -12,8 +12,15 @@
     // Self-reference, used by OpenNext for caching and by the cron handler.
     { "binding": "WORKER_SELF_REFERENCE", "service": "veltycare" }
   ],
-  // Same schedules as vercel.json (UTC): Drive backup 3 AM Manila, reminders 6 PM Manila.
+  // Daily schedules (UTC): Drive backup 3 AM Manila, reminders 6 PM Manila.
   "triggers": { "crons": ["0 19 * * *", "0 10 * * *"] },
+  // Sales demo at demo.care.veltysolutions.com (see isDemoHost in lib/tenant.ts).
+  // Cloudflare creates the DNS record and its certificate on deploy; the
+  // certificate covers this two-level name at no extra cost.
+  "routes": [{ "pattern": "demo.care.veltysolutions.com", "custom_domain": true }],
+  // Adding routes turns workers.dev off unless it is set explicitly, so keep
+  // veltycare.<account>.workers.dev working.
+  "workers_dev": true,
   "observability": { "enabled": true },
   // Keep variables set in the Cloudflare dashboard (Supabase URL / anon key)
   // when wrangler deploys.

@@ -29,7 +29,7 @@ import {
  *
  * Folders are named by id, never by patient name. Written notes are uploaded
  * as PDFs. Runs with the service role (the cron has no user session).
- *   Package B: daily (Vercel Cron).
+ *   Package B: daily (Cloudflare cron trigger).
  *   Package C: also right after each upload or note (after()).
  */
 

@@ -7,7 +7,7 @@ export const maxDuration = 60;
 
 /**
  * Daily Google Drive backup for every connected Package B/C clinic
- * (vercel.json cron). Vercel sends `Authorization: Bearer $CRON_SECRET`.
+ * (Cloudflare cron trigger in wrangler.jsonc / worker.ts), sent with `Authorization: Bearer $CRON_SECRET`.
  */
 export async function GET(request: NextRequest) {
   const secret = process.env.CRON_SECRET;

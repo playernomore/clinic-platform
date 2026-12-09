@@ -5,7 +5,7 @@
  *   demo-tier-a.yourapp.ph      -> { kind: "slug", value: "demo-tier-a" }
  *   demo-tier-a.localhost:3000  -> { kind: "slug", value: "demo-tier-a" }
  *   clinic.example.com          -> { kind: "domain", value: "clinic.example.com" }
- *   yourapp.ph, www.yourapp.ph, localhost:3000, *.vercel.app -> null (platform)
+ *   yourapp.ph, www.yourapp.ph, localhost:3000-> null (platform)
  */
 
 export const DEMO_COOKIE = "demo_tenant";
@@ -13,6 +13,31 @@ export const DEMO_PARAM = "demo";
 export const TENANT_HEADER = "x-clinic-slug";
 /** Set by proxy.ts on the public sales page, where the Sales Demo Bar is hidden. */
 export const MARKETING_HEADER = "x-velty-marketing";
+
+/**
+ * Sales demo hosts, e.g. demo.care.veltysolutions.com. They only ever serve the
+ * fictional demo tenants below, and proxy.ts refuses to serve them at all when
+ * the deployment is connected to Supabase (real clinic data). Add more hosts
+ * with DEMO_HOSTS (comma separated).
+ */
+export const DEMO_HOSTS = ["demo.care.veltysolutions.com", "demo.localhost"];
+/** The fictional tenants from lib/demo-tenants.ts / seed.sql. */
+export const DEMO_SLUGS = ["demo-tier-a", "demo-tier-b", "demo-tier-c"] as const;
+/** Where a demo host lands: Package C, every add-on switched on. */
+export const DEMO_HOST_DEFAULT_SLUG = "demo-tier-c";
+
+export function isDemoHost(rawHost: string): boolean {
+  const host = stripPort(rawHost.toLowerCase());
+  const extra = (process.env.DEMO_HOSTS ?? "")
+    .split(",")
+    .map((h) => stripPort(h.trim().toLowerCase()))
+    .filter(Boolean);
+  return [...DEMO_HOSTS, ...extra].includes(host);
+}
+
+export function isDemoSlug(value: string | null | undefined): value is string {
+  return !!value && (DEMO_SLUGS as readonly string[]).includes(value);
+}
 
 export type TenantKey = { kind: "slug"; value: string } | { kind: "domain"; value: string };
 
@@ -37,7 +62,7 @@ function stripPort(host: string): string {
   return host.replace(/:\d+$/, "");
 }
 
-/** Prefers x-forwarded-host (Vercel / Cloudflare), then host. */
+/** Prefers x-forwarded-host (proxies), then host. */
 export function getRequestHost(headers: Headers): string {
   const forwarded = headers.get("x-forwarded-host")?.split(",")[0]?.trim();
   return (forwarded || headers.get("host") || "").toLowerCase();
@@ -49,7 +74,7 @@ export function resolveTenantFromHost(rawHost: string): TenantKey | null {
 
   const root = getRootDomain();
   const platformHosts = new Set([root, `www.${root}`, "localhost", "127.0.0.1"]);
-  if (platformHosts.has(host) || host.endsWith(".vercel.app")) return null;
+  if (platformHosts.has(host)) return null;
 
   for (const base of [root, "localhost"]) {
     if (host.endsWith(`.${base}`)) {
