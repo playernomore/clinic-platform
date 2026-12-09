@@ -1,9 +1,14 @@
 import type { NextConfig } from "next";
 
+// Cache Components (and partial prefetching) hang page renders on Cloudflare
+// Workers with the current OpenNext adapter, so the Cloudflare build
+// (`npm run cf:build`, which sets CLOUDFLARE_BUILD=1) turns them off.
+// Track https://github.com/opennextjs/opennextjs-cloudflare/pull/1318
+const onCloudflare = process.env.CLOUDFLARE_BUILD === "1";
+
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  cacheComponents: !onCloudflare,
+  partialPrefetching: !onCloudflare,
   turbopack: {
     rules: {
       "*.css": {
