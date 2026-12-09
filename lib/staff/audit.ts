@@ -13,7 +13,7 @@ import type { StaffContext } from "./context";
  * Logging never blocks the action it describes: failures are reported to the
  * server log only.
  */
-export type AuditTarget = "patients" | "appointments" | "medical_records" | "clinics" | "audit_logs";
+export type AuditTarget = "patients" | "appointments" | "medical_records" | "clinics" | "audit_logs" | "clinic_members";
 
 export async function logAudit(
   ctx: StaffContext,
@@ -56,6 +56,8 @@ export type AuditQuery = {
   prefix: string | null;
   page: number;
   pageSize: number;
+  /** Add-on search: only entries about these patients (target or details.patient_id). */
+  patientIds?: string[] | null;
 };
 
 /** Manila calendar day [from, to] to UTC instants. */
@@ -76,7 +78,13 @@ export async function listAudit(
 
   if (ctx.mode === "demo") {
     const all = demoAuditEntries(ctx.clinic.id, now).filter(
-      (entry) => entry.at >= start && entry.at < end && (!query.prefix || entry.action.startsWith(query.prefix)),
+      (entry) =>
+        entry.at >= start &&
+        entry.at < end &&
+        (!query.prefix || entry.action.startsWith(query.prefix)) &&
+        (!query.patientIds ||
+          query.patientIds.includes(entry.target ?? "") ||
+          query.patientIds.includes(String(entry.details.patient_id ?? ""))),
     );
     const page = all.slice(offset, offset + query.pageSize);
     return {
@@ -102,6 +110,12 @@ export async function listAudit(
     .gte("created_at", start)
     .lt("created_at", end);
   if (query.prefix) request = request.like("action", `${query.prefix}%`);
+  if (query.patientIds) {
+    // Ids come from our own patient search (UUIDs), never raw user text.
+    const ids = query.patientIds.filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+    if (!ids.length) return { entries: [], hasMore: false };
+    request = request.or(`target_id.in.(${ids.join(",")}),details->>patient_id.in.(${ids.join(",")})`);
+  }
   const { data, error } = await request
     .order("created_at", { ascending: false })
     .range(offset, offset + query.pageSize); // one extra row tells us there is a next page

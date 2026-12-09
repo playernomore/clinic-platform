@@ -16,7 +16,7 @@ export type AppointmentStatus =
   | "completed"
   | "cancelled"
   | "no_show";
-export type RecordType = "soap_note" | "lab_result" | "imaging" | "prescription" | "medical_cert";
+export type RecordType = "soap_note" | "lab_result" | "imaging" | "prescription" | "medical_cert" | "lab_request";
 
 export type LeadStatus = "new" | "contacted" | "demo_scheduled" | "demo_done" | "won" | "lost";
 export type LeadSource = "website" | "manual";
@@ -96,6 +96,8 @@ export type ClinicMemberRow = {
   user_id: string;
   role: MemberRole;
   is_active: boolean;
+  /** 015: the doctor's name as printed on documents. */
+  display_name?: string | null;
   /** 014: doctor credentials for Rx, lab requests and medical certificates. */
   prc_number?: string | null;
   ptr_number?: string | null;
@@ -203,6 +205,8 @@ export type MedicalRecordRow = {
   uploaded_by: string | null;
   /** 014: medical certificate verification code (QR). */
   cert_code?: string | null;
+  /** 015: rest days on a medical certificate. */
+  cert_rest_days?: number | null;
   created_at: string;
 };
 
@@ -589,7 +593,7 @@ export type Database = {
       due_reminder_rows: { Args: { p_day: string; p_clinic_id?: string | null }; Returns: DueReminderRow[] };
       claim_due_reminders: { Args: { p_day: string; p_limit?: number }; Returns: DueReminderRow[] };
       save_clinical_note: {
-        Args: { p_appointment_id: string; p_record_type: RecordType; p_title: string; p_notes: string };
+        Args: { p_appointment_id: string; p_record_type: RecordType; p_title: string; p_notes: string; p_rest_days?: number | null };
         Returns: MedicalRecordRow;
       };
       is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
@@ -626,6 +630,19 @@ export type Database = {
         Args: { p_clinic_id: string; p_code: string; p_quantity?: number; p_note?: string | null };
         Returns: ClinicUpgradeRequestRow;
       };
+      verify_medical_cert: { Args: { p_slug: string; p_code: string }; Returns: Json };
+      update_doctor_profile: {
+        Args: {
+          p_member_id: string;
+          p_display_name: string | null;
+          p_prc_number: string | null;
+          p_ptr_number: string | null;
+          p_s2_number: string | null;
+          p_specialty: string | null;
+        };
+        Returns: ClinicMemberRow;
+      };
+      update_clinic_rx_details: { Args: { p_clinic_id: string; p_address: string | null; p_phone: string | null }; Returns: undefined };
       clinic_has_dispensary: { Args: { target_clinic_id: string }; Returns: boolean };
       clinic_has_templates: { Args: { target_clinic_id: string }; Returns: boolean };
       drive_pending_records: {

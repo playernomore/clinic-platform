@@ -57,6 +57,21 @@ export function blockMessage(reason: ManageBlockReason, cutoffHours: number, pho
  * Full link for messages. Uses the clinic's own domain or subdomain when the
  * platform domain is set, otherwise NEXT_PUBLIC_SITE_URL + /sites/<slug>.
  */
+/** Full public URL of a page on the clinic's site, e.g. "/verify/ABC" or "/checkin". */
+export function clinicPublicUrl(
+  clinic: { slug: string; custom_domain: string | null },
+  path: string,
+  env: { rootDomain?: string; siteUrl?: string } = {
+    rootDomain: process.env.NEXT_PUBLIC_ROOT_DOMAIN,
+    siteUrl: process.env.NEXT_PUBLIC_SITE_URL,
+  },
+): string {
+  if (clinic.custom_domain) return `https://${clinic.custom_domain}${path}`;
+  const root = (env.rootDomain ?? "").replace(/:\d+$/, "").toLowerCase();
+  if (root && root !== "localhost") return `https://${clinic.slug}.${root}${path}`;
+  return `${(env.siteUrl ?? "").replace(/\/+$/, "")}/sites/${clinic.slug}${path}`;
+}
+
 export function manageUrl(
   clinic: { slug: string; custom_domain: string | null },
   code: string,

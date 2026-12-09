@@ -447,12 +447,15 @@ export async function getConsult(ctx: StaffContext, appointmentId: string, now: 
 
 export async function saveClinicalNote(
   ctx: StaffContext,
-  input: { appointmentId: string; type: NoteType; title: string; text: string },
+  input: { appointmentId: string; type: NoteType; title: string; text: string; restDays?: number | null },
   now: Date,
 ): Promise<{ ok: true; recordId: string; patientId: string } | { ok: false; reason: string }> {
   if (ctx.mode === "demo") {
     try {
-      const record = demoSaveNote(ctx.clinic.id, input.appointmentId, input.type, input.title, input.text, now);
+      const record = demoSaveNote(ctx.clinic.id, input.appointmentId, input.type, input.title, input.text, now, {
+        restDays: input.restDays ?? null,
+        authorId: ctx.userId,
+      });
       return { ok: true, recordId: record.id, patientId: record.patient_id };
     } catch (error) {
       return { ok: false, reason: error instanceof DemoError ? error.message : "unknown" };
@@ -464,6 +467,7 @@ export async function saveClinicalNote(
     p_record_type: input.type,
     p_title: input.title,
     p_notes: input.text,
+    p_rest_days: input.restDays ?? null,
   });
   if (error || !data) return { ok: false, reason: reasonOf(error) };
   return { ok: true, recordId: data.id, patientId: data.patient_id };

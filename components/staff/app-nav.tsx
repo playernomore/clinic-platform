@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, CloudUpload, Globe, PackagePlus, LayoutDashboard, ListOrdered, Receipt, ShieldCheck, UserCog, Users } from "lucide-react";
+import { BarChart3, CloudUpload, FileSignature, Globe, PackagePlus, LayoutDashboard, ListOrdered, Receipt, ShieldCheck, UserCog, Users } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -14,7 +14,10 @@ const LINKS = [
 ];
 
 /** Owners and doctors (reports include fee totals). */
-const CLINICIAN_LINKS = [{ href: "/app/reports", label: "Reports", icon: BarChart3, exact: false }];
+const CLINICIAN_LINKS = [
+  { href: "/app/reports", label: "Reports", icon: BarChart3, exact: false },
+  { href: "/app/settings/documents", label: "Rx & certs", icon: FileSignature, exact: false },
+];
 
 const OWNER_LINKS = [
   { href: "/app/settings/site", label: "Website", icon: Globe, exact: false },

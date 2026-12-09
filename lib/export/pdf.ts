@@ -1,6 +1,7 @@
 import "server-only";
 
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import QRCode from "qrcode";
 
 import type { AppointmentRow, MedicalRecordRow, PatientRow } from "@/types/database";
 import { ageOn, formatManilaDate, formatManilaTime, formatMobile } from "@/lib/format";
@@ -246,50 +247,140 @@ export async function renderChartSummary(input: {
   return w.finish();
 }
 
-/** A printable copy of one written note, with a signature line. */
+export type DocumentDoctor = {
+  name: string | null;
+  specialty?: string | null;
+  prcNumber?: string | null;
+  ptrNumber?: string | null;
+  s2Number?: string | null;
+  signature?: { bytes: Uint8Array; mime: string } | null;
+};
+
+const DOCUMENT_TITLE: Partial<Record<MedicalRecordRow["record_type"], string>> = {
+  prescription: "Prescription",
+  lab_request: "Laboratory / Diagnostic Request",
+  medical_cert: "Medical Certificate",
+  soap_note: "Consult note",
+};
+
+async function embedImage(w: Writer, image: { bytes: Uint8Array; mime: string } | null | undefined) {
+  if (!image) return null;
+  try {
+    return image.mime === "image/png" ? await w.doc.embedPng(image.bytes) : await w.doc.embedJpg(image.bytes);
+  } catch {
+    return null; // A broken image must never stop the document from printing.
+  }
+}
+
+/** Letterhead: logo on the left, clinic name and contact beside it. */
+async function letterhead(w: Writer, clinic: ClinicHeader & { logo?: { bytes: Uint8Array; mime: string } | null }, title: string) {
+  const logo = await embedImage(w, clinic.logo);
+  const top = w.y;
+  let indent = 0;
+  if (logo) {
+    const scale = Math.min(56 / logo.height, 120 / logo.width);
+    const width = logo.width * scale;
+    const height = logo.height * scale;
+    w.page.drawImage(logo, { x: MARGIN, y: top - height, width, height });
+    indent = width + 12;
+  }
+  w.text(clinic.name, { size: 16, bold: true, indent });
+  const contact = [clinic.address, clinic.phone, clinic.email].filter(Boolean).join("  ·  ");
+  if (contact) w.text(contact, { size: 9, color: MUTED, indent });
+  if (logo) w.y = Math.min(w.y, top - 58);
+  w.rule(10);
+  w.text(title, { size: 13, bold: true, gap: 4 });
+}
+
+/** Draws a QR code from its module matrix (vector, no image library needed). */
+function drawQr(w: Writer, text: string, x: number, y: number, size: number) {
+  const qr = QRCode.create(text, { errorCorrectionLevel: "M" });
+  const count = qr.modules.size;
+  const cell = size / (count + 2);
+  w.page.drawRectangle({ x, y, width: size, height: size, color: rgb(1, 1, 1) });
+  for (let row = 0; row < count; row++) {
+    for (let col = 0; col < count; col++) {
+      if (!qr.modules.get(row, col)) continue;
+      w.page.drawRectangle({
+        x: x + cell * (col + 1),
+        y: y + size - cell * (row + 2),
+        width: cell + 0.05,
+        height: cell + 0.05,
+        color: INK,
+      });
+    }
+  }
+}
+
+/**
+ * A printable e-Rx, lab request, medical certificate or consult note on the
+ * clinic letterhead, signed with the doctor's credentials. Certificates carry
+ * a QR code to the public verification page.
+ */
 export async function renderNotePdf(input: {
-  clinic: ClinicHeader;
+  clinic: ClinicHeader & { logo?: { bytes: Uint8Array; mime: string } | null };
   patient: PatientRow;
   record: MedicalRecordRow;
-  doctor: string | null;
+  doctor: DocumentDoctor;
+  /** Medical certificates: the public /verify URL for the QR code. */
+  verifyUrl?: string | null;
   now: Date;
 }): Promise<Uint8Array> {
-  const { record, patient } = input;
-  const label = RECORD_TYPE_LABEL[record.record_type];
+  const { record, patient, doctor } = input;
+  const label = DOCUMENT_TITLE[record.record_type] ?? RECORD_TYPE_LABEL[record.record_type];
   const w = await Writer.create(label, `${input.clinic.name} · ${label} · ${stamp(record.created_at)}`);
-  header(w, input.clinic, label);
-  w.text(stamp(record.created_at), { size: 9, color: MUTED, gap: 4 });
+  await letterhead(w, input.clinic, label);
+  w.text(`Date: ${formatManilaDate(record.created_at)}`, { size: 9, color: MUTED, gap: 4 });
   const age = ageOn(patient.birth_date, input.now);
   w.pairs([
     ["Patient", patient.full_name],
     ["Age / Sex", [age != null ? `${age} years` : null, patient.sex].filter(Boolean).join(" / ") || null],
   ]);
   w.rule(10);
-  if (record.record_type === "prescription") w.text("Rx", { size: 20, bold: true, gap: 4 });
-  w.text(record.clinical_notes ?? "", { size: 11, gap: 30 });
-  w.ensure(60);
-  w.y -= 30;
-  w.page.drawLine({
-    start: { x: A4[0] - MARGIN - 200, y: w.y },
-    end: { x: A4[0] - MARGIN, y: w.y },
-    thickness: 0.7,
-    color: INK,
-  });
-  w.y -= 12;
-  w.page.drawText(w.clean(input.doctor ?? "Attending physician"), {
-    x: A4[0] - MARGIN - 200,
-    y: w.y,
-    size: 10,
-    font: w.font,
-    color: INK,
-  });
-  w.y -= 12;
-  w.page.drawText("License no. ________   PTR no. ________", {
-    x: A4[0] - MARGIN - 200,
-    y: w.y,
-    size: 8,
-    font: w.font,
-    color: MUTED,
-  });
+  if (record.record_type === "prescription") w.text("Rx", { size: 22, bold: true, gap: 4 });
+  w.text(record.clinical_notes ?? "", { size: 11, gap: 10 });
+  if (record.record_type === "medical_cert" && record.cert_rest_days != null) {
+    w.text(`Recommended rest: ${record.cert_rest_days} day${record.cert_rest_days === 1 ? "" : "s"}`, { size: 11, bold: true, gap: 10 });
+  }
+
+  // Signature block, bottom right. The QR code (certificates) sits bottom left.
+  const blockHeight = 120;
+  w.ensure(blockHeight);
+  w.y -= 20;
+  const blockX = A4[0] - MARGIN - 210;
+  const signature = await embedImage(w, doctor.signature);
+  const lineY = w.y - 50;
+  if (signature) {
+    const scale = Math.min(44 / signature.height, 180 / signature.width);
+    w.page.drawImage(signature, {
+      x: blockX + 5,
+      y: lineY + 2,
+      width: signature.width * scale,
+      height: signature.height * scale,
+    });
+  }
+  w.page.drawLine({ start: { x: blockX, y: lineY }, end: { x: A4[0] - MARGIN, y: lineY }, thickness: 0.7, color: INK });
+  const lines: [string, number, PDFFont, ReturnType<typeof rgb>][] = [
+    [doctor.name ?? "Attending physician", 10, w.bold, INK],
+    ...(doctor.specialty ? ([[doctor.specialty, 8, w.font, MUTED]] as [string, number, PDFFont, ReturnType<typeof rgb>][]) : []),
+    [`PRC Lic. No. ${doctor.prcNumber ?? "________"}`, 8, w.font, INK],
+    [`PTR No. ${doctor.ptrNumber ?? "________"}`, 8, w.font, INK],
+  ];
+  if (record.record_type === "prescription" || doctor.s2Number) lines.push([`S2 No. ${doctor.s2Number ?? "________"}`, 8, w.font, INK]);
+  let lineAt = lineY - 12;
+  for (const [text, size, font, color] of lines) {
+    w.page.drawText(w.clean(text), { x: blockX, y: lineAt, size, font, color });
+    lineAt -= size + 4;
+  }
+
+  if (record.record_type === "medical_cert" && input.verifyUrl && record.cert_code) {
+    const qrSize = 84;
+    drawQr(w, input.verifyUrl, MARGIN, lineY - 40, qrSize);
+    w.page.drawText("Scan to verify this certificate", { x: MARGIN + qrSize + 8, y: lineY + 24, size: 8, font: w.bold, color: INK });
+    w.page.drawText(w.clean(`Code: ${record.cert_code}`), { x: MARGIN + qrSize + 8, y: lineY + 12, size: 8, font: w.font, color: MUTED });
+    const short = input.verifyUrl.replace(/^https?:\/\//, "").replace(/\/verify\/.*$/, "/verify");
+    w.page.drawText(w.clean(short), { x: MARGIN + qrSize + 8, y: lineY, size: 8, font: w.font, color: MUTED });
+  }
+  w.y = Math.min(lineAt, lineY - 50) - 10;
   return w.finish();
 }

@@ -20,6 +20,8 @@ import { hasBillingAddon } from "@/lib/billing/data";
 import { requireStaffContext } from "@/lib/staff/context";
 import { getConsult } from "@/lib/staff/data";
 import { currentTime } from "@/lib/time";
+import { hasTemplates } from "@/lib/plans";
+import { getClinicUpgradeState } from "@/lib/upgrades/clinic";
 
 export const metadata: Metadata = { title: "Consult" };
 
@@ -76,6 +78,11 @@ async function Consult({ params }: { params: Promise<{ appointmentId: string }> 
   const files = records.filter((record) => record.storage_path);
   const visitDates = new Map(data.appointments.map((appt) => [appt.id, appt.scheduled_at]));
   const writable = ["waiting", "in_consult", "completed"].includes(appointment.status);
+  const templatesUnlocked = hasTemplates(ctx.clinic);
+  const templatesRequested =
+    !templatesUnlocked && ctx.role === "owner"
+      ? (await getClinicUpgradeState(ctx)).openRequests.some((row) => row.code === "addon_custom_templates")
+      : false;
 
   return (
     <div className="space-y-6">
@@ -159,6 +166,7 @@ async function Consult({ params }: { params: Promise<{ appointmentId: string }> 
                       patient.sex,
                       formatManilaDate(appointment.scheduled_at),
                     )}
+                    templates={{ unlocked: templatesUnlocked, canRequest: ctx.role === "owner", requested: templatesRequested }}
                   />
                 ) : (
                   <p className="text-sm text-muted-foreground">
