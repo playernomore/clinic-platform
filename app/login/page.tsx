@@ -30,7 +30,7 @@ export default function LoginPage() {
           )}
           <Suspense fallback={<div className="h-48" />}>
             {demoMode && <DemoEntry mode={demoMode} />}
-            <LoginForm />
+            <LoginForm canReset={configured} />
           </Suspense>
           <Link href="/" className="text-center text-sm text-muted-foreground hover:underline">
             Back to home
