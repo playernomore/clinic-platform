@@ -53,6 +53,8 @@ export type ClinicTheme = {
   manageCutoffHours: number;
   /** QR check-in (017): patients without a visit today may join as walk-ins. Default on. */
   selfWalkIns: boolean;
+  /** 019: SMS confirmations and reminders in English or Taglish. Email stays English. */
+  smsLanguage: "en" | "taglish";
   hmos: string[];
   services: ClinicService[];
   gallery: GalleryItem[];
@@ -169,6 +171,7 @@ export function parseThemeConfig(raw: Json): ClinicTheme {
     patientChanges: theme.patientChanges !== false,
     manageCutoffHours: asCutoffHours(theme.manageCutoffHours),
     selfWalkIns: theme.selfWalkIns !== false,
+    smsLanguage: theme.smsLanguage === "taglish" ? "taglish" : "en",
     hmos: asStringList(theme.hmos),
     services: asList(theme.services, (row) => {
       const name = asString(row.name);

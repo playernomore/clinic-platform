@@ -6,7 +6,7 @@ import { Lock } from "lucide-react";
 import { PageSkeleton } from "@/components/site/page-skeleton";
 import { datesForBranch, resolveSelection } from "@/lib/booking/booking";
 import { isDemoBooking } from "@/lib/booking/store";
-import { smsAddonEnabled } from "@/lib/notify/addon";
+import { smsCreditBalance } from "@/lib/notify/credits";
 import { turnstileSiteKey } from "@/lib/security/turnstile";
 import { loadSite } from "@/lib/site";
 import { currentTime } from "@/lib/time";
@@ -64,7 +64,7 @@ async function Booking({
     initialDoctorId: preset.doctor?.id ?? null,
     demo: isDemoBooking(),
     turnstileSiteKey: turnstileSiteKey(),
-    smsConfirmations: await smsAddonEnabled(clinic.id),
+    smsConfirmations: (await smsCreditBalance(clinic.id)) > 0,
   };
 
   return (

@@ -8,6 +8,7 @@ import {
   bookingSms,
   type BookingMessageInput,
 } from "./booking-message";
+import { refundSmsCredits, spendSmsCredits } from "./credits";
 import { emailConfigured, sendEmail } from "./email";
 import { sendSms, smsConfigured, type SendResult } from "./sms";
 
@@ -30,13 +31,13 @@ export type ConfirmationJob = {
 
 /**
  * Decides what will be sent for a booking. Email (free) goes to every patient
- * who enters one; SMS only for clinics with the paid add-on. Real sends happen
+ * who enters one; SMS only for clinics with prepaid SMS credits (019). Real sends happen
  * only for bookings that were actually saved (never in demo mode) and only
  * when provider keys are set; otherwise the success screen shows a preview.
  */
-export function planConfirmations(job: ConfirmationJob, demo: boolean, smsAddon: boolean): ConfirmationPlan {
+export function planConfirmations(job: ConfirmationJob, demo: boolean, hasSmsCredits: boolean): ConfirmationPlan {
   return {
-    sms: !smsAddon ? "off" : !demo && smsConfigured() ? "queued" : "preview",
+    sms: !hasSmsCredits ? "off" : !demo && smsConfigured() ? "queued" : "preview",
     email: !job.email ? "off" : !demo && emailConfigured() ? "queued" : "preview",
     smsText: bookingSms(job.message),
     emailSubject: bookingEmailSubject(job.message),
@@ -92,10 +93,16 @@ export async function sendConfirmations(job: ConfirmationJob, plan: Confirmation
   if (plan.email === "queued") tasks.push(storeReminderEmail(job).catch(() => console.error("set_booking_email failed")));
   if (plan.sms === "queued") {
     tasks.push(
-      sendSms(job.mobile, plan.smsText).then(async (result) => {
-        if (result.status === "failed") console.error("booking sms failed:", result.errorCode);
+      (async () => {
+        // Credits first: no credit, no SMS (the email still goes).
+        if (!(await spendSmsCredits(job, "confirmation", plan.smsText))) return;
+        const result = await sendSms(job.mobile, plan.smsText);
+        if (result.status === "failed") {
+          console.error("booking sms failed:", result.errorCode);
+          await refundSmsCredits(job, "confirmation");
+        }
         await recordNotification(job, "confirmation", "sms", "semaphore", result);
-      }),
+      })(),
     );
   }
   if (plan.email === "queued" && job.email) {

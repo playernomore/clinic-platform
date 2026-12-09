@@ -6,6 +6,7 @@ import { AppNav, AppNavFallback } from "@/components/staff/app-nav";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getPlatformAdmin } from "@/lib/admin/auth";
+import { LOW_SMS_CREDITS, smsCreditState } from "@/lib/notify/sms-credits-rules";
 import { getStaffContext } from "@/lib/staff/context";
 
 export default function ClinicAppLayout({ children }: LayoutProps<"/app">) {
@@ -38,6 +39,9 @@ export default function ClinicAppLayout({ children }: LayoutProps<"/app">) {
       </header>
       <Suspense fallback={null}>
         <SuspendedBanner />
+      </Suspense>
+      <Suspense fallback={null}>
+        <LowSmsCreditsBanner />
       </Suspense>
       <div className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-32 sm:px-6 sm:pt-8">{children}</div>
     </div>
@@ -84,6 +88,21 @@ async function SuspendedBanner() {
     <div role="status" className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-sm text-amber-900">
       Your clinic website and online booking are paused. The queue, charts and patient exports still work. Contact
       VELTYCare to reactivate.
+    </div>
+  );
+}
+
+/** 019: tells the owner before SMS confirmations and reminders stop. */
+async function LowSmsCreditsBanner() {
+  const ctx = await getStaffContext();
+  if (ctx?.role !== "owner" || smsCreditState(ctx.clinic.sms_credits_balance) !== "low") return null;
+  return (
+    <div role="status" className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-sm text-amber-900">
+      Only {ctx.clinic.sms_credits_balance} SMS credits left (under {LOW_SMS_CREDITS}). SMS confirmations and reminders stop
+      at zero.{" "}
+      <Link href="/app/settings/addons#sms-credits" className="font-medium underline underline-offset-4">
+        Top up
+      </Link>
     </div>
   );
 }

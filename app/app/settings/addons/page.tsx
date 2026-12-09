@@ -1,13 +1,15 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { CheckCircle2, Clock } from "lucide-react";
+import { CheckCircle2, Clock, MessageSquareText, TriangleAlert } from "lucide-react";
 
 import { UpgradeModal } from "@/components/upgrades/upgrade-modal";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ADDON_UPGRADES, SERVICE_UPGRADES, formatLimit, hasTemplates, type UpgradeItem } from "@/lib/plans";
 import { requireStaffContext, type StaffContext } from "@/lib/staff/context";
-import { getClinicUpgradeState, type ClinicUpgradeState } from "@/lib/upgrades/clinic";
+import { SMS_REASON_LABEL, smsCreditState } from "@/lib/notify/sms-credits-rules";
+import { getClinicUpgradeState, getSmsLedger, type ClinicUpgradeState } from "@/lib/upgrades/clinic";
+import type { SmsCreditLedgerRow } from "@/types/database";
 import { formatGigabytes } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Add-ons & services" };
@@ -56,7 +58,7 @@ function status(item: UpgradeItem, ctx: StaffContext, state: ClinicUpgradeState)
 
 async function Addons() {
   const ctx = await requireStaffContext();
-  const state = await getClinicUpgradeState(ctx);
+  const [state, ledger] = await Promise.all([getClinicUpgradeState(ctx), getSmsLedger(ctx)]);
   const owner = ctx.role === "owner";
   const requested = new Set(state.openRequests.map((row) => row.code));
 
@@ -65,13 +67,16 @@ async function Addons() {
       {!owner && (
         <p className="rounded-lg border bg-muted/50 p-3 text-sm">Only the clinic owner can request add-ons and services.</p>
       )}
+      {owner && (
+        <SmsCreditsCard balance={ctx.clinic.sms_credits_balance} ledger={ledger} requested={requested.has("addon_sms_500")} />
+      )}
       <Card>
         <CardHeader>
           <CardTitle>Software add-ons</CardTitle>
           <CardDescription>Billed monthly on top of your package, except SMS credits (prepaid, never expire).</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
-          {ADDON_UPGRADES.map((item) => {
+          {ADDON_UPGRADES.filter((item) => !(owner && item.code === "addon_sms_500")).map((item) => {
             const current = status(item, ctx, state);
             const isFlagOn = current.on && !item.stackable;
             return (
@@ -133,5 +138,97 @@ async function Addons() {
         </CardContent>
       </Card>
     </>
+  );
+}
+
+const DATE = new Intl.DateTimeFormat("en-PH", {
+  month: "short",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  timeZone: "Asia/Manila",
+});
+
+/** 019: balance, low-balance warning, top-up and the credit history. Owners only. */
+function SmsCreditsCard({
+  balance,
+  ledger,
+  requested,
+}: {
+  balance: number;
+  ledger: SmsCreditLedgerRow[];
+  requested: boolean;
+}) {
+  const level = smsCreditState(balance);
+  return (
+    <Card id="sms-credits">
+      <CardHeader>
+        <CardTitle className="flex flex-wrap items-center gap-2">
+          <MessageSquareText className="size-5" aria-hidden /> SMS credits
+          <Badge variant={level === "ok" ? "default" : level === "low" ? "secondary" : "outline"} className="tabular-nums">
+            {balance.toLocaleString("en-PH")} left
+          </Badge>
+        </CardTitle>
+        <CardDescription>
+          One credit per SMS booking confirmation or day-before reminder (160 characters). Credits never expire. A text the
+          network rejects is refunded automatically. Email confirmations are always free.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {level !== "ok" && (
+          <p className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+            {level === "none"
+              ? "No SMS credits: patients get email only (when they give one). Top up to turn SMS back on."
+              : "Running low. When credits run out, SMS confirmations and reminders stop until you top up."}
+          </p>
+        )}
+        <div className="flex flex-wrap items-center gap-3">
+          <UpgradeModal code="addon_sms_500" canRequest requested={requested} label="Top up 500 credits (₱500)" />
+          {requested && (
+            <span className="flex items-center gap-1.5 text-sm text-amber-700">
+              <Clock className="size-4" aria-hidden /> Top-up requested, waiting for payment confirmation
+            </span>
+          )}
+          <a href="/app/settings/site#hours" className="text-sm underline underline-offset-4">
+            SMS language (English / Taglish)
+          </a>
+        </div>
+        {ledger.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <caption className="sr-only">SMS credit history</caption>
+              <thead className="text-left text-muted-foreground">
+                <tr>
+                  <th className="py-2 pr-3 font-medium">When</th>
+                  <th className="py-2 pr-3 font-medium">What</th>
+                  <th className="py-2 pr-3 text-right font-medium">Credits</th>
+                  <th className="py-2 text-right font-medium">Balance</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ledger.map((row) => (
+                  <tr key={row.id} className="border-t">
+                    <td className="py-2 pr-3 whitespace-nowrap">{DATE.format(new Date(row.created_at))}</td>
+                    <td className="py-2 pr-3">
+                      {SMS_REASON_LABEL[row.reason] ?? row.reason}
+                      {row.reason === "adjustment" && row.note && (
+                        <span className="block text-xs text-muted-foreground">{row.note}</span>
+                      )}
+                    </td>
+                    <td className={`py-2 pr-3 text-right tabular-nums ${row.delta > 0 ? "text-emerald-700" : ""}`}>
+                      {row.delta > 0 ? `+${row.delta}` : row.delta}
+                    </td>
+                    <td className="py-2 text-right tabular-nums">{row.balance_after.toLocaleString("en-PH")}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">No SMS credit activity yet.</p>
+        )}
+      </CardContent>
+    </Card>
   );
 }

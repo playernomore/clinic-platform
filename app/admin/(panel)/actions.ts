@@ -13,7 +13,7 @@ import {
   setClinicStatus,
   setBillingAddon,
   setReportsAddon,
-  setSmsAddon,
+  adjustSmsCredits,
   updateClinicDetails,
 } from "@/lib/admin/data";
 import { markLeadConverted } from "@/lib/admin/leads";
@@ -137,10 +137,14 @@ export async function updateDetailsAction(_prev: AdminFormState, form: FormData)
   return { status: result.ok ? "ok" : "error", message: result.message, at: Date.now() };
 }
 
-export async function setSmsAddonAction(clinicId: string, enabled: boolean): Promise<AdminFormState> {
+export async function adjustSmsCreditsAction(_prev: AdminFormState, form: FormData): Promise<AdminFormState> {
   const admin = await getPlatformAdmin();
-  if (!admin) return error("Only VELTYCare platform admins can change add-ons.");
-  const result = await setSmsAddon(admin, clinicId, enabled === true, currentTime());
+  if (!admin) return error("Only VELTYCare platform admins can change SMS credits.");
+  const clinicId = String(form.get("clinicId") ?? "");
+  const raw = String(form.get("delta") ?? "").replace(/[,\s]/g, "");
+  const delta = /^[+-]?\d{1,6}$/.test(raw) ? Number(raw) : NaN;
+  if (!Number.isInteger(delta) || delta === 0) return error("Enter a whole number of credits, like 100 or -50.");
+  const result = await adjustSmsCredits(admin, clinicId, delta, String(form.get("note") ?? ""), currentTime());
   revalidatePath(`/admin/clinics/${clinicId}`);
   revalidatePath("/admin");
   return { status: result.ok ? "ok" : "error", message: result.message, at: Date.now() };

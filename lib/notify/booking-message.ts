@@ -16,7 +16,11 @@ export type BookingMessageInput = {
   clinicPhone: string | null;
   /** 012: patient's cancel/reschedule link, when one was issued. */
   manageUrl?: string | null;
+  /** 019: SMS wording. Email stays in English. */
+  language?: SmsLanguage;
 };
+
+export type SmsLanguage = "en" | "taglish";
 
 function clip(value: string, max: number): string {
   const clean = value.replace(/\s+/g, " ").trim();
@@ -27,30 +31,55 @@ export type MessageKind = "confirmation" | "reminder";
 
 export const SMS_MAX = 160;
 
+/** Plain characters only, so one SMS holds 160 characters (Parañaque -> Paranaque). */
+export function smsPlain(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[‘’]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/[–—]/g, "-")
+    .replace(/[^\x20-\x7E]/g, "");
+}
+
+const WORDS = {
+  en: {
+    booked: (when: string) => `you're booked ${when}.`,
+    remind: (when: string) => `reminder, your visit is tomorrow ${when}.`,
+    remindShort: (when: string) => `visit tomorrow ${when}.`,
+    early: " Arrive 15 min early.",
+    change: "Change/cancel:",
+    call: (phone: string) => ` To change, call ${phone}.`,
+  },
+  taglish: {
+    booked: (when: string) => `booked ka na sa ${when}.`,
+    remind: (when: string) => `paalala, bukas na ang visit mo ${when}.`,
+    remindShort: (when: string) => `visit mo bukas ${when}.`,
+    early: " Pumunta 15 min bago ang oras.",
+    change: "Palit/cancel:",
+    call: (phone: string) => ` Para magpalit, tumawag sa ${phone}.`,
+  },
+} as const;
+
 /**
  * One SMS credit (160 characters) where possible. With a cancel/reschedule
  * link, the link replaces the "call to change" line and the clinic name and
  * branch are shortened first.
  */
 export function bookingSms(input: BookingMessageInput, kind: MessageKind = "confirmation"): string {
+  const words = WORDS[input.language ?? "en"];
   const build = (nameMax: number, branchMax: number, withTail: boolean, compact: boolean) => {
     const where = input.branch && branchMax > 0 ? ` (${clip(input.branch, branchMax)})` : "";
     const when = `${input.dateLabel}, ${input.timeLabel}${where}`;
-    const what =
-      kind === "reminder"
-        ? compact
-          ? `visit tomorrow ${when}.`
-          : `reminder, your visit is tomorrow ${when}.`
-        : `you're booked ${when}.`;
-    const tail = kind === "reminder" || !withTail ? "" : " Arrive 15 min early.";
+    const what = kind === "reminder" ? (compact ? words.remindShort(when) : words.remind(when)) : words.booked(when);
+    const tail = kind === "reminder" || !withTail ? "" : words.early;
     const change = input.manageUrl
-      ? ` Change/cancel: ${input.manageUrl}`
+      ? ` ${words.change} ${input.manageUrl}`
       : input.clinicPhone
-        ? ` To change, call ${clip(input.clinicPhone, 20)}.`
+        ? words.call(clip(input.clinicPhone, 20))
         : "";
-    return `${clip(input.clinicName, nameMax)}: ${what} Ref ${input.reference}.${tail}${change}`;
+    return smsPlain(`${clip(input.clinicName, nameMax)}: ${what} Ref ${input.reference}.${tail}${change}`);
   };
-  if (!input.manageUrl) return build(40, 24, true, false);
   const attempts = [
     [40, 24, true, false],
     [40, 24, false, false],

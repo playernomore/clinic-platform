@@ -2,6 +2,7 @@ import "server-only";
 
 import type { ClinicAddonRow, ClinicUpgradeRequestRow, ClinicUpgradeRow, Json } from "@/types/database";
 import { demoClinicById, demoMembers, demoUpdateClinic } from "@/lib/demo/clinic-registry";
+import { demoLogSmsTopUp } from "@/lib/demo/sms-ledger-store";
 import { demoLogAudit, demoUsedBytes } from "@/lib/demo/staff-store";
 import { SMS_CREDITS_PER_PACK, STORAGE_ADDON_BYTES, UPGRADE_CATALOG, type UpgradeCode } from "@/lib/plans";
 
@@ -81,6 +82,7 @@ export function demoApplyUpgrade(
   } else if (code === "addon_sms_500") {
     const balance = clinic.sms_credits_balance + SMS_CREDITS_PER_PACK * qty;
     demoUpdateClinic(clinicId, { sms_credits_balance: balance });
+    demoLogSmsTopUp(clinicId, SMS_CREDITS_PER_PACK * qty, balance, now);
     details = { credits: SMS_CREDITS_PER_PACK * qty, balance_after: balance };
   } else if (code === "addon_extra_doctor") {
     const next = Math.min(clinic.max_doctors + qty, 999);

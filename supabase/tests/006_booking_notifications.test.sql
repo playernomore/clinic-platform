@@ -29,31 +29,35 @@ SELECT set_config('request.jwt.claim.sub','b1000000-0000-4000-8000-0000000000c1'
 SELECT pg_temp.expect_error($$SELECT record_booking_notification('b0000000-0000-4000-8000-00000000000b','BK-NTF001','sms','sent','semaphore')$$, 'permission denied%');
 RESET ROLE;
 
-\echo ===== add-on flag: clinic B email-only by default, badge follows email
-SELECT pg_temp.check(NOT sms_addon_enabled, 'B has no SMS add-on') FROM clinics WHERE slug = 'demo-tier-b';
-SELECT pg_temp.check(sms_addon_enabled, 'C has SMS add-on') FROM clinics WHERE slug = 'demo-tier-c';
-UPDATE clinics SET sms_addon_enabled = true WHERE slug = 'demo-tier-b';
+\echo ===== 019 credits: clinic B has none, C starts with 500; badge follows email until a credit is spent
+SELECT pg_temp.check(sms_credits_balance = 0, 'B has no SMS credits') FROM clinics WHERE slug = 'demo-tier-b';
+SELECT pg_temp.check(sms_credits_balance = 500, 'C has 500 starting credits') FROM clinics WHERE slug = 'demo-tier-c';
 
 \echo ===== service role logs SMS + email
 SET ROLE service_role;
 SELECT record_booking_notification('b0000000-0000-4000-8000-00000000000b','BK-NTF001','sms','sent','semaphore','12345');
-SELECT record_booking_notification('b0000000-0000-4000-8000-00000000000b','BK-NTF001','email','failed','resend',NULL,'http_422');
 SELECT pg_temp.expect_error($$SELECT record_booking_notification('b0000000-0000-4000-8000-00000000000b','BK-NOPE','sms','sent','semaphore')$$, 'not_found');
 SELECT pg_temp.expect_error($$SELECT record_booking_notification('a0000000-0000-4000-8000-00000000000a','BK-NTF001','sms','sent','semaphore')$$, 'not_found');
 SELECT pg_temp.expect_error($$SELECT record_booking_notification('b0000000-0000-4000-8000-00000000000b','BK-NTF001','sms','sent','semaphore',NULL,'Bad Error 0917')$$, '%booking_notifications_error_code_check%');
 RESET ROLE;
-SELECT pg_temp.check(confirmation_status = 'sent', 'sms status on appointment (add-on on)')
+SELECT pg_temp.check(confirmation_status IS NULL, 'no credit spent: sms row does not move badge')
 FROM appointments WHERE id = 'e5000000-0000-4000-8000-0000000000a1';
-UPDATE clinics SET sms_addon_enabled = false WHERE slug = 'demo-tier-b';
 SET ROLE service_role;
-SELECT record_booking_notification('b0000000-0000-4000-8000-00000000000b','BK-NTF001','sms','failed','semaphore',NULL,'http_500');
+SELECT record_booking_notification('b0000000-0000-4000-8000-00000000000b','BK-NTF001','email','failed','resend',NULL,'http_422');
 RESET ROLE;
-SELECT pg_temp.check(confirmation_status = 'sent', 'without add-on, sms row does not move badge')
+SELECT pg_temp.check(confirmation_status = 'failed', 'no credit spent: badge follows email')
+FROM appointments WHERE id = 'e5000000-0000-4000-8000-0000000000a1';
+SELECT adjust_sms_credits('b0000000-0000-4000-8000-00000000000b', 1, 'test credit');
+SET ROLE service_role;
+SELECT pg_temp.check(spend_sms_credits('b0000000-0000-4000-8000-00000000000b','BK-NTF001','confirmation') = 0, 'spent the one credit');
+SELECT record_booking_notification('b0000000-0000-4000-8000-00000000000b','BK-NTF001','sms','sent','semaphore','12346');
+RESET ROLE;
+SELECT pg_temp.check(confirmation_status = 'sent', 'credit spent: badge follows sms')
 FROM appointments WHERE id = 'e5000000-0000-4000-8000-0000000000a1';
 SET ROLE service_role;
 SELECT record_booking_notification('b0000000-0000-4000-8000-00000000000b','BK-NTF001','email','failed','resend',NULL,'http_500');
 RESET ROLE;
-SELECT pg_temp.check(confirmation_status = 'failed', 'without add-on, badge follows email')
+SELECT pg_temp.check(confirmation_status = 'sent', 'credit spent: email row does not move badge')
 FROM appointments WHERE id = 'e5000000-0000-4000-8000-0000000000a1';
 SELECT pg_temp.check(count(*) = 4, 'four log rows') FROM booking_notifications
 WHERE appointment_id = 'e5000000-0000-4000-8000-0000000000a1';
