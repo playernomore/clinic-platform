@@ -125,6 +125,7 @@ export const QUEUE_ERRORS: Record<string, string> = {
   invalid_birth_date: "Check the birth date.",
   invalid_branch: "Choose a branch.",
   invalid_doctor: "Choose a doctor from the list.",
+  trial_ended: "Your free trial has ended, so new visits can't be added. Contact VELTYCare to subscribe.",
 };
 
 export function queueErrorMessage(reason: string): string {

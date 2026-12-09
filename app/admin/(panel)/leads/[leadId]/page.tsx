@@ -40,7 +40,7 @@ async function LeadDetail({ params }: { params: Promise<{ leadId: string }> }) {
     ["City", lead.city],
     ["Doctors", lead.doctors != null ? String(lead.doctors) : null],
     ["Branches", lead.branches != null ? String(lead.branches) : null],
-    ["Source", lead.source === "website" ? "Book a demo form" : "Added by hand"],
+    ["Source", lead.source === "website" ? "Book a demo form" : lead.source === "trial" ? "Free trial sign-up" : "Added by hand"],
     ["Received", `${formatManilaDate(lead.created_at)}, ${formatManilaTime(lead.created_at)}`],
   ];
 

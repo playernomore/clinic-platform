@@ -21,7 +21,7 @@ import {
 
 /** Paths that belong to the platform itself and are never rewritten to a clinic site. */
 function isPlatformPath(pathname: string): boolean {
-  return ["/app", "/admin", "/login", "/auth", "/api", "/sites", "/pricing"].some(
+  return ["/app", "/admin", "/login", "/signup", "/auth", "/api", "/sites", "/pricing"].some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
 }

@@ -202,6 +202,7 @@ export const DEMO_TENANTS: PublicClinic[] = [
     drive_sync_enabled: false,
     theme_config: DEMO_THEMES.A,
     status: "active",
+    trial_ends_at: null,
   },
   {
     id: "b0000000-0000-4000-8000-00000000000b",
@@ -215,6 +216,7 @@ export const DEMO_TENANTS: PublicClinic[] = [
     drive_sync_enabled: true,
     theme_config: DEMO_THEMES.B,
     status: "active",
+    trial_ends_at: null,
   },
   {
     id: "c0000000-0000-4000-8000-00000000000c",
@@ -228,5 +230,6 @@ export const DEMO_TENANTS: PublicClinic[] = [
     drive_sync_enabled: true,
     theme_config: DEMO_THEMES.C,
     status: "active",
+    trial_ends_at: null,
   },
 ];

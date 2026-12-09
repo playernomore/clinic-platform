@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 const OTP_TYPES: EmailOtpType[] = ["recovery", "invite", "magiclink", "signup", "email", "email_change"];
 
 /**
- * Landing point for password-reset and invite emails. Handles both link
+ * Landing point for password-reset, invite and trial sign-up emails. Handles both link
  * styles Supabase can send:
  *  - ?code=…               (PKCE, the default for resets asked from our pages)
  *  - ?token_hash=…&type=…  (email templates using {{ .TokenHash }}; works on any device)
@@ -16,10 +16,12 @@ const OTP_TYPES: EmailOtpType[] = ["recovery", "invite", "magiclink", "signup", 
  */
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
+  // Free-trial sign-up confirmations (021) land in the clinic app.
+  const signup = searchParams.get("next") === RESET_PATHS.clinic.home;
   const audience = audienceForNext(searchParams.get("next")) ?? "clinic";
   const paths = RESET_PATHS[audience];
-  const onward = new URL(paths.newPassword, request.url);
-  const expired = new URL(`${paths.login}?error=link`, request.url);
+  const onward = new URL(signup ? paths.home : paths.newPassword, request.url);
+  const expired = new URL(`${paths.login}?error=${signup ? "signup" : "link"}`, request.url);
 
   const code = searchParams.get("code");
   const tokenHash = searchParams.get("token_hash");

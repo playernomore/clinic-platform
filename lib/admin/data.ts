@@ -23,8 +23,10 @@ import {
   ownerGuardError,
   seatCounts,
   type LimitError,
+  packageDefaults,
   type PackageChange,
 } from "@/lib/settings/limits";
+import { extendedTrialEnd, formatTrialDate } from "@/lib/trial";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseThemeConfig } from "@/lib/theme";
 import type { PlatformAdmin } from "./auth";
@@ -145,8 +147,13 @@ export type NewClinicInput = {
   limits: PackageChange & { drive_sync_enabled: boolean };
 };
 
-export async function createClinic(admin: PlatformAdmin, input: NewClinicInput, now: Date): Promise<AdminResult> {
-  const row = {
+/** A new clinic row with package defaults. Shared by /admin and the free-trial sign-up (lib/signup). */
+export function newClinicRow(
+  input: Omit<NewClinicInput, "ownerEmail">,
+  status: ClinicStatus = "active",
+  trialEndsAt: string | null = null,
+) {
+  return {
     slug: input.slug,
     name: input.name,
     custom_domain: input.customDomain,
@@ -161,8 +168,13 @@ export async function createClinic(admin: PlatformAdmin, input: NewClinicInput, 
     billing_vat_registered: false,
     ...serviceDefaults(input.tier),
     theme_config: starterTheme({ tier: input.tier, specialty: input.specialty, city: input.city }),
-    status: "active" as ClinicStatus,
+    status,
+    trial_ends_at: trialEndsAt,
   };
+}
+
+export async function createClinic(admin: PlatformAdmin, input: NewClinicInput, now: Date): Promise<AdminResult> {
+  const row = newClinicRow(input);
 
   if (admin.mode === "demo") {
     try {
@@ -278,6 +290,40 @@ export async function setClinicStatus(
         ? "Clinic suspended: website and online booking are off. Staff can still sign in, run the queue and export records."
         : "Clinic reactivated: website and online booking are back on.",
   };
+}
+
+/** 021: a free trial becomes a paid clinic on the chosen package (full package storage, no end date). */
+export async function convertTrial(admin: PlatformAdmin, clinicId: string, tier: PlanTier, now: Date): Promise<AdminResult> {
+  const current = await getClinic(admin, clinicId, now);
+  if (!current) return fail("Clinic not found.");
+  if (current.clinic.status !== "trial") return fail("This clinic is not on a free trial.");
+  const changed = await changePackage(admin, clinicId, packageDefaults(tier), now);
+  if (!changed.ok) return { ok: false, message: [changed.message, ...(changed.blockers ?? [])].join(" ") };
+  const patch = { status: "active" as ClinicStatus, trial_ends_at: null };
+  if (admin.mode === "demo") {
+    demoUpdateClinic(clinicId, patch);
+  } else {
+    const { error } = await createAdminClient().from("clinics").update(patch).eq("id", clinicId);
+    if (error) return fail("The package was saved but the trial could not be closed. Try again.");
+  }
+  await audit(admin, clinicId, "admin.trial_converted", { tier }, now);
+  return { ok: true, message: `Converted to paid Package ${tier} (${PLANS[tier].name}). Website and booking stay on.` };
+}
+
+/** 021: more days on a free trial; an ended trial reopens. */
+export async function extendTrial(admin: PlatformAdmin, clinicId: string, now: Date): Promise<AdminResult> {
+  const current = await getClinic(admin, clinicId, now);
+  if (!current) return fail("Clinic not found.");
+  if (current.clinic.status !== "trial") return fail("This clinic is not on a free trial.");
+  const trial_ends_at = extendedTrialEnd(current.clinic.trial_ends_at, now);
+  if (admin.mode === "demo") {
+    demoUpdateClinic(clinicId, { trial_ends_at });
+  } else {
+    const { error } = await createAdminClient().from("clinics").update({ trial_ends_at }).eq("id", clinicId);
+    if (error) return fail("The trial could not be extended.");
+  }
+  await audit(admin, clinicId, "admin.trial_extended", { until: trial_ends_at }, now);
+  return { ok: true, message: `Trial extended to ${formatTrialDate(new Date(trial_ends_at))}.` };
 }
 
 const SMS_ADJUST_MESSAGES: Record<string, string> = {

@@ -15,7 +15,14 @@ const initialState: LoginState = { error: null };
 export function LoginForm({ canReset = false }: { canReset?: boolean }) {
   const searchParams = useSearchParams();
   const [state, formAction, pending] = useActionState(signIn, initialState);
-  const error = state.error ?? (searchParams.get("error") === "link" ? LINK_EXPIRED_MESSAGE : null);
+  const linkError = searchParams.get("error");
+  const error =
+    state.error ??
+    (linkError === "link"
+      ? LINK_EXPIRED_MESSAGE
+      : linkError === "signup"
+        ? "That confirmation link didn't open here. If you already confirmed your email, sign in below."
+        : null);
 
   return (
     <form action={formAction} className="grid gap-4">

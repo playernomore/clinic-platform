@@ -7,7 +7,8 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 
 export type PlanTier = "A" | "B" | "C";
 export type MemberRole = "owner" | "doctor" | "secretary";
-export type ClinicStatus = "active" | "suspended";
+/** 021: "trial" = 14-day free trial; it has ended once trial_ends_at has passed (lib/trial.ts). */
+export type ClinicStatus = "active" | "suspended" | "trial";
 export type VisitType = "online_booking" | "walk_in";
 export type AppointmentStatus =
   | "scheduled"
@@ -19,7 +20,7 @@ export type AppointmentStatus =
 export type RecordType = "soap_note" | "lab_result" | "imaging" | "prescription" | "medical_cert" | "lab_request";
 
 export type LeadStatus = "new" | "contacted" | "demo_scheduled" | "demo_done" | "won" | "lost";
-export type LeadSource = "website" | "manual";
+export type LeadSource = "website" | "manual" | "trial";
 
 export type SalesLeadRow = {
   id: string;
@@ -87,6 +88,8 @@ export type ClinicRow = {
   theme_config: Json;
   /** 005 */
   status: ClinicStatus;
+  /** 021: end of the free trial; null for paid clinics. */
+  trial_ends_at: string | null;
   created_at: string;
 };
 
@@ -263,6 +266,7 @@ export type PublicClinic = Pick<
   | "drive_sync_enabled"
   | "theme_config"
   | "status"
+  | "trial_ends_at"
 >;
 
 /** 005: get_clinic_members() row. */

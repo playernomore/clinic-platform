@@ -32,6 +32,14 @@ export default function LoginPage() {
             {demoMode && <DemoEntry mode={demoMode} />}
             <LoginForm canReset={configured} />
           </Suspense>
+          {(configured || demoMode === "memory") && (
+            <p className="text-center text-sm text-muted-foreground">
+              New clinic?{" "}
+              <Link href="/signup" className="font-medium text-foreground hover:underline">
+                Start a 14-day free trial
+              </Link>
+            </p>
+          )}
           <Link href="/" className="text-center text-sm text-muted-foreground hover:underline">
             Back to home
           </Link>

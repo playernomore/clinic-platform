@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Building2, HardDrive, PauseCircle, Plus, Wallet } from "lucide-react";
+import { Building2, HardDrive, Hourglass, PauseCircle, Plus, Wallet } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { TrialStatusBadge } from "@/components/trial/trial-status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requirePlatformAdmin } from "@/lib/admin/auth";
@@ -39,20 +39,24 @@ export default function AdminHomePage() {
 
 async function ClinicTable() {
   const admin = await requirePlatformAdmin();
-  const clinics = await listClinics(admin, currentTime());
+  const now = currentTime();
+  const clinics = await listClinics(admin, now);
   const active = clinics.filter((clinic) => clinic.status === "active");
+  const suspended = clinics.filter((clinic) => clinic.status === "suspended");
+  const trials = clinics.filter((clinic) => clinic.status === "trial");
   const monthly = active.reduce((sum, clinic) => sum + PLANS[clinic.plan_tier].launchPricePhp, 0);
   const storage = clinics.reduce((sum, clinic) => sum + clinic.storage_used_bytes, 0);
 
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <Stat icon={<Building2 className="size-4" aria-hidden />} label="Clinics" value={String(clinics.length)} />
         <Stat
           icon={<PauseCircle className="size-4" aria-hidden />}
           label="Suspended"
-          value={String(clinics.length - active.length)}
+          value={String(suspended.length)}
         />
+        <Stat icon={<Hourglass className="size-4" aria-hidden />} label="Free trials" value={String(trials.length)} />
         <Stat
           icon={<Wallet className="size-4" aria-hidden />}
           label="Monthly fees (launch prices, active)"
@@ -116,11 +120,7 @@ async function ClinicTable() {
                       {ADDONS.billing.includedIn.includes(clinic.plan_tier) ? "Included" : clinic.billing_addon_enabled ? "Add-on" : "Off"}
                     </td>
                     <td className="px-4 py-3">
-                      {clinic.status === "active" ? (
-                        <Badge variant="secondary">Active</Badge>
-                      ) : (
-                        <Badge variant="destructive">Suspended</Badge>
-                      )}
+                      <TrialStatusBadge status={clinic.status} trialEndsAt={clinic.trial_ends_at} now={now} />
                     </td>
                   </tr>
                 );
