@@ -3,7 +3,7 @@ import { isValidSlug } from "@/lib/tenant";
 
 /** Pure input checks for the platform admin panel and staff invites. */
 
-const RESERVED_SLUGS = new Set(["www", "app", "admin", "api", "login", "auth", "sites", "mail", "status", "help", "demo", "care", "studio", "inventory"]);
+const RESERVED_SLUGS = new Set(["www", "app", "admin", "api", "login", "signup", "auth", "sites", "mail", "status", "help", "demo", "care", "studio", "inventory"]);
 const EMAIL = /^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i;
 const DOMAIN = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/;
 const GIB = 1024 ** 3;

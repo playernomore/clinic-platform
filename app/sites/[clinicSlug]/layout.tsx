@@ -1,11 +1,14 @@
 import { Suspense, type CSSProperties, type ReactNode } from "react";
 import type { Metadata } from "next";
+import { io } from "next/cache";
 
 import { ClinicMark } from "@/components/site/clinic-mark";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
 import { getSiteClinic, loadSite } from "@/lib/site";
 import { isDemoModeEnabled } from "@/lib/tenant";
+import { currentTime } from "@/lib/time";
+import { isTrialEnded } from "@/lib/trial";
 
 export async function generateMetadata({ params }: LayoutProps<"/sites/[clinicSlug]">): Promise<Metadata> {
   const { clinicSlug } = await params;
@@ -39,7 +42,9 @@ async function SiteShell({ params, children }: { params: Promise<{ clinicSlug: s
     "--clinic-accent": site.theme.accentColor,
   } as CSSProperties;
 
-  if (site.clinic.status === "suspended") {
+  await io();
+  // 021: an ended free trial looks like a paused site to patients.
+  if (site.clinic.status === "suspended" || isTrialEnded(site.clinic, currentTime())) {
     return (
       <div style={style} className="flex min-h-full flex-1 flex-col">
         <main className="flex flex-1 items-center justify-center px-6 py-24 text-center">

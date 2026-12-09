@@ -8,6 +8,9 @@ import { Button } from "@/components/ui/button";
 import { getPlatformAdmin } from "@/lib/admin/auth";
 import { LOW_SMS_CREDITS, smsCreditState } from "@/lib/notify/sms-credits-rules";
 import { getStaffContext } from "@/lib/staff/context";
+import { TrialBanner } from "@/components/trial/trial-banner";
+import { currentTime } from "@/lib/time";
+import { trialInfo } from "@/lib/trial";
 
 export default function ClinicAppLayout({ children }: LayoutProps<"/app">) {
   return (
@@ -39,6 +42,9 @@ export default function ClinicAppLayout({ children }: LayoutProps<"/app">) {
       </header>
       <Suspense fallback={null}>
         <SuspendedBanner />
+      </Suspense>
+      <Suspense fallback={null}>
+        <FreeTrialBanner />
       </Suspense>
       <Suspense fallback={null}>
         <LowSmsCreditsBanner />
@@ -90,6 +96,15 @@ async function SuspendedBanner() {
       VELTYCare to reactivate.
     </div>
   );
+}
+
+/** 021: days left on the free trial, or what still works once it has ended. */
+async function FreeTrialBanner() {
+  const ctx = await getStaffContext();
+  if (!ctx) return null;
+  const info = trialInfo(ctx.clinic, currentTime());
+  if (info.state === "none") return null;
+  return <TrialBanner info={info} tier={ctx.clinic.plan_tier} />;
 }
 
 /** 019: tells the owner before SMS confirmations and reminders stop. */

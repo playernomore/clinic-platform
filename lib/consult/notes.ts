@@ -113,6 +113,8 @@ export function noteErrorMessage(reason: string): string {
       return "Notes can be written once the patient has checked in.";
     case "not_found":
       return "That visit could not be found.";
+    case "trial_ended":
+      return "Your free trial has ended, so new notes can't be saved. Contact VELTYCare to subscribe.";
     default:
       return "The note was not saved. Please try again.";
   }

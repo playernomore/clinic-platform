@@ -149,6 +149,7 @@ async function LeadTable({ searchParams }: { searchParams: Promise<Record<string
                         {LEAD_STATUSES.find((s) => s.value === lead.status)?.label}
                       </span>
                       {lead.source === "manual" && <p className="mt-1 text-xs text-muted-foreground">Added by hand</p>}
+                      {lead.source === "trial" && <p className="mt-1 text-xs font-medium text-sky-700">Free trial sign-up</p>}
                     </td>
                     <td className="px-4 py-3">
                       {lead.next_follow_up_on ? (

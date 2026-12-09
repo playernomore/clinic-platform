@@ -2,13 +2,15 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { BarChart3, BellRing, Loader2, Mail, MessageSquareText, PauseCircle, PlayCircle, Receipt, TriangleAlert } from "lucide-react";
+import { BadgeCheck, BarChart3, BellRing, CalendarPlus, Loader2, Mail, MessageSquareText, PauseCircle, PlayCircle, Receipt, TriangleAlert } from "lucide-react";
 
 import {
   adminInviteAction,
   adjustSmsCreditsAction,
   adminMemberActiveAction,
   changePackageAction,
+  convertTrialAction,
+  extendTrialAction,
   previewRemindersAction,
   setBillingAddonAction,
   setReportsAddonAction,
@@ -425,6 +427,46 @@ export function StatusControl({ clinicId, status }: { clinicId: string; status: 
           Reactivate clinic
         </Button>
       )}
+      <Feedback state={state} />
+    </div>
+  );
+}
+
+/** 021: free-trial clinics get Convert / Extend instead of Suspend / Reactivate. */
+export function TrialControl({ clinicId, tier }: { clinicId: string; tier: PlanTier }) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [paidTier, setPaidTier] = useState<PlanTier>(tier);
+  const [state, setState] = useState<AdminFormState>(initial);
+
+  function run(task: () => Promise<AdminFormState>) {
+    startTransition(async () => {
+      setState(await task());
+      router.refresh();
+    });
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="grid gap-1.5">
+          <Label htmlFor="paid-tier">Paid package</Label>
+          <NativeSelect id="paid-tier" value={paidTier} onChange={(event) => setPaidTier(event.target.value as PlanTier)}>
+            {PLAN_LIST.map((plan) => (
+              <option key={plan.tier} value={plan.tier}>
+                Package {plan.tier} · {plan.name}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
+        <Button onClick={() => run(() => convertTrialAction(clinicId, paidTier))} disabled={pending}>
+          {pending ? <Loader2 className="animate-spin" aria-hidden /> : <BadgeCheck aria-hidden />}
+          Convert to paid
+        </Button>
+        <Button variant="outline" onClick={() => run(() => extendTrialAction(clinicId))} disabled={pending}>
+          <CalendarPlus aria-hidden /> Extend 7 days
+        </Button>
+      </div>
       <Feedback state={state} />
     </div>
   );

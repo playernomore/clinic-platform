@@ -13,7 +13,9 @@ import {
   ReportsAddonControl,
   BillingAddonControl,
   StatusControl,
+  TrialControl,
 } from "@/components/admin/clinic-controls";
+import { TrialStatusBadge } from "@/components/trial/trial-status-badge";
 import { BookingLinks, type BookingLink } from "@/components/admin/booking-links";
 import { ImportControl } from "@/components/admin/import-controls";
 import { Badge } from "@/components/ui/badge";
@@ -35,6 +37,7 @@ import { isDemoModeEnabled } from "@/lib/tenant";
 import { clinicPublicUrl } from "@/lib/booking/manage-rules";
 import { parseThemeConfig } from "@/lib/theme";
 import { currentTime } from "@/lib/time";
+import { formatTrialDate, trialInfo } from "@/lib/trial";
 import { formatGigabytes, formatPeso } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Clinic · Platform admin" };
@@ -68,6 +71,8 @@ async function ClinicDetail({
   const { clinic, members } = data;
   const plan = PLANS[clinic.plan_tier];
   const demo = admin.mode === "demo";
+  const now = currentTime();
+  const trial = trialInfo(clinic, now);
 
   return (
     <>
@@ -84,7 +89,7 @@ async function ClinicDetail({
             <Badge>
               Package {plan.tier} · {plan.name}
             </Badge>
-            {clinic.status === "active" ? <Badge variant="secondary">Active</Badge> : <Badge variant="destructive">Suspended</Badge>}
+            <TrialStatusBadge status={clinic.status} trialEndsAt={clinic.trial_ends_at} now={now} />
           </div>
           <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">{clinic.name}</h1>
           <p className="text-sm text-muted-foreground">
@@ -175,6 +180,22 @@ async function ClinicDetail({
               <BillingAddonControl clinicId={clinic.id} tier={clinic.plan_tier} enabled={clinic.billing_addon_enabled} />
             </CardContent>
           </Card>
+          {trial.state !== "none" ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>Free trial</CardTitle>
+              <CardDescription>
+                {trial.state === "running"
+                  ? `${trial.daysLeft} day${trial.daysLeft === 1 ? "" : "s"} left, ends ${formatTrialDate(trial.endsAt)}.`
+                  : `Ended ${formatTrialDate(trial.endsAt)}: website, booking and new records are off; staff can still read and export.`}{" "}
+                Trial storage is capped at 1 GB. Converting sets the full package limits; payment is arranged outside the app.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <TrialControl clinicId={clinic.id} tier={clinic.plan_tier} />
+            </CardContent>
+          </Card>
+          ) : (
           <Card>
             <CardHeader>
               <CardTitle>Status</CardTitle>
@@ -187,6 +208,7 @@ async function ClinicDetail({
               <StatusControl clinicId={clinic.id} status={clinic.status} />
             </CardContent>
           </Card>
+          )}
         </div>
       </div>
 

@@ -11,6 +11,8 @@ import {
   createClinic,
   getClinic,
   setClinicStatus,
+  convertTrial,
+  extendTrial,
   setBillingAddon,
   setReportsAddon,
   adjustSmsCredits,
@@ -184,6 +186,26 @@ export async function setStatusAction(clinicId: string, rawStatus: string): Prom
   const status = parseStatus(rawStatus);
   if (!status.ok) return error(status.error);
   const result = await setClinicStatus(admin, clinicId, status.value, currentTime());
+  revalidatePath(`/admin/clinics/${clinicId}`);
+  revalidatePath("/admin");
+  return { status: result.ok ? "ok" : "error", message: result.message, at: Date.now() };
+}
+
+export async function convertTrialAction(clinicId: string, rawTier: string): Promise<AdminFormState> {
+  const admin = await getPlatformAdmin();
+  if (!admin) return error("Only VELTYCare platform admins can convert trials.");
+  const tier = parseTier(rawTier);
+  if (!tier.ok) return error(tier.error);
+  const result = await convertTrial(admin, clinicId, tier.value, currentTime());
+  revalidatePath(`/admin/clinics/${clinicId}`);
+  revalidatePath("/admin");
+  return { status: result.ok ? "ok" : "error", message: result.message, at: Date.now() };
+}
+
+export async function extendTrialAction(clinicId: string): Promise<AdminFormState> {
+  const admin = await getPlatformAdmin();
+  if (!admin) return error("Only VELTYCare platform admins can extend trials.");
+  const result = await extendTrial(admin, clinicId, currentTime());
   revalidatePath(`/admin/clinics/${clinicId}`);
   revalidatePath("/admin");
   return { status: result.ok ? "ok" : "error", message: result.message, at: Date.now() };

@@ -39,6 +39,7 @@ import {
 } from "@/lib/records/rules";
 import { createClient } from "@/lib/supabase/server";
 import { getManilaDayRange } from "@/lib/time";
+import { isTrialEnded } from "@/lib/trial";
 import { logAudit } from "./audit";
 import type { StaffContext } from "./context";
 
@@ -173,6 +174,7 @@ export async function addWalkIn(
   input: WalkInInput,
   now: Date,
 ): Promise<MutationResult & { queueNumber?: number | null }> {
+  if (isTrialEnded(ctx.clinic, now)) return { ok: false, reason: "trial_ended" };
   // Branch, doctor and HMO must be ones the clinic publishes.
   if (ctx.theme.branches.length && !ctx.theme.branches.some((branch) => branch.name === input.branch)) {
     return { ok: false, reason: "invalid_branch" };
@@ -310,6 +312,7 @@ export async function createUploadTarget(
   file: { size: number; type: string },
   now: Date,
 ): Promise<UploadTarget> {
+  if (isTrialEnded(ctx.clinic, now)) return { ok: false, reason: "trial_ended" };
   const check = checkFile(file, await currentUsage(ctx, now), maxUploadBytes(ctx));
   if (!check.ok) return check;
 
@@ -387,6 +390,7 @@ export async function finalizeUpload(
 
 function asUploadReason(reason: string): UploadErrorReason {
   const known: UploadErrorReason[] = [
+    "trial_ended",
     "over_quota",
     "not_found",
     "invalid_title",
@@ -450,6 +454,7 @@ export async function saveClinicalNote(
   input: { appointmentId: string; type: NoteType; title: string; text: string; restDays?: number | null },
   now: Date,
 ): Promise<{ ok: true; recordId: string; patientId: string } | { ok: false; reason: string }> {
+  if (isTrialEnded(ctx.clinic, now)) return { ok: false, reason: "trial_ended" };
   if (ctx.mode === "demo") {
     try {
       const record = demoSaveNote(ctx.clinic.id, input.appointmentId, input.type, input.title, input.text, now, {

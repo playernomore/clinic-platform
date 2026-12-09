@@ -100,7 +100,7 @@ export default function SalesPage() {
                   </a>
                 </Button>
                 <Button asChild size="lg" variant="outline">
-                  <a href="#features">See what&apos;s included</a>
+                  <Link href="/signup">Start a 14-day free trial</Link>
                 </Button>
               </div>
               <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-600">
@@ -279,6 +279,9 @@ function SiteNav() {
         <div className="ml-auto flex items-center gap-2">
           <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
             <Link href="/login">Staff login</Link>
+          </Button>
+          <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex">
+            <Link href="/signup">Free trial</Link>
           </Button>
           <Button asChild size="sm" className="bg-teal-600 hover:bg-teal-700">
             <a href="#book-demo">Book a demo</a>

@@ -178,6 +178,7 @@ function toPublic(clinic: RegistryClinic): PublicClinic {
     drive_sync_enabled: clinic.drive_sync_enabled,
     theme_config: clinic.theme_config,
     status: clinic.status,
+    trial_ends_at: clinic.trial_ends_at,
   };
 }
 
@@ -261,6 +262,7 @@ export type DemoClinicPatch = Partial<
     | "clinic_address"
     | "clinic_phone"
     | "status"
+    | "trial_ends_at"
     | "theme_config"
   >
 >;

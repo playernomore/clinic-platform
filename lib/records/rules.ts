@@ -72,6 +72,7 @@ export type UploadErrorReason =
   | "file_empty"
   | "file_too_large"
   | "over_quota"
+  | "trial_ended"
   | "not_found"
   | "invalid_title"
   | "invalid_type"
@@ -101,6 +102,8 @@ export function uploadErrorMessage(reason: UploadErrorReason, maxBytes: number =
       return `Files can be up to ${formatBytes(maxBytes)}.`;
     case "over_quota":
       return "Your clinic's record storage is full. Upgrade your package or remove old files.";
+    case "trial_ended":
+      return "Your free trial has ended, so new files can't be added. Contact VELTYCare to subscribe.";
     case "not_found":
       return "That patient could not be found.";
     case "invalid_title":
