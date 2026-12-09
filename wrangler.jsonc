@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "veltycare",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    // Self-reference, used by OpenNext for caching and by the cron handler.
+    { "binding": "WORKER_SELF_REFERENCE", "service": "veltycare" }
+  ],
+  // Same schedules as vercel.json (UTC): Drive backup 3 AM Manila, reminders 6 PM Manila.
+  "triggers": { "crons": ["0 19 * * *", "0 10 * * *"] },
+  "observability": { "enabled": true },
+  // Keep variables set in the Cloudflare dashboard (Supabase URL / anon key)
+  // when wrangler deploys.
+  "keep_vars": true,
+  // Public values only. Secrets (SUPABASE_SERVICE_ROLE_KEY, CRON_SECRET, ...)
+  // are set with `wrangler secret put` or in the Cloudflare dashboard.
+  "vars": {
+    "NEXT_PUBLIC_DEMO_MODE": "true"
+  }
+}

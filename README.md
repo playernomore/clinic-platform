@@ -187,6 +187,25 @@ auth/storage schemas) and runs `supabase/tests/003_queue_and_records.test.sql`.
 - `012_booking_manage.sql`: codes are 16 random characters stored only as SHA-256 hashes in `booking_manage_tokens` (RLS on, no grants). 5 wrong digit tries lock a link for 30 minutes; the app also throttles per IP. `issue_manage_token` (anon, within 15 minutes of booking, once), `issue_reminder_manage_token` (service role), `get_managed_booking`, `cancel_booking_by_patient`, `reschedule_booking_by_patient`. Audit: `public_booking.cancelled_by_patient`, `public_booking.rescheduled_by_patient`.
 - Links use the clinic's custom domain, else `<slug>.NEXT_PUBLIC_ROOT_DOMAIN`, else `NEXT_PUBLIC_SITE_URL/sites/<slug>`. Demo mode keeps bookings and codes in memory.
 
+## Hosting on Cloudflare Workers
+
+The app deploys as a Cloudflare Worker through the OpenNext adapter
+(`@opennextjs/cloudflare`). Config: `wrangler.jsonc`, `open-next.config.ts`,
+and `worker.ts` (the Worker entry, which adds the two daily cron triggers that
+`vercel.json` runs on Vercel).
+
+- `npm run cf:build` builds for Cloudflare (`npm run build` is unchanged).
+- `npm run preview` runs the Worker locally; `npm run deploy` deploys it.
+- The Cloudflare build sets `CLOUDFLARE_BUILD=1`, which turns off Cache
+  Components and partial prefetching: the adapter does not support them yet
+  and pages hang with them on.
+- Build variables (Workers Builds > Settings): `NEXT_PUBLIC_SUPABASE_URL`,
+  `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_DEMO_MODE`. `NEXT_PUBLIC_*`
+  values are baked in at build time, so set them as build variables too.
+- Runtime: set the same public values as variables, and
+  `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET` (and any email/SMS keys) as
+  encrypted secrets. `keep_vars` stops a deploy from wiping them.
+
 ## Project layout
 
 ```
