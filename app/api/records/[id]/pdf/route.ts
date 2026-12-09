@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
 
-import { clinicPublicUrl } from "@/lib/booking/manage-rules";
 import { isClinician } from "@/lib/consult/notes";
-import { renderNotePdf } from "@/lib/export/pdf";
+import { recordFilename, renderRecordDocument } from "@/lib/export/record-document";
 import { isUuid } from "@/lib/records/rules";
-import { letterheadContact, listDoctorProfiles, readBrandingImage } from "@/lib/settings/documents";
+import { listDoctorProfiles } from "@/lib/settings/documents";
 import { logAudit } from "@/lib/staff/audit";
 import { getStaffContext } from "@/lib/staff/context";
 import { getPatientChart, getRecord } from "@/lib/staff/data";
@@ -24,31 +23,9 @@ export async function GET(_request: Request, { params }: RouteContext<"/api/reco
   if (!chart) return new NextResponse("Not found", { status: 404 });
 
   // The author's credentials; the visit's requested doctor as a fallback name.
-  const author = (await listDoctorProfiles(ctx)).find((profile) => profile.userId === record.uploaded_by);
+  const author = (await listDoctorProfiles(ctx)).find((profile) => profile.userId === record.uploaded_by) ?? null;
   const requested = chart.appointments.find((appt) => appt.id === record.appointment_id)?.requested_doctor ?? null;
-  const contact = letterheadContact(ctx);
-  const [logo, signature] = await Promise.all([
-    readBrandingImage(ctx, contact.logoPath),
-    readBrandingImage(ctx, author?.signaturePath),
-  ]);
-
-  const bytes = await renderNotePdf({
-    clinic: { name: ctx.clinic.name, address: contact.address, phone: contact.phone, email: contact.email, logo },
-    patient: chart.patient,
-    record,
-    doctor: {
-      name: author?.displayName ?? requested,
-      specialty: author?.specialty,
-      prcNumber: author?.prcNumber,
-      ptrNumber: author?.ptrNumber,
-      s2Number: author?.s2Number,
-      signature,
-    },
-    verifyUrl: record.cert_code
-      ? clinicPublicUrl({ slug: ctx.clinic.slug, custom_domain: null }, `/verify/${record.cert_code}`)
-      : null,
-    now,
-  });
+  const bytes = await renderRecordDocument(ctx, { record, patient: chart.patient, author, requestedDoctor: requested, now });
   await logAudit(
     ctx,
     "medical_record.printed",
@@ -61,7 +38,7 @@ export async function GET(_request: Request, { params }: RouteContext<"/api/reco
   return new NextResponse(new Blob([bytes as BlobPart], { type: "application/pdf" }), {
     headers: {
       "content-type": "application/pdf",
-      "content-disposition": `inline; filename="${record.record_type}-${record.created_at.slice(0, 10)}.pdf"`,
+      "content-disposition": `inline; filename="${recordFilename(record)}"`,
       "cache-control": "private, no-store",
       "x-content-type-options": "nosniff",
     },

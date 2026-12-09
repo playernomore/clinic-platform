@@ -643,6 +643,21 @@ export type Database = {
         Returns: ClinicMemberRow;
       };
       update_clinic_rx_details: { Args: { p_clinic_id: string; p_address: string | null; p_phone: string | null }; Returns: undefined };
+      /** 016: patient portal, teleconsult, pay-to-unlock. */
+      issue_portal_link: { Args: { p_patient_id: string }; Returns: string };
+      revoke_portal_link: { Args: { p_patient_id: string }; Returns: undefined };
+      get_patient_portal: { Args: { p_code: string; p_last4: string }; Returns: Json };
+      portal_document_access: { Args: { p_code: string; p_last4: string; p_record_id: string }; Returns: Json };
+      portal_payment_target: { Args: { p_code: string; p_last4: string; p_appointment_id: string }; Returns: Json };
+      record_payment_proof: { Args: { p_appointment_id: string; p_path: string }; Returns: undefined };
+      set_appointment_teleconsult: {
+        Args: { p_appointment_id: string; p_consult_type: string; p_meeting_url: string | null; p_hold_documents: boolean };
+        Returns: AppointmentRow;
+      };
+      set_appointment_paid: {
+        Args: { p_appointment_id: string; p_paid: boolean };
+        Returns: AppointmentRow;
+      };
       clinic_has_dispensary: { Args: { target_clinic_id: string }; Returns: boolean };
       clinic_has_templates: { Args: { target_clinic_id: string }; Returns: boolean };
       drive_pending_records: {

@@ -4,8 +4,8 @@ import type { MemberRole } from "@/types/database";
 import { demoGetBranding, demoPutBranding } from "@/lib/demo/branding-store";
 import { demoClinicById, demoMembers, demoSetMemberProfile, demoUpdateClinic } from "@/lib/demo/clinic-registry";
 import { logAudit } from "@/lib/staff/audit";
-import { isSafeImage } from "./image-check";
-import type { StaffContext } from "@/lib/staff/context";
+import { isSafeImage, sniffImage as sniff } from "./image-check";
+import type { StaffClinic, StaffContext } from "@/lib/staff/context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -162,11 +162,6 @@ export async function saveRxDetails(ctx: StaffContext, address: string, phone: s
 }
 
 /** PNG or JPEG by its first bytes, whatever the browser claimed. */
-function sniff(bytes: Uint8Array): "image/png" | "image/jpeg" | null {
-  if (bytes.length > 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return "image/png";
-  if (bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
-  return null;
-}
 
 /**
  * Stores the Rx logo (owners) or a doctor's signature (owners, or the doctor).
@@ -231,7 +226,7 @@ export async function uploadBrandingImage(
 
 /** Image bytes for the PDF or the settings preview. Only paths inside the clinic's folder. */
 export async function readBrandingImage(
-  ctx: Pick<StaffContext, "mode" | "clinic">,
+  ctx: { mode: StaffContext["mode"]; clinic: { id: string } },
   path: string | null | undefined,
 ): Promise<{ bytes: Uint8Array; mime: string } | null> {
   if (!path || !path.startsWith(`${ctx.clinic.id}/`)) return null;
@@ -247,7 +242,13 @@ export async function readBrandingImage(
 }
 
 /** Address/phone for the letterhead: the Rx details, else the website contact. */
-export function letterheadContact(ctx: StaffContext) {
+export type LetterheadSource = {
+  mode: StaffContext["mode"];
+  clinic: Pick<StaffClinic, "id" | "rx_logo_path" | "clinic_address" | "clinic_phone">;
+  theme: StaffContext["theme"];
+};
+
+export function letterheadContact(ctx: LetterheadSource) {
   const clinic = ctx.mode === "demo" ? (demoClinicById(ctx.clinic.id) ?? ctx.clinic) : ctx.clinic;
   const branch = ctx.theme.branches[0];
   return {

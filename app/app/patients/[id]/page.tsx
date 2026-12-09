@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Download, Stethoscope } from "lucide-react";
 
 import { NoteTimeline } from "@/components/consult/note-timeline";
+import { PortalLinkControls } from "@/components/portal/visit-portal-card";
 import { RecordList } from "@/components/records/record-list";
 import { RecordUploader } from "@/components/records/record-uploader";
 import { Badge } from "@/components/ui/badge";
@@ -138,6 +139,15 @@ async function Chart({ params }: { params: Promise<{ id: string }> }) {
                   </div>
                 ))}
               </dl>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Patient portal</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <PortalLinkControls patientId={patient.id} hasMobile={/\d{4}$/.test(patient.mobile_number ?? "")} />
             </CardContent>
           </Card>
 
