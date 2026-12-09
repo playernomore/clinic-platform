@@ -256,3 +256,16 @@ scheduled → Demo done → Won/Lost), follow-up dates, notes, and **Convert to 
 - `clinic_addons` holds what each clinic pays monthly; one-time services and SMS credits never count
   toward it. `clinics.max_branches` replaces `plan_max_branches(tier)` for limits: a trigger resets it to
   the package's branches plus paid Extra Branches when the package changes.
+
+## e-Rx, lab requests & medical certificates (015)
+
+- Doctors write **Prescription**, **Lab request** and **Medical certificate** notes from the consult page.
+  SOAP specialty templates (`lib/consult/templates.ts`) unlock with the SOAP Templates add-on or Package B/C.
+- **Settings → Rx & certs** (`/app/settings/documents`): clinic address/phone and logo (owner), and each
+  doctor's display name, PRC, PTR, S2, specialty and signature. Images go to the private
+  `clinic-branding` bucket through the service role after a strict PNG/JPEG check (`lib/settings/image-check.ts`).
+- PDFs (`lib/export/pdf.ts`) carry the letterhead, signature block and, for medical certificates, a QR code
+  that opens `https://[slug].veltysolutions.com/verify/[CODE]`. The public verify page shows only clinic,
+  doctor, PRC, patient initials, issue date and rest days (`verify_medical_cert`, callable by anon).
+- The searchable audit trail (patient filter, any date range, CSV export) needs the Audit Log add-on;
+  without it, staff see the last 7 days only.

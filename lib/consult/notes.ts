@@ -6,19 +6,24 @@ import type { RecordType } from "@/types/database";
  * text in medical_records.clinical_notes so they read the same everywhere.
  */
 
-export type NoteType = Extract<RecordType, "soap_note" | "prescription" | "medical_cert">;
+export type NoteType = Extract<RecordType, "soap_note" | "prescription" | "medical_cert" | "lab_request">;
 
 export const NOTE_TYPES: { value: NoteType; label: string; title: string }[] = [
   { value: "soap_note", label: "Consult note (SOAP)", title: "Consult note" },
   { value: "prescription", label: "Prescription", title: "Prescription" },
+  { value: "lab_request", label: "Lab request", title: "Laboratory request" },
   { value: "medical_cert", label: "Medical certificate", title: "Medical certificate" },
 ];
+
+/** Documents with a printable letterhead PDF (and, later, the patient portal). */
+export const DOCUMENT_TYPES: NoteType[] = ["prescription", "lab_request", "medical_cert"];
+export const MAX_REST_DAYS = 365;
 
 export const MAX_NOTE_CHARS = 20000;
 export const MAX_SECTION_CHARS = 5000;
 
 export function isNoteType(value: unknown): value is NoteType {
-  return value === "soap_note" || value === "prescription" || value === "medical_cert";
+  return value === "soap_note" || value === "prescription" || value === "medical_cert" || value === "lab_request";
 }
 
 export type SoapNote = {
@@ -51,12 +56,15 @@ export function formatSoap(note: SoapNote): string {
 
 export type NoteInput =
   | { type: "soap_note"; soap: SoapNote; title?: string }
-  | { type: "prescription" | "medical_cert"; body: string; title?: string };
+  | { type: "prescription" | "lab_request"; body: string; title?: string }
+  | { type: "medical_cert"; body: string; title?: string; restDays?: number | null };
 
-export type NoteError = "empty" | "too_long" | "invalid_type" | "invalid_title";
+export type NoteError = "empty" | "too_long" | "invalid_type" | "invalid_title" | "invalid_rest_days";
 
 /** Validates a note from the form and returns the title + text to store. */
-export function buildNote(input: NoteInput): { ok: true; title: string; text: string } | { ok: false; reason: NoteError } {
+export function buildNote(
+  input: NoteInput,
+): { ok: true; title: string; text: string; restDays: number | null } | { ok: false; reason: NoteError } {
   if (!isNoteType(input.type)) return { ok: false, reason: "invalid_type" };
   let text: string;
   if (input.type === "soap_note") {
@@ -80,7 +88,13 @@ export function buildNote(input: NoteInput): { ok: true; title: string; text: st
   const fallback = NOTE_TYPES.find((item) => item.value === input.type)!.title;
   const title = String(input.title ?? "").replace(/\s+/g, " ").trim() || fallback;
   if (title.length > 160) return { ok: false, reason: "invalid_title" };
-  return { ok: true, title, text };
+
+  let restDays: number | null = null;
+  if (input.type === "medical_cert" && input.restDays != null && String(input.restDays) !== "") {
+    restDays = Number(input.restDays);
+    if (!Number.isInteger(restDays) || restDays < 0 || restDays > MAX_REST_DAYS) return { ok: false, reason: "invalid_rest_days" };
+  }
+  return { ok: true, title, text, restDays };
 }
 
 export function noteErrorMessage(reason: string): string {
@@ -91,6 +105,8 @@ export function noteErrorMessage(reason: string): string {
       return "That note is too long. Split it into two notes.";
     case "invalid_title":
       return "Keep the title under 160 characters.";
+    case "invalid_rest_days":
+      return "Rest days must be a whole number from 0 to 365.";
     case "forbidden":
       return "Only doctors and the clinic owner can write clinical notes.";
     case "invalid_status":

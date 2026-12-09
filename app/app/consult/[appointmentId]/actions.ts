@@ -26,7 +26,7 @@ export async function saveNoteAction(input: {
   const now = currentTime();
   const saved = await saveClinicalNote(
     ctx,
-    { appointmentId: input.appointmentId, type: input.note.type, title: built.title, text: built.text },
+    { appointmentId: input.appointmentId, type: input.note.type, title: built.title, text: built.text, restDays: built.restDays },
     now,
   );
   if (!saved.ok) return saved;

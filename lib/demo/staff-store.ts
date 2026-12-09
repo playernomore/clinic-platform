@@ -681,6 +681,7 @@ export function demoSaveNote(
   title: string,
   notes: string,
   now: Date,
+  extra: { restDays?: number | null; authorId?: string | null } = {},
 ): MedicalRecordRow {
   const state = clinicState(clinicId, now);
   const appt = state.appointments.find((item) => item.id === appointmentId);
@@ -697,7 +698,9 @@ export function demoSaveNote(
     storage_path: null,
     file_size_bytes: 0,
     mime_type: null,
-    uploaded_by: null,
+    uploaded_by: extra.authorId ?? null,
+    cert_code: recordType === "medical_cert" ? demoCertCode() : null,
+    cert_rest_days: recordType === "medical_cert" ? (extra.restDays ?? null) : null,
     created_at: now.toISOString(),
   };
   state.records.push(record);
@@ -743,4 +746,22 @@ export function demoDriveRun(clinicId: string, now: Date): number {
   state.drive.lastRunStatus = "ok";
   demoAudit(state, "drive.backup.run", "clinics", clinicId, { uploaded: count, failed: 0 }, now);
   return count;
+}
+
+const CERT_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+/** 12-character certificate code, the same alphabet as save_clinical_note() (015). */
+export function demoCertCode(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  return Array.from(bytes, (byte) => CERT_ALPHABET[byte % 32]).join("");
+}
+
+/** 015: public MedCert check for demo mode (any demo clinic). */
+export function demoFindCertificate(clinicId: string, code: string, now: Date) {
+  const state = clinicState(clinicId, now);
+  const record = state.records.find((item) => item.cert_code === code && item.record_type === "medical_cert");
+  if (!record) return null;
+  const patient = state.patients.find((item) => item.id === record.patient_id) ?? null;
+  const appointment = state.appointments.find((item) => item.id === record.appointment_id) ?? null;
+  return { record, patient, appointment };
 }

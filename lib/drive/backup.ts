@@ -249,7 +249,7 @@ export async function runDriveBackup(
           clinic: { name: clinic.name, address: theme.address, phone: theme.phone, email: theme.email },
           patient,
           record,
-          doctor: null,
+          doctor: { name: null },
           now: new Date(),
         });
         mimeType = "application/pdf";

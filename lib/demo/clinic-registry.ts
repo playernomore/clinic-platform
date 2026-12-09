@@ -24,7 +24,33 @@ export type DemoMember = MemberLike & {
   user_id: string;
   email: string;
   invite_pending: boolean;
+  /** 014/015: doctor credentials printed on Rx, lab requests and certificates. */
+  display_name?: string | null;
+  prc_number?: string | null;
+  ptr_number?: string | null;
+  s2_number?: string | null;
+  specialty?: string | null;
+  signature_path?: string | null;
 };
+
+export type DemoMemberProfile = Pick<
+  DemoMember,
+  "display_name" | "prc_number" | "ptr_number" | "s2_number" | "specialty" | "signature_path"
+>;
+
+/** 015: credentials and signature for one member (demo twin of update_doctor_profile()). */
+export function demoSetMemberProfile(clinicId: string, memberId: string, patch: DemoMemberProfile): DemoMember {
+  const reg = registry();
+  const roster = reg.members.get(clinicId) ?? [];
+  const current = roster.find((member) => member.id === memberId);
+  if (!current) throw new DemoRegistryError("not_found");
+  const next = { ...current, ...patch };
+  reg.members.set(
+    clinicId,
+    roster.map((member) => (member.id === memberId ? next : member)),
+  );
+  return next;
+}
 
 export type DemoImage = { bytes: Uint8Array; mime: string; clinicId: string; createdAt: number };
 

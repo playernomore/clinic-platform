@@ -33,6 +33,7 @@ export const RECORD_TYPE_LABEL: Record<RecordType, string> = {
   prescription: "Prescription",
   medical_cert: "Medical certificate",
   soap_note: "Consult note",
+  lab_request: "Lab request",
 };
 
 export function isRecordType(value: unknown): value is RecordType {
