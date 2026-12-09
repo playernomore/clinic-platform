@@ -9,6 +9,7 @@ import {
   adminSetMemberActive,
   changePackage,
   createClinic,
+  getClinic,
   setClinicStatus,
   setBillingAddon,
   setReportsAddon,
@@ -16,6 +17,8 @@ import {
   updateClinicDetails,
 } from "@/lib/admin/data";
 import { markLeadConverted } from "@/lib/admin/leads";
+import { applyUpgrade, declineUpgradeRequest, getClinicUpgrades, removeAddon } from "@/lib/admin/upgrades";
+import { STORAGE_ADDON_BYTES, UPGRADE_CATALOG, isUpgradeCode } from "@/lib/plans";
 import { previewReminders, type ReminderPreview } from "@/lib/notify/reminders";
 import {
   parseDomain,
@@ -92,7 +95,12 @@ export async function changePackageAction(_prev: AdminFormState, form: FormData)
   const tier = parseTier(form.get("tier"));
   if (!tier.ok) return error(tier.error);
 
+  // Paid Extra Doctor and Extra Storage add-ons stay on top of the package defaults.
   const defaults = packageDefaults(tier.value);
+  const extras = (await getClinicUpgrades(admin, clinicId)).addons;
+  const extra = (code: string) => extras.find((row) => row.code === code)?.quantity ?? 0;
+  defaults.max_doctors = Math.min(999, defaults.max_doctors + extra("addon_extra_doctor"));
+  defaults.storage_quota_bytes += STORAGE_ADDON_BYTES * extra("addon_storage_25gb");
   let change = { ...defaults };
   if (form.get("override") === "on") {
     const doctors = parseSeats(form.get("maxDoctors"), "Doctor seats");
@@ -194,5 +202,56 @@ export async function adminMemberActiveAction(clinicId: string, memberId: string
   if (!admin) return error("Only VELTYCare platform admins can change staff here.");
   const result = await adminSetMemberActive(admin, clinicId, memberId, active, currentTime());
   revalidatePath(`/admin/clinics/${clinicId}`);
+  return { status: result.ok ? "ok" : "error", message: result.message, at: Date.now() };
+}
+
+// -----------------------------------------------------------------------------
+// 014: add-ons and Done-For-You services
+// -----------------------------------------------------------------------------
+
+export async function applyUpgradeAction(_prev: AdminFormState, form: FormData): Promise<AdminFormState> {
+  const admin = await getPlatformAdmin();
+  if (!admin) return error("Only VELTYCare platform admins can apply add-ons.");
+  const clinicId = String(form.get("clinicId") ?? "");
+  const code = form.get("code");
+  if (!isUpgradeCode(code)) return error("Pick an add-on or service.");
+  const quantity = Number(form.get("quantity") ?? 1);
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 20) return error("Quantity must be a whole number from 1 to 20.");
+  if (form.get("paid") !== "on") return error("Tick the box to confirm the clinic has paid.");
+  const now = currentTime();
+  const clinic = await getClinic(admin, clinicId, now);
+  if (!clinic) return error("Clinic not found.");
+  const result = await applyUpgrade(
+    admin,
+    {
+      clinicId,
+      clinicName: clinic.clinic.name,
+      code,
+      quantity: UPGRADE_CATALOG[code].stackable ? quantity : 1,
+      reference: optionalText(form.get("reference"), 120),
+    },
+    now,
+  );
+  revalidatePath(`/admin/clinics/${clinicId}`);
+  revalidatePath("/admin");
+  return { status: result.ok ? "ok" : "error", message: result.message, at: Date.now() };
+}
+
+export async function removeAddonAction(clinicId: string, code: string): Promise<AdminFormState> {
+  const admin = await getPlatformAdmin();
+  if (!admin) return error("Only VELTYCare platform admins can stop add-ons.");
+  if (!isUpgradeCode(code)) return error("Unknown add-on.");
+  const result = await removeAddon(admin, clinicId, code, 1, currentTime());
+  revalidatePath(`/admin/clinics/${clinicId}`);
+  revalidatePath("/admin");
+  return { status: result.ok ? "ok" : "error", message: result.message, at: Date.now() };
+}
+
+export async function declineUpgradeRequestAction(clinicId: string, requestId: string): Promise<AdminFormState> {
+  const admin = await getPlatformAdmin();
+  if (!admin) return error("Only VELTYCare platform admins can decline requests.");
+  const result = await declineUpgradeRequest(admin, requestId, currentTime());
+  revalidatePath(`/admin/clinics/${clinicId}`);
+  revalidatePath("/admin");
   return { status: result.ok ? "ok" : "error", message: result.message, at: Date.now() };
 }

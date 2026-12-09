@@ -317,7 +317,7 @@ export function SiteEditor({ initial, tier, features, siteUrl, clinicName }: Pro
           max={features.maxBranches}
           min={1}
           addLabel="Add branch"
-          limitNote={`Package ${tier} includes ${features.maxBranches} branch${features.maxBranches === 1 ? "" : "es"}. Ask VELTYCare to upgrade for more.`}
+          limitNote={`Your clinic includes ${features.maxBranches} branch${features.maxBranches === 1 ? "" : "es"}. Add an Extra Branch in Add-ons for more.`}
           onChange={(items) => update("branches", items)}
           blank={{ id: "", name: "", address: "", phone: "", schedule: [] }}
           render={(item, set) => (

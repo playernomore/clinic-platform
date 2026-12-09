@@ -39,7 +39,7 @@ async function Editor() {
       key={`${ctx.clinic.id}:${hash(JSON.stringify(ctx.clinic.theme_config))}`}
       initial={draftFromTheme(ctx.theme)}
       tier={ctx.clinic.plan_tier}
-      features={siteFeatures(ctx.clinic.plan_tier, ctx.clinic.max_doctors)}
+      features={siteFeatures(ctx.clinic.plan_tier, ctx.clinic.max_doctors, ctx.clinic.max_branches)}
       siteUrl={`/sites/${ctx.clinic.slug}`}
       clinicName={ctx.clinic.name}
     />
