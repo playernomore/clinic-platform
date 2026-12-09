@@ -72,7 +72,7 @@ async function ClinicTable() {
                 <th className="px-4 py-3 font-medium">Staff</th>
                 <th className="px-4 py-3 font-medium">Storage</th>
                 <th className="px-4 py-3 font-medium">Drive</th>
-                <th className="px-4 py-3 font-medium">SMS</th>
+                <th className="px-4 py-3 font-medium">SMS credits</th>
                 <th className="px-4 py-3 font-medium">Reports</th>
                 <th className="px-4 py-3 font-medium">Billing</th>
                 <th className="px-4 py-3 font-medium">Status</th>
@@ -108,7 +108,7 @@ async function ClinicTable() {
                       </p>
                     </td>
                     <td className="px-4 py-3">{clinic.drive_sync_enabled ? "On" : "Off"}</td>
-                    <td className="px-4 py-3">{clinic.sms_addon_enabled ? "Add-on" : "Off"}</td>
+                    <td className="px-4 py-3 tabular-nums">{clinic.sms_credits_balance.toLocaleString("en-PH")}</td>
                     <td className="px-4 py-3">
                       {ADDONS.reports.includedIn.includes(clinic.plan_tier) ? "Included" : clinic.reports_addon_enabled ? "Add-on" : "Off"}
                     </td>

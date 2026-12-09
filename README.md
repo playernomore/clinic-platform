@@ -120,7 +120,7 @@ auth/storage schemas) and runs `supabase/tests/003_queue_and_records.test.sql`.
   unreachable the booking is allowed (logged), so an outage doesn't block patients.
 - **Confirmations** (`lib/notify/*`): email via Resend is the free standard for every clinic (sent when
   the patient enters an email; not stored). SMS via Semaphore is a paid add-on, only for clinics with
-  `clinics.sms_addon_enabled = true` (platform-set; seed turns it on for the Package C demo). Sent after the response with `after()`; no patient
+  prepaid SMS credits (019: `clinics.sms_credits_balance > 0`; the seed gives the Package C demo 500). Sent after the response with `after()`; no patient
   name or medical detail in the text. Results go to `booking_notifications` (no phone/email/body stored)
   and `appointments.confirmation_status` (follows SMS with the add-on, else email), shown as a
   "Confirmation sent / failed" badge on the queue.
@@ -132,8 +132,9 @@ auth/storage schemas) and runs `supabase/tests/003_queue_and_records.test.sql`.
   still-scheduled online bookings of active clinics (`reminder_sent_at`), so a visit never gets two. Email goes to
   `appointments.reminder_email` (stored only when the patient gave one and email sending is configured; kept on
   the appointment, not the chart); SMS only for add-on clinics. Logged as `booking_notifications.kind = 'reminder'`.
-- **Admin**: `/admin/clinics/[id]` "Confirmations & reminders" card turns the SMS add-on on/off
-  (`admin.sms_addon_changed` audit row) and previews tomorrow's reminders. The clinic list shows an SMS column.
+- **Admin**: `/admin/clinics/[id]` "Confirmations & reminders" card shows the SMS credit balance, takes manual
+  credit adjustments with a reason (`admin.sms_credits_adjusted` audit row) and previews tomorrow's reminders.
+  The clinic list shows an SMS credits column.
 
 ## Reports add-on
 
@@ -305,3 +306,20 @@ scheduled → Demo done → Won/Lost), follow-up dates, notes, and **Convert to 
   medicines the Rx names (quantity from `#20`, `x 21` or `30 tabs`, on the drug line or its Sig line).
 - Each sale prints an A5 **charge slip** (`/api/dispensary/sales/[id]/slip`): medicines and amounts only, patient
   initials (full name only on a Senior/PWD sale). Stock writes go only through the audited functions.
+
+## Prepaid SMS credits (019)
+
+- SMS confirmations and day-before reminders go out while `clinics.sms_credits_balance > 0`. Email stays free.
+  The old on/off flag `clinics.sms_addon_enabled` is no longer read; clinics that had it on got a one-time
+  500-credit starting balance (`starting_balance` ledger row).
+- The server calls `spend_sms_credits()` (service role) **before** sending: one credit per 160-character SMS
+  (153 per part when longer, max 5). It never goes below zero and charges a booking's confirmation only once.
+  When Semaphore rejects the text, `refund_sms_credits()` gives the credits back (only an outstanding spend, so
+  it cannot mint credits). Every change is a row in `sms_credit_ledger`.
+- Owners top up with the SMS Top-Up add-on (500 credits, ₱500, applied from `/admin` after payment). The VELTY
+  team can correct a balance with `adjust_sms_credits()` and a note.
+- `/app/settings/addons` (owners) shows the balance, a low-balance warning under 50, the Top Up button and the
+  credit history. Owners also see a banner across `/app` while credits are low.
+- **SMS language**: English or Taglish, under Website > Clinic hours (`theme_config.smsLanguage`). SMS text is
+  kept to plain characters (Parañaque → Paranaque) so 160 characters fit one credit.
+- The confirmation badge follows SMS when a confirmation credit was spent for that booking, else email.

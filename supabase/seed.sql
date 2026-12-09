@@ -608,6 +608,17 @@ WHERE id::text LIKE 'e3000000-%' AND queue_number IS NOT NULL AND queue_date IS 
 UPDATE public.clinics SET sms_addon_enabled = (slug = 'demo-tier-c')
 WHERE slug IN ('demo-tier-a', 'demo-tier-b', 'demo-tier-c');
 
+-- 019: prepaid SMS credits. The Package C demo starts with 500 (once).
+WITH c AS (
+  UPDATE public.clinics SET sms_credits_balance = sms_credits_balance + 500
+  WHERE slug = 'demo-tier-c' AND NOT EXISTS (
+    SELECT 1 FROM public.sms_credit_ledger l WHERE l.clinic_id = clinics.id AND l.reason = 'starting_balance'
+  )
+  RETURNING id, sms_credits_balance
+)
+INSERT INTO public.sms_credit_ledger (clinic_id, delta, balance_after, reason, note)
+SELECT id, 500, sms_credits_balance, 'starting_balance', 'Demo starting balance' FROM c;
+
 
 -- 009: Add-ons are paid on top of every package. The Package C demo shows them all.
 UPDATE public.clinics SET reports_addon_enabled = (slug = 'demo-tier-c'), billing_addon_enabled = (slug = 'demo-tier-c')

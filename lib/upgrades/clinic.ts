@@ -1,6 +1,7 @@
 import "server-only";
 
-import type { ClinicAddonRow, ClinicUpgradeRequestRow } from "@/types/database";
+import type { ClinicAddonRow, ClinicUpgradeRequestRow, SmsCreditLedgerRow } from "@/types/database";
+import { demoSmsLedger } from "@/lib/demo/sms-ledger-store";
 import { demoClinicAddons, demoRequestUpgrade, demoUpgradeRequests } from "@/lib/demo/upgrade-store";
 import { UPGRADE_CATALOG, type UpgradeCode } from "@/lib/plans";
 import type { StaffContext } from "@/lib/staff/context";
@@ -35,6 +36,21 @@ export async function getClinicUpgradeState(ctx: StaffContext): Promise<ClinicUp
     addons: (addons.data ?? []) as ClinicAddonRow[],
     openRequests: (requests.data ?? []) as ClinicUpgradeRequestRow[],
   };
+}
+
+/** 019: the owner's SMS credit history, newest first. Empty for other roles (RLS). */
+export async function getSmsLedger(ctx: StaffContext, limit = 20): Promise<SmsCreditLedgerRow[]> {
+  if (ctx.role !== "owner") return [];
+  if (ctx.mode === "demo") return demoSmsLedger(ctx.clinic.id, limit);
+  const supabase = await createClient();
+  if (!supabase) return [];
+  const { data } = await supabase
+    .from("sms_credit_ledger")
+    .select("*")
+    .eq("clinic_id", ctx.clinic.id)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  return (data ?? []) as SmsCreditLedgerRow[];
 }
 
 export type RequestResult = { ok: true; message: string } | { ok: false; message: string };

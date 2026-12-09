@@ -48,6 +48,7 @@ const LABELS: Record<string, string> = {
   "reports.viewed": "Reports opened",
   "reports.exported": "Reports downloaded (CSV)",
   "admin.sms_addon_changed": "SMS add-on changed (VELTYCare)",
+  "admin.sms_credits_adjusted": "SMS credits adjusted (VELTYCare)",
   "admin.reports_addon_changed": "Reports add-on changed (VELTYCare)",
   "admin.billing_addon_changed": "Billing add-on changed (VELTYCare)",
   "billing.recorded": "Visit billed",

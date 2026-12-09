@@ -146,11 +146,11 @@ async function ClinicDetail({
             <CardHeader>
               <CardTitle>Confirmations & reminders</CardTitle>
               <CardDescription>
-                Email is free for every clinic. SMS is a paid add-on billed separately (about PHP 0.56 per text).
+                Email is free for every clinic. SMS uses prepaid credits: one per 160-character text, never expire.
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <MessagingControl clinicId={clinic.id} smsAddon={clinic.sms_addon_enabled} />
+              <MessagingControl clinicId={clinic.id} credits={clinic.sms_credits_balance} />
             </CardContent>
           </Card>
           <Card>

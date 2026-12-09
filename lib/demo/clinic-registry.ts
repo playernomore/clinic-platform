@@ -106,6 +106,8 @@ export function serviceDefaults(tier: PlanTier) {
   };
 }
 
+export const DEMO_STARTING_SMS_CREDITS = 500;
+
 export const DEMO_SALES_EMAIL = "sales@demo.clinic.test";
 
 function memberId(): string {
@@ -125,6 +127,8 @@ function seed(): Registry {
       billing_addon_enabled: tenant.plan_tier === "C",
       billing_vat_registered: false,
       ...serviceDefaults(tenant.plan_tier),
+      // 019: the Package C demo starts with 500 prepaid SMS credits (matches seed.sql).
+      sms_credits_balance: tenant.plan_tier === "C" ? DEMO_STARTING_SMS_CREDITS : 0,
       created_at: "2026-08-01T00:00:00.000Z",
     });
     const roster: DemoMember[] = [

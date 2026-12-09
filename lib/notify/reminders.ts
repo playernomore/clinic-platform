@@ -15,6 +15,7 @@ import {
   bookingSms,
   type BookingMessageInput,
 } from "./booking-message";
+import { refundSmsCredits, spendSmsCredits } from "./credits";
 import { emailConfigured, sendEmail } from "./email";
 import { recordNotification, serviceRoleAvailable } from "./index";
 import { sendSms, smsConfigured } from "./sms";
@@ -23,7 +24,8 @@ import { sendSms, smsConfigured } from "./sms";
  * Day-before reminders. A daily cron (6 PM Manila) claims tomorrow's
  * still-scheduled online bookings (claim_due_reminders marks them, so a visit
  * never gets two) and sends email (free, when the patient gave one) and SMS
- * (clinics with the paid add-on).
+ * (clinics with prepaid SMS credits; one credit is spent per SMS before it
+ * goes out and given back if the provider rejects it).
  */
 
 /** Tomorrow's date in Manila, YYYY-MM-DD. */
@@ -59,20 +61,21 @@ export function reminderMessage(row: {
     branch: theme.branches.length > 1 ? row.branch_name : null,
     doctor: row.requested_doctor,
     clinicPhone: branch?.phone ?? theme.phone,
+    language: theme.smsLanguage,
   };
 }
 
 export type ReminderRunResult = {
   day: string;
   claimed: number;
-  sms: { sent: number; failed: number };
+  sms: { sent: number; failed: number; noCredits: number };
   email: { sent: number; failed: number };
   skipped?: string;
 };
 
 export async function runDueReminders(now: Date, limit = 500): Promise<ReminderRunResult> {
   const day = manilaTomorrow(now);
-  const result: ReminderRunResult = { day, claimed: 0, sms: { sent: 0, failed: 0 }, email: { sent: 0, failed: 0 } };
+  const result: ReminderRunResult = { day, claimed: 0, sms: { sent: 0, failed: 0, noCredits: 0 }, email: { sent: 0, failed: 0 } };
   if (!serviceRoleAvailable()) return { ...result, skipped: "supabase_not_configured" };
   if (!smsConfigured() && !emailConfigured()) return { ...result, skipped: "no_provider_configured" };
 
@@ -90,6 +93,7 @@ export async function runDueReminders(now: Date, limit = 500): Promise<ReminderR
   }
 
   for (const row of rows) {
+    // sms_addon_enabled is "has SMS credits" since 019.
     const message = reminderMessage(row);
     const willSend = (row.sms_addon_enabled && smsConfigured() && !!row.mobile_number) || (!!row.reminder_email && emailConfigured());
     const host = hosts.get(row.clinic_id);
@@ -100,11 +104,19 @@ export async function runDueReminders(now: Date, limit = 500): Promise<ReminderR
     const job = { clinicId: row.clinic_id, reference: row.booking_ref };
     const sends: Promise<void>[] = [];
     if (row.sms_addon_enabled && smsConfigured() && row.mobile_number) {
+      const mobile = row.mobile_number;
+      const text = bookingSms(message, "reminder");
       sends.push(
-        sendSms(row.mobile_number, bookingSms(message, "reminder")).then(async (sent) => {
+        (async () => {
+          if (!(await spendSmsCredits(job, "reminder", text))) {
+            result.sms.noCredits++;
+            return;
+          }
+          const sent = await sendSms(mobile, text);
           result.sms[sent.status === "sent" ? "sent" : "failed"]++;
+          if (sent.status === "failed") await refundSmsCredits(job, "reminder");
           await recordNotification(job, "reminder", "sms", "semaphore", sent);
-        }),
+        })(),
       );
     }
     if (row.reminder_email && emailConfigured()) {
@@ -130,7 +142,7 @@ export type ReminderPreview = {
   day: string;
   /** null in demo mode, where no bookings are stored. */
   due: number | null;
-  smsAddon: boolean;
+  smsCredits: number;
   sampleSms: string | null;
   sampleEmailSubject: string;
   live: { sms: boolean; email: boolean };
@@ -139,7 +151,7 @@ export type ReminderPreview = {
 /** What tomorrow's run would send for one clinic, without claiming or sending. */
 export async function previewReminders(clinicId: string, now: Date): Promise<ReminderPreview | null> {
   const day = manilaTomorrow(now);
-  let clinic: { name: string; theme_config: DueReminderRow["theme_config"]; sms_addon_enabled: boolean } | null;
+  let clinic: { name: string; theme_config: DueReminderRow["theme_config"]; sms_credits_balance: number } | null;
   let due: number | null = null;
   let sample: DueReminderRow | null = null;
 
@@ -148,7 +160,7 @@ export async function previewReminders(clinicId: string, now: Date): Promise<Rem
   } else {
     const db = createAdminClient();
     const [{ data: row }, { data: rows }] = await Promise.all([
-      db.from("clinics").select("name, theme_config, sms_addon_enabled").eq("id", clinicId).maybeSingle(),
+      db.from("clinics").select("name, theme_config, sms_credits_balance").eq("id", clinicId).maybeSingle(),
       db.rpc("due_reminder_rows", { p_day: day, p_clinic_id: clinicId }),
     ]);
     clinic = row;
@@ -172,9 +184,9 @@ export async function previewReminders(clinicId: string, now: Date): Promise<Rem
   return {
     day,
     due,
-    smsAddon: clinic.sms_addon_enabled,
-    sampleSms: clinic.sms_addon_enabled ? bookingSms(message, "reminder") : null,
+    smsCredits: clinic.sms_credits_balance,
+    sampleSms: clinic.sms_credits_balance > 0 ? bookingSms(message, "reminder") : null,
     sampleEmailSubject: bookingEmailSubject(message, "reminder"),
-    live: { sms: smsConfigured() && clinic.sms_addon_enabled, email: emailConfigured() },
+    live: { sms: smsConfigured() && clinic.sms_credits_balance > 0, email: emailConfigured() },
   };
 }

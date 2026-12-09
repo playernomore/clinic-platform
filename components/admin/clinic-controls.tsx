@@ -6,12 +6,12 @@ import { BarChart3, BellRing, Loader2, Mail, MessageSquareText, PauseCircle, Pla
 
 import {
   adminInviteAction,
+  adjustSmsCreditsAction,
   adminMemberActiveAction,
   changePackageAction,
   previewRemindersAction,
   setBillingAddonAction,
   setReportsAddonAction,
-  setSmsAddonAction,
   setStatusAction,
   updateDetailsAction,
   type AdminFormState,
@@ -206,20 +206,23 @@ export function DetailsForm({ clinicId, name, customDomain, tier }: { clinicId: 
 
 type Preview = Extract<Awaited<ReturnType<typeof previewRemindersAction>>, { ok: true }>["preview"];
 
-export function MessagingControl({ clinicId, smsAddon }: { clinicId: string; smsAddon: boolean }) {
+export function MessagingControl({ clinicId, credits }: { clinicId: string; credits: number }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [state, setState] = useState<AdminFormState>(initial);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
-
-  function toggle(next: boolean) {
-    startTransition(async () => {
-      setState(await setSmsAddonAction(clinicId, next));
+  const [delta, setDelta] = useState("");
+  const [note, setNote] = useState("");
+  const [state, formAction, saving] = useActionState(async (prev: AdminFormState, form: FormData) => {
+    const next = await adjustSmsCreditsAction(prev, form);
+    if (next.status === "ok") {
+      setDelta("");
+      setNote("");
       setPreview(null);
       router.refresh();
-    });
-  }
+    }
+    return next;
+  }, initial);
 
   function loadPreview() {
     startTransition(async () => {
@@ -240,19 +243,40 @@ export function MessagingControl({ clinicId, smsAddon }: { clinicId: string; sms
         </li>
         <li className="flex items-center gap-2">
           <MessageSquareText className="size-4 text-muted-foreground" aria-hidden /> SMS confirmation + reminder
-          <Badge variant={smsAddon ? "default" : "outline"}>{smsAddon ? "Add-on on" : "Add-on off"}</Badge>
+          <Badge variant={credits > 0 ? "default" : "outline"}>
+            {credits > 0 ? `${credits.toLocaleString("en-PH")} credits` : "No credits"}
+          </Badge>
         </li>
       </ul>
-      <div className="flex flex-wrap gap-2">
-        <Button variant={smsAddon ? "outline" : "default"} onClick={() => toggle(!smsAddon)} disabled={pending}>
-          {pending ? <Loader2 className="animate-spin" aria-hidden /> : <MessageSquareText aria-hidden />}
-          {smsAddon ? "Turn off SMS add-on" : "Turn on SMS add-on"}
+      <form action={formAction} className="space-y-2 rounded-lg border bg-muted/30 p-3">
+        <input type="hidden" name="clinicId" value={clinicId} />
+        <p className="text-sm font-medium">Adjust credits</p>
+        <div className="grid gap-2 sm:grid-cols-[7rem_1fr]">
+          <div className="space-y-1">
+            <Label htmlFor="sms-delta" className="text-xs">
+              Credits (+/-)
+            </Label>
+            <Input id="sms-delta" name="delta" inputMode="numeric" placeholder="100" value={delta} onChange={(e) => setDelta(e.target.value)} required />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="sms-note" className="text-xs">
+              Reason
+            </Label>
+            <Input id="sms-note" name="note" maxLength={200} placeholder="Goodwill after outage" value={note} onChange={(e) => setNote(e.target.value)} required />
+          </div>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Paid top-ups go through Apply an add-on (SMS Top-Up). Use this only for corrections; it is logged.
+        </p>
+        <Button type="submit" size="sm" variant="outline" disabled={saving}>
+          {saving ? <Loader2 className="animate-spin" aria-hidden /> : <MessageSquareText aria-hidden />}
+          Save adjustment
         </Button>
-        <Button variant="ghost" onClick={loadPreview} disabled={pending}>
-          <BellRing aria-hidden /> Preview tomorrow&apos;s reminders
-        </Button>
-      </div>
-      <Feedback state={state} />
+        <Feedback state={state} />
+      </form>
+      <Button variant="ghost" onClick={loadPreview} disabled={pending}>
+        <BellRing aria-hidden /> Preview tomorrow&apos;s reminders
+      </Button>
       {previewError && <p className="text-sm text-destructive">{previewError}</p>}
       {preview && (
         <div className="space-y-2 rounded-lg border border-dashed p-3 text-sm">
@@ -260,10 +284,12 @@ export function MessagingControl({ clinicId, smsAddon }: { clinicId: string; sms
             Reminders for {preview.day}:{" "}
             {preview.due === null ? "demo mode, no stored bookings" : `${preview.due} due at 6 PM tonight`}
           </p>
-          {preview.sampleSms && (
+          {preview.sampleSms ? (
             <p className="rounded-md bg-muted px-3 py-2 text-[13px]">
               <span className="font-semibold">SMS:</span> {preview.sampleSms}
             </p>
+          ) : (
+            <p className="text-xs text-muted-foreground">No SMS: the clinic has no credits.</p>
           )}
           <p className="rounded-md bg-muted px-3 py-2 text-[13px]">
             <span className="font-semibold">Email subject:</span> {preview.sampleEmailSubject}

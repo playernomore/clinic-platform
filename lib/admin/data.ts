@@ -13,6 +13,7 @@ import {
   serviceDefaults,
 } from "@/lib/demo/clinic-registry";
 import { demoLogAudit, demoUsedBytes } from "@/lib/demo/staff-store";
+import { DemoSmsCreditError, demoAdjustSmsCredits } from "@/lib/demo/sms-ledger-store";
 import { demoAddonQuantity } from "@/lib/demo/upgrade-store";
 import { PLANS } from "@/lib/plans";
 import {
@@ -279,29 +280,49 @@ export async function setClinicStatus(
   };
 }
 
-/** Paid SMS confirmations & reminders add-on (email is free for every clinic). */
-export async function setSmsAddon(
+const SMS_ADJUST_MESSAGES: Record<string, string> = {
+  invalid_delta: "Enter a whole number of credits to add or remove (not zero, at most 100,000).",
+  note_required: "Add a short note (up to 200 characters) saying why.",
+  insufficient_balance: "The clinic does not have that many credits to remove.",
+  not_found: "Clinic not found.",
+};
+
+/**
+ * 019: SMS is prepaid credits, not an on/off add-on. Clinics buy credits with
+ * the SMS Top-Up add-on (apply panel); this is the team's manual correction,
+ * such as goodwill credits or reversing a mistaken top-up.
+ */
+export async function adjustSmsCredits(
   admin: PlatformAdmin,
   clinicId: string,
-  enabled: boolean,
+  delta: number,
+  note: string,
   now: Date,
 ): Promise<AdminResult> {
+  let balance: number;
   if (admin.mode === "demo") {
     try {
-      demoUpdateClinic(clinicId, { sms_addon_enabled: enabled });
+      balance = demoAdjustSmsCredits(clinicId, delta, note, now);
     } catch (error) {
-      return fail(registryMessage(error));
+      const code = error instanceof DemoSmsCreditError ? error.message : "";
+      return fail(SMS_ADJUST_MESSAGES[code] ?? "The credits could not be saved.");
     }
   } else {
-    const { error } = await createAdminClient().from("clinics").update({ sms_addon_enabled: enabled }).eq("id", clinicId);
-    if (error) return fail("The SMS add-on could not be saved.");
+    const { data, error } = await createAdminClient().rpc("adjust_sms_credits", {
+      p_clinic_id: clinicId,
+      p_delta: delta,
+      p_note: note,
+    });
+    if (error) {
+      const code = Object.keys(SMS_ADJUST_MESSAGES).find((key) => error.message.includes(key));
+      return fail(code ? SMS_ADJUST_MESSAGES[code] : "The credits could not be saved.");
+    }
+    balance = data;
   }
-  await audit(admin, clinicId, "admin.sms_addon_changed", { enabled }, now);
+  await audit(admin, clinicId, "admin.sms_credits_adjusted", { delta, balance_after: balance }, now);
   return {
     ok: true,
-    message: enabled
-      ? "SMS add-on on: bookings get SMS confirmations and day-before SMS reminders."
-      : "SMS add-on off: confirmations and reminders go by email only.",
+    message: `${delta > 0 ? "Added" : "Removed"} ${Math.abs(delta).toLocaleString("en-PH")} credit${Math.abs(delta) === 1 ? "" : "s"}. Balance: ${balance.toLocaleString("en-PH")}.`,
   };
 }
 

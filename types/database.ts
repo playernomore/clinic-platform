@@ -69,7 +69,7 @@ export type ClinicRow = {
   storage_quota_bytes: number;
   storage_used_bytes: number;
   drive_sync_enabled: boolean;
-  /** 006: paid SMS confirmation add-on, platform-set. */
+  /** Deprecated by 019 (prepaid SMS credits). Kept for history; never read. */
   sms_addon_enabled: boolean;
   /** 008: paid Reports add-on for Package A/B (Package C always has reports). */
   reports_addon_enabled: boolean;
@@ -169,6 +169,7 @@ export type DueReminderRow = {
   clinic_id: string;
   clinic_name: string;
   theme_config: Json;
+  /** 019: true while the clinic has SMS credits (column name kept for compatibility). */
   sms_addon_enabled: boolean;
   booking_ref: string;
   scheduled_at: string;
@@ -386,14 +387,19 @@ export type SalesInvoiceItemRow = {
   sort_order: number;
 };
 
+/** 019 adds refund and starting_balance. */
+export type SmsCreditReason = "top_up" | "reminder" | "confirmation" | "adjustment" | "refund" | "starting_balance";
+
 export type SmsCreditLedgerRow = {
   id: string;
   clinic_id: string;
   delta: number;
   balance_after: number;
-  reason: "top_up" | "reminder" | "confirmation" | "adjustment";
+  reason: SmsCreditReason;
   appointment_id: string | null;
   upgrade_id: string | null;
+  /** 019: why an adjustment was made; for a refund, the reason it reverses. */
+  note: string | null;
   created_at: string;
 };
 
@@ -551,6 +557,19 @@ export type Database = {
           p_kind?: "confirmation" | "reminder";
         };
         Returns: string;
+      };
+      /** 019: service role. Balance after, or null when the SMS must not be sent. */
+      spend_sms_credits: {
+        Args: { p_clinic_id: string; p_booking_ref: string; p_reason: "confirmation" | "reminder"; p_credits?: number };
+        Returns: number | null;
+      };
+      refund_sms_credits: {
+        Args: { p_clinic_id: string; p_booking_ref: string; p_reason: "confirmation" | "reminder" };
+        Returns: number | null;
+      };
+      adjust_sms_credits: {
+        Args: { p_clinic_id: string; p_delta: number; p_note: string };
+        Returns: number;
       };
       set_booking_email: {
         Args: { p_clinic_id: string; p_booking_ref: string; p_email: string };

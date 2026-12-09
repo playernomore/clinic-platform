@@ -16,7 +16,7 @@ import {
   type BookingFieldErrors,
 } from "@/lib/booking/validate";
 import { planConfirmations, sendConfirmations, type ConfirmationJob } from "@/lib/notify";
-import { smsAddonEnabled } from "@/lib/notify/addon";
+import { smsCreditBalance } from "@/lib/notify/credits";
 import { clientIp } from "@/lib/security/client-ip";
 import { BOOKING_SUBMIT_RULE, SLOT_LOOKUP_RULE, takeToken } from "@/lib/security/throttle";
 import { verifyTurnstile } from "@/lib/security/turnstile";
@@ -199,9 +199,10 @@ export async function submitBooking(_prev: BookingState, formData: FormData): Pr
       doctor: doctor?.name ?? null,
       clinicPhone: branch?.phone ?? site.theme.phone,
       manageUrl: manageCode ? manageUrl(site.clinic, manageCode) : null,
+      language: site.theme.smsLanguage,
     },
   };
-  const plan = planConfirmations(job, result.demo, await smsAddonEnabled(site.clinic.id));
+  const plan = planConfirmations(job, result.demo, (await smsCreditBalance(site.clinic.id)) > 0);
   if (plan.sms === "queued" || plan.email === "queued") after(() => sendConfirmations(job, plan));
 
   return {
