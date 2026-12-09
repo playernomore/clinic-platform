@@ -281,3 +281,14 @@ scheduled → Demo done → Won/Lost), follow-up dates, notes, and **Convert to 
   "Hold documents until paid". Held documents show as locked until staff press **Mark paid** (a fully paid visit
   bill also marks the visit paid). Patients can upload a PNG/JPG proof of payment to the private `payment-proofs`
   bucket; staff open it from the same card. Every view, download, upload and change is in the audit log.
+
+## QR arrival check-in & lobby poster (017)
+
+- Public mobile page `https://[slug].veltysolutions.com/checkin` (add `?branch=Name` for multi-branch clinics).
+  Patients type their full name and mobile number; today's visit moves to **Waiting** with a queue number,
+  the same numbering as the front desk. The ticket shows patients ahead and "now serving", refreshed every 30 s.
+- No visit today? With **Website → Walk-ins can join the queue from the lobby QR code** on (default), they join as
+  a walk-in after a privacy consent. Limits: one self walk-in per mobile per day, 150 per clinic per day.
+  Bot checks: honeypot, fill time, per-IP throttle and Turnstile (action `checkin`) when configured.
+- **Queue → Lobby QR poster** prints an A4 PDF per branch. Self check-ins show a "QR check-in" badge on the queue
+  and are logged in the audit trail.

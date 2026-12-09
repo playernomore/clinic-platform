@@ -321,6 +321,7 @@ function QueueCard({
 
       <div className="mt-2 flex flex-wrap gap-1">
         {item.visitType === "walk_in" && <Badge variant="outline">Walk-in</Badge>}
+        {item.selfCheckedIn && <Badge variant="secondary">QR check-in</Badge>}
         {item.visitType === "online_booking" && item.confirmation === "sent" && (
           <Badge variant="secondary" title="Booking confirmation (SMS or email) handed to the provider">
             Confirmation sent

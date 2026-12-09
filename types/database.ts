@@ -154,6 +154,8 @@ export type AppointmentRow = {
   is_paid?: boolean;
   release_docs_on_payment?: boolean;
   payment_proof_path?: string | null;
+  /** 017: checked in from the lobby QR (or joined as a self walk-in). */
+  self_checked_in?: boolean;
   created_at: string;
 };
 
@@ -658,6 +660,12 @@ export type Database = {
         Args: { p_appointment_id: string; p_paid: boolean };
         Returns: AppointmentRow;
       };
+      /** 017: QR arrival check-in. */
+      public_check_in: {
+        Args: { p_clinic_id: string; p_full_name: string; p_mobile: string; p_branch?: string | null; p_walk_in?: boolean };
+        Returns: Json;
+      };
+      public_queue_board: { Args: { p_clinic_id: string; p_branch?: string | null }; Returns: Json };
       clinic_has_dispensary: { Args: { target_clinic_id: string }; Returns: boolean };
       clinic_has_templates: { Args: { target_clinic_id: string }; Returns: boolean };
       drive_pending_records: {

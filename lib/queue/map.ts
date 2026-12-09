@@ -9,6 +9,7 @@ export function toQueueItem(appt: AppointmentRow, patient: PatientSummary | unde
     queueNumber: appt.queue_number,
     status: appt.status,
     visitType: appt.visit_type,
+    selfCheckedIn: appt.self_checked_in === true,
     scheduledAt: appt.scheduled_at,
     checkedInAt: appt.checked_in_at,
     consultStartedAt: appt.consult_started_at,
