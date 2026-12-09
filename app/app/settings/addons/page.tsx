@@ -1,0 +1,137 @@
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import { CheckCircle2, Clock } from "lucide-react";
+
+import { UpgradeModal } from "@/components/upgrades/upgrade-modal";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ADDON_UPGRADES, SERVICE_UPGRADES, formatLimit, hasTemplates, type UpgradeItem } from "@/lib/plans";
+import { requireStaffContext, type StaffContext } from "@/lib/staff/context";
+import { getClinicUpgradeState, type ClinicUpgradeState } from "@/lib/upgrades/clinic";
+import { formatGigabytes } from "@/lib/utils";
+
+export const metadata: Metadata = { title: "Add-ons & services" };
+
+export default function AddonsPage() {
+  return (
+    <div className="mx-auto max-w-5xl space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Add-ons & services</h1>
+        <p className="mt-1 text-muted-foreground">
+          Add features to your package month to month, top up SMS credits, or let our team set things up for you.
+        </p>
+      </div>
+      <Suspense fallback={<p className="text-muted-foreground">Loading add-ons…</p>}>
+        <Addons />
+      </Suspense>
+    </div>
+  );
+}
+
+/** What the clinic has now for each add-on, in words. */
+function status(item: UpgradeItem, ctx: StaffContext, state: ClinicUpgradeState): { on: boolean; text: string } {
+  const qty = state.addons.find((row) => row.code === item.code)?.quantity ?? 0;
+  const clinic = ctx.clinic;
+  switch (item.code) {
+    case "addon_dispensary":
+      return { on: clinic.has_dispensary, text: clinic.has_dispensary ? "On" : "Off" };
+    case "addon_custom_templates":
+      return hasTemplates(clinic)
+        ? { on: true, text: clinic.has_custom_templates ? "On" : `Included in Package ${clinic.plan_tier}` }
+        : { on: false, text: "Off" };
+    case "addon_audit_logs":
+      return { on: clinic.has_audit_logs, text: clinic.has_audit_logs ? "On" : "Off" };
+    case "addon_sms_500":
+      return { on: clinic.sms_credits_balance > 0, text: `${clinic.sms_credits_balance.toLocaleString("en-PH")} credits left` };
+    case "addon_extra_doctor":
+      return { on: qty > 0, text: `${formatLimit(clinic.max_doctors)} doctor seat${clinic.max_doctors === 1 ? "" : "s"}${qty ? ` (${qty} extra)` : ""}` };
+    case "addon_extra_branch":
+      return { on: qty > 0, text: `${formatLimit(clinic.max_branches)} branch${clinic.max_branches === 1 ? "" : "es"}${qty ? ` (${qty} extra)` : ""}` };
+    case "addon_storage_25gb":
+      return { on: qty > 0, text: `${formatGigabytes(clinic.storage_quota_bytes)} storage${qty ? ` (${qty} × 25 GB extra)` : ""}` };
+    default:
+      return { on: false, text: "" };
+  }
+}
+
+async function Addons() {
+  const ctx = await requireStaffContext();
+  const state = await getClinicUpgradeState(ctx);
+  const owner = ctx.role === "owner";
+  const requested = new Set(state.openRequests.map((row) => row.code));
+
+  return (
+    <>
+      {!owner && (
+        <p className="rounded-lg border bg-muted/50 p-3 text-sm">Only the clinic owner can request add-ons and services.</p>
+      )}
+      <Card>
+        <CardHeader>
+          <CardTitle>Software add-ons</CardTitle>
+          <CardDescription>Billed monthly on top of your package, except SMS credits (prepaid, never expire).</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-2">
+          {ADDON_UPGRADES.map((item) => {
+            const current = status(item, ctx, state);
+            const isFlagOn = current.on && !item.stackable;
+            return (
+              <div key={item.code} className="flex flex-col gap-3 rounded-xl border p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="font-semibold">{item.name}</p>
+                  <Badge variant="outline" className="shrink-0">
+                    {item.priceLabel}
+                  </Badge>
+                </div>
+                <p className="flex-1 text-sm text-muted-foreground">{item.effect}</p>
+                <p className="flex items-center gap-1.5 text-sm">
+                  {current.on && <CheckCircle2 className="size-4 text-emerald-600" aria-hidden />}
+                  {current.text}
+                </p>
+                {requested.has(item.code) && (
+                  <p className="flex items-center gap-1.5 text-sm text-amber-700">
+                    <Clock className="size-4" aria-hidden /> Requested, waiting for payment confirmation
+                  </p>
+                )}
+                {!isFlagOn && (
+                  <UpgradeModal
+                    code={item.code}
+                    canRequest={owner}
+                    requested={requested.has(item.code)}
+                    variant={item.stackable && current.on ? "outline" : "default"}
+                    label={item.code === "addon_sms_500" ? "Top up 500 credits (₱500)" : item.stackable && current.on ? "Add more" : undefined}
+                  />
+                )}
+              </div>
+            );
+          })}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Done-For-You setup</CardTitle>
+          <CardDescription>One-time services by the VELTY Solutions team. Not a monthly charge.</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-2">
+          {SERVICE_UPGRADES.map((item) => (
+            <div key={item.code} className="flex flex-col gap-3 rounded-xl border p-4">
+              <div className="flex items-start justify-between gap-2">
+                <p className="font-semibold">{item.name}</p>
+                <Badge variant="outline" className="shrink-0">
+                  {item.priceLabel}
+                </Badge>
+              </div>
+              <p className="flex-1 text-sm text-muted-foreground">{item.effect}</p>
+              {requested.has(item.code) && (
+                <p className="flex items-center gap-1.5 text-sm text-amber-700">
+                  <Clock className="size-4" aria-hidden /> Requested
+                </p>
+              )}
+              <UpgradeModal code={item.code} canRequest={owner} requested={requested.has(item.code)} variant="outline" />
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+    </>
+  );
+}

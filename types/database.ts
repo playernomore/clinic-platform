@@ -75,6 +75,15 @@ export type ClinicRow = {
   reports_addon_enabled: boolean;
   billing_addon_enabled: boolean;
   billing_vat_registered: boolean;
+  /** 014: add-on flags, prepaid SMS credits, branch limit, Rx branding. */
+  has_dispensary: boolean;
+  has_custom_templates: boolean;
+  has_audit_logs: boolean;
+  sms_credits_balance: number;
+  max_branches: number;
+  rx_logo_path: string | null;
+  clinic_address: string | null;
+  clinic_phone: string | null;
   theme_config: Json;
   /** 005 */
   status: ClinicStatus;
@@ -87,6 +96,12 @@ export type ClinicMemberRow = {
   user_id: string;
   role: MemberRole;
   is_active: boolean;
+  /** 014: doctor credentials for Rx, lab requests and medical certificates. */
+  prc_number?: string | null;
+  ptr_number?: string | null;
+  s2_number?: string | null;
+  specialty?: string | null;
+  signature_path?: string | null;
 };
 
 export type PatientRow = {
@@ -131,8 +146,16 @@ export type AppointmentRow = {
   patient_cancel_reason?: string | null;
   patient_rescheduled_at?: string | null;
   patient_reschedule_count?: number;
+  /** 014: teleconsult and pay-to-unlock documents. */
+  consult_type?: ConsultType;
+  meeting_url?: string | null;
+  is_paid?: boolean;
+  release_docs_on_payment?: boolean;
+  payment_proof_path?: string | null;
   created_at: string;
 };
+
+export type ConsultType = "in_person" | "teleconsult";
 
 export type ConfirmationStatus = "sent" | "failed" | "skipped";
 
@@ -178,6 +201,8 @@ export type MedicalRecordRow = {
   file_size_bytes: number | null;
   mime_type: string | null;
   uploaded_by: string | null;
+  /** 014: medical certificate verification code (QR). */
+  cert_code?: string | null;
   created_at: string;
 };
 
@@ -272,6 +297,132 @@ export type VisitBillRow = {
   created_at: string;
 };
 
+// 014: add-ons, Done-For-You services, invoices.
+export type UpgradeBillingTypeDb = "recurring" | "prepaid" | "one_time";
+
+export type UpgradeCatalogRow = {
+  code: string;
+  name: string;
+  billing_type: UpgradeBillingTypeDb;
+  price_php: number;
+  is_active: boolean;
+  sort_order: number;
+};
+
+export type ClinicAddonRow = {
+  clinic_id: string;
+  code: string;
+  quantity: number;
+  monthly_price_php: number;
+  started_at: string;
+  updated_at: string;
+};
+
+export type ClinicUpgradeRow = {
+  id: string;
+  clinic_id: string;
+  code: string;
+  action: "applied" | "removed";
+  quantity: number;
+  billing_type: UpgradeBillingTypeDb;
+  amount_php: number;
+  invoice_item_id: string | null;
+  details: Json;
+  applied_by: string | null;
+  applied_at: string;
+};
+
+export type UpgradeRequestStatus = "open" | "applied" | "declined";
+
+export type ClinicUpgradeRequestRow = {
+  id: string;
+  clinic_id: string;
+  code: string;
+  quantity: number;
+  note: string | null;
+  status: UpgradeRequestStatus;
+  requested_by: string | null;
+  created_at: string;
+  resolved_at: string | null;
+};
+
+export type SalesInvoiceKind = "quote" | "invoice";
+export type SalesInvoiceStatus = "draft" | "sent" | "paid" | "void";
+
+export type SalesInvoiceRow = {
+  id: string;
+  invoice_no: string;
+  kind: SalesInvoiceKind;
+  status: SalesInvoiceStatus;
+  clinic_id: string | null;
+  lead_id: string | null;
+  bill_to_name: string;
+  notes: string | null;
+  payment_reference: string | null;
+  created_by: string | null;
+  created_at: string;
+  paid_at: string | null;
+  voided_at: string | null;
+};
+
+export type InvoiceLineBillingType = "subscription" | UpgradeBillingTypeDb;
+
+export type SalesInvoiceItemRow = {
+  id: string;
+  invoice_id: string;
+  code: string | null;
+  description: string;
+  billing_type: InvoiceLineBillingType;
+  quantity: number;
+  unit_price_php: number;
+  amount_php: number;
+  apply_on_payment: boolean;
+  sort_order: number;
+};
+
+export type SmsCreditLedgerRow = {
+  id: string;
+  clinic_id: string;
+  delta: number;
+  balance_after: number;
+  reason: "top_up" | "reminder" | "confirmation" | "adjustment";
+  appointment_id: string | null;
+  upgrade_id: string | null;
+  created_at: string;
+};
+
+export type DispensaryBatchRow = {
+  id: string;
+  clinic_id: string;
+  medicine_name: string;
+  generic_name: string | null;
+  lot_number: string | null;
+  expiry_date: string | null;
+  boxes_in_stock: number;
+  tablets_per_box: number;
+  loose_tablets: number;
+  price_per_tablet: number;
+  is_vat_exempt_eligible: boolean;
+  created_at: string;
+};
+
+export type DispensaryDiscountType = "none" | "senior_citizen" | "pwd";
+
+export type DispensarySaleRow = {
+  id: string;
+  clinic_id: string;
+  patient_id: string | null;
+  consultation_id: string | null;
+  items: Json;
+  subtotal: number;
+  discount_type: DispensaryDiscountType;
+  vat_exempt_amount: number;
+  discount_amount: number;
+  total_payable: number;
+  created_by: string | null;
+  created_at: string;
+};
+
 export type PlatformAdminRow = { user_id: string; created_at: string };
 
 export type Database = {
@@ -303,6 +454,18 @@ export type Database = {
         VisitBillRow,
         "clinic_id" | "appointment_id" | "patient_id" | "gross_php" | "patient_due_php" | "payment_method"
       >;
+      upgrade_catalog: Table<UpgradeCatalogRow, "code" | "name" | "billing_type" | "price_php">;
+      clinic_addons: Table<ClinicAddonRow, "clinic_id" | "code" | "monthly_price_php">;
+      clinic_upgrades: Table<ClinicUpgradeRow, "clinic_id" | "code" | "quantity" | "billing_type">;
+      clinic_upgrade_requests: Table<ClinicUpgradeRequestRow, "clinic_id" | "code">;
+      sales_invoices: Table<SalesInvoiceRow, "bill_to_name">;
+      sales_invoice_items: Table<
+        Omit<SalesInvoiceItemRow, "amount_php"> & { amount_php?: number },
+        "invoice_id" | "description" | "billing_type" | "unit_price_php"
+      >;
+      sms_credit_ledger: Table<SmsCreditLedgerRow, "clinic_id" | "delta" | "balance_after" | "reason">;
+      dispensary_batches: Table<DispensaryBatchRow, "clinic_id" | "medicine_name">;
+      dispensary_sales: Table<DispensarySaleRow, "clinic_id">;
     };
     Views: { [_ in never]: never };
     Functions: {
@@ -447,6 +610,24 @@ export type Database = {
         };
         Returns: string;
       };
+      apply_clinic_upgrade: {
+        Args: { p_clinic_id: string; p_code: string; p_quantity?: number; p_invoice_item_id?: string | null; p_actor?: string | null };
+        Returns: ClinicUpgradeRow;
+      };
+      remove_clinic_addon: {
+        Args: { p_clinic_id: string; p_code: string; p_quantity?: number; p_actor?: string | null };
+        Returns: ClinicUpgradeRow;
+      };
+      pay_sales_invoice: {
+        Args: { p_invoice_id: string; p_reference?: string | null; p_actor?: string | null };
+        Returns: SalesInvoiceRow;
+      };
+      request_clinic_upgrade: {
+        Args: { p_clinic_id: string; p_code: string; p_quantity?: number; p_note?: string | null };
+        Returns: ClinicUpgradeRequestRow;
+      };
+      clinic_has_dispensary: { Args: { target_clinic_id: string }; Returns: boolean };
+      clinic_has_templates: { Args: { target_clinic_id: string }; Returns: boolean };
       drive_pending_records: {
         Args: { p_clinic_id: string; p_limit?: number };
         Returns: MedicalRecordRow[];

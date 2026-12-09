@@ -223,3 +223,17 @@ Every Book a demo request is also saved as a **sales lead** (`011_sales_leads.sq
 `submit_sales_lead`). Platform admins work them at `/admin/leads`: status (New → Contacted → Demo
 scheduled → Demo done → Won/Lost), follow-up dates, notes, and **Convert to clinic**, which opens
 `/admin/clinics/new?lead=<id>` prefilled and marks the lead Won. Demo mode keeps leads in memory.
+
+## Add-ons & Done-For-You services (014)
+
+- Catalog: `lib/plans.ts` `UPGRADE_CATALOG`, mirrored in `public.upgrade_catalog`. Monthly add-ons
+  (Dispensary ₱490, SOAP Templates ₱249, Audit Log ₱290, Extra Doctor ₱390, Extra Branch ₱490,
+  Extra 25 GB ₱290), prepaid SMS credits (500 for ₱500, no expiry) and one-time services
+  (Branding ₱2,500, Paper-to-Cloud ₱1,500, Facebook/Google ₱1,000, Privacy Kit ₱1,000, Training ₱1,000).
+- Owners request from **Settings → Add-ons** (`/app/settings/addons`) through the Upgrade Modal
+  (`components/upgrades/upgrade-modal.tsx`). There is no payment gateway: VELTY Solutions collects
+  payment, then **/admin/clinics/[id] → Apply after payment** records a paid `sales_invoices` row and
+  runs `apply_clinic_upgrade()` through `pay_sales_invoice()` (service role only, idempotent per line).
+- `clinic_addons` holds what each clinic pays monthly; one-time services and SMS credits never count
+  toward it. `clinics.max_branches` replaces `plan_max_branches(tier)` for limits: a trigger resets it to
+  the package's branches plus paid Extra Branches when the package changes.

@@ -19,9 +19,16 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requirePlatformAdmin } from "@/lib/admin/auth";
 import { getClinic } from "@/lib/admin/data";
+import { getClinicUpgrades } from "@/lib/admin/upgrades";
+import {
+  ApplyUpgradeForm,
+  BillingTypeBadge,
+  DeclineRequestButton,
+  RemoveAddonButton,
+} from "@/components/admin/upgrade-controls";
 import { roleName } from "@/lib/admin/validate";
 import { formatManilaDate } from "@/lib/format";
-import { PLANS, formatLimit } from "@/lib/plans";
+import { PLANS, formatLimit, upgradeName } from "@/lib/plans";
 import { isDemoModeEnabled } from "@/lib/tenant";
 import { currentTime } from "@/lib/time";
 import { formatGigabytes, formatPeso } from "@/lib/utils";
@@ -53,6 +60,7 @@ async function ClinicDetail({
   const [{ clinicId }, query, admin] = await Promise.all([params, searchParams, requirePlatformAdmin()]);
   const data = await getClinic(admin, clinicId, currentTime());
   if (!data) notFound();
+  const upgrades = await getClinicUpgrades(admin, clinicId);
   const { clinic, members } = data;
   const plan = PLANS[clinic.plan_tier];
   const demo = admin.mode === "demo";
@@ -93,7 +101,9 @@ async function ClinicDetail({
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        <Usage label="Branches allowed" value={formatLimit(clinic.max_branches)} />
+        <Usage label="SMS credits" value={clinic.sms_credits_balance.toLocaleString("en-PH")} />
         <Usage label="Doctors" value={`${clinic.seats.doctors} / ${formatLimit(clinic.max_doctors)}`} />
         <Usage label="Staff (front desk)" value={`${clinic.seats.staff} / ${formatLimit(clinic.max_staff)}`} />
         <Usage
@@ -175,6 +185,99 @@ async function ClinicDetail({
           </Card>
         </div>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Add-ons & Done-For-You services</CardTitle>
+          <CardDescription>
+            Add-ons on top of the package: {formatPeso(upgrades.monthlyAddonsPhp)}/mo. One-time services and SMS
+            credits are invoiced once and never count toward monthly revenue.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-6 lg:grid-cols-2">
+          <div className="space-y-5">
+            {upgrades.requests.length > 0 && (
+              <section className="space-y-2">
+                <h3 className="text-sm font-semibold">Requested by the clinic</h3>
+                <ul className="divide-y rounded-lg border border-amber-200 bg-amber-50/50">
+                  {upgrades.requests.map((request) => (
+                    <li key={request.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
+                      <div className="min-w-0 flex-1">
+                        <p className="font-medium">
+                          {upgradeName(request.code)}
+                          {request.quantity > 1 && ` × ${request.quantity}`}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {formatManilaDate(request.created_at)}
+                          {request.note && ` · “${request.note}”`}
+                        </p>
+                      </div>
+                      <DeclineRequestButton clinicId={clinic.id} requestId={request.id} />
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-xs text-muted-foreground">
+                  Once the clinic pays, apply it below. Applying closes the request.
+                </p>
+              </section>
+            )}
+            <section className="space-y-2">
+              <h3 className="text-sm font-semibold">Active monthly add-ons</h3>
+              {upgrades.addons.length === 0 ? (
+                <p className="text-sm text-muted-foreground">None yet.</p>
+              ) : (
+                <ul className="divide-y rounded-lg border">
+                  {upgrades.addons.map((addon) => (
+                    <li key={addon.code} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
+                      <div className="min-w-0 flex-1">
+                        <p className="font-medium">
+                          {upgradeName(addon.code)}
+                          {addon.quantity > 1 && ` × ${addon.quantity}`}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {formatPeso(Number(addon.monthly_price_php) * addon.quantity)}/mo · since {formatManilaDate(addon.started_at)}
+                        </p>
+                      </div>
+                      <RemoveAddonButton clinicId={clinic.id} code={addon.code} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+            <section className="space-y-2">
+              <h3 className="text-sm font-semibold">History</h3>
+              {upgrades.history.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Nothing applied yet.</p>
+              ) : (
+                <ul className="space-y-1.5 text-sm">
+                  {upgrades.history.map((row) => (
+                    <li key={row.id} className="flex flex-wrap items-center gap-2">
+                      <span className="text-muted-foreground tabular-nums">{formatManilaDate(row.applied_at)}</span>
+                      <span>
+                        {row.action === "removed" ? "Stopped" : "Applied"} {upgradeName(row.code)}
+                        {row.quantity > 1 && ` × ${row.quantity}`}
+                      </span>
+                      {row.action === "applied" && <BillingTypeBadge code={row.code} />}
+                      {row.action === "applied" && Number(row.amount_php) > 0 && (
+                        <span className="text-muted-foreground">{formatPeso(Number(row.amount_php))}</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {upgrades.invoices.length > 0 && (
+                <p className="text-xs text-muted-foreground">
+                  Invoices: {upgrades.invoices.map((invoice) => `${invoice.invoice_no} (${invoice.status})`).join(", ")}
+                </p>
+              )}
+            </section>
+          </div>
+          <section className="space-y-2">
+            <h3 className="text-sm font-semibold">Apply after payment</h3>
+            <ApplyUpgradeForm clinicId={clinic.id} />
+          </section>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

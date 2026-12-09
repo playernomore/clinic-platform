@@ -54,12 +54,13 @@ export const MAX_SERVICES = 20;
 export const MAX_HMOS = 30;
 
 /** What each package can edit on its website. */
-export function siteFeatures(tier: PlanTier, maxDoctors: number) {
+export function siteFeatures(tier: PlanTier, maxDoctors: number, maxBranches: number = PLANS[tier].maxBranches) {
   return {
     gallery: hasPage(tier, "gallery"),
     maxGallery: hasPage(tier, "gallery") ? PLANS[tier].maxGalleryPhotos : 0,
     branchPages: hasPage(tier, "branches"),
-    maxBranches: PLANS[tier].maxBranches,
+    // clinics.max_branches: the package's branches plus any Extra Branch add-ons.
+    maxBranches: Math.max(maxBranches, 1),
     maxDoctors: Math.min(maxDoctors, 50),
   };
 }
@@ -141,10 +142,10 @@ function uniqueId(base: string, used: Set<string>): string {
   return id;
 }
 
-export function normalizeSiteDraft(raw: unknown, tier: PlanTier, maxDoctors: number): Result {
+export function normalizeSiteDraft(raw: unknown, tier: PlanTier, maxDoctors: number, maxBranches?: number): Result {
   try {
     const draft = record(raw);
-    const features = siteFeatures(tier, maxDoctors);
+    const features = siteFeatures(tier, maxDoctors, maxBranches);
 
     const primaryColor = String(draft.primaryColor ?? "");
     const accentColor = String(draft.accentColor ?? "");
@@ -197,7 +198,7 @@ export function normalizeSiteDraft(raw: unknown, tier: PlanTier, maxDoctors: num
     });
     if (!branches.length) throw new DraftError("Add at least one branch (your clinic's location).");
     if (branches.length > features.maxBranches) {
-      throw new DraftError(`Package ${tier} includes ${features.maxBranches} branch${features.maxBranches === 1 ? "" : "es"}. Remove the extra or ask us to upgrade your package.`);
+      throw new DraftError(`Package ${tier} includes ${features.maxBranches} branch${features.maxBranches === 1 ? "" : "es"}. Remove the extra, or add an Extra Branch in Add-ons.`);
     }
 
     const doctorIds = new Set<string>();

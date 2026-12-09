@@ -1,5 +1,6 @@
 import type { ClinicRow, ClinicStatus, Json, MemberRole, PlanTier, PublicClinic } from "@/types/database";
 import { DEMO_TENANTS } from "@/lib/demo-tenants";
+import { PLANS } from "@/lib/plans";
 import { DEMO_STAFF_USER_ID } from "@/lib/staff/session";
 import { memberLimitError, ownerGuardError, type MemberLike } from "@/lib/settings/limits";
 
@@ -65,6 +66,20 @@ const SEED_ROSTER: Record<PlanTier, [email: string, role: MemberRole][]> = {
   ],
 };
 
+/** 014 fields a new clinic starts with (matches the column defaults and max_branches trigger). */
+export function serviceDefaults(tier: PlanTier) {
+  return {
+    has_dispensary: false,
+    has_custom_templates: false,
+    has_audit_logs: false,
+    sms_credits_balance: 0,
+    max_branches: PLANS[tier].maxBranches,
+    rx_logo_path: null,
+    clinic_address: null,
+    clinic_phone: null,
+  };
+}
+
 export const DEMO_SALES_EMAIL = "sales@demo.clinic.test";
 
 function memberId(): string {
@@ -83,6 +98,7 @@ function seed(): Registry {
       reports_addon_enabled: tenant.plan_tier === "C",
       billing_addon_enabled: tenant.plan_tier === "C",
       billing_vat_registered: false,
+      ...serviceDefaults(tenant.plan_tier),
       created_at: "2026-08-01T00:00:00.000Z",
     });
     const roster: DemoMember[] = [
@@ -206,6 +222,14 @@ export type DemoClinicPatch = Partial<
     | "reports_addon_enabled"
     | "billing_addon_enabled"
     | "billing_vat_registered"
+    | "has_dispensary"
+    | "has_custom_templates"
+    | "has_audit_logs"
+    | "sms_credits_balance"
+    | "max_branches"
+    | "rx_logo_path"
+    | "clinic_address"
+    | "clinic_phone"
     | "status"
     | "theme_config"
   >

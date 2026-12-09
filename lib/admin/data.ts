@@ -10,8 +10,11 @@ import {
   demoMembers,
   demoUpdateClinic,
   demoUpdateMember,
+  serviceDefaults,
 } from "@/lib/demo/clinic-registry";
 import { demoLogAudit, demoUsedBytes } from "@/lib/demo/staff-store";
+import { demoAddonQuantity } from "@/lib/demo/upgrade-store";
+import { PLANS } from "@/lib/plans";
 import {
   LIMIT_MESSAGES,
   checkPackageChange,
@@ -155,6 +158,7 @@ export async function createClinic(admin: PlatformAdmin, input: NewClinicInput, 
     reports_addon_enabled: false,
     billing_addon_enabled: false,
     billing_vat_registered: false,
+    ...serviceDefaults(input.tier),
     theme_config: starterTheme({ tier: input.tier, specialty: input.specialty, city: input.city }),
     status: "active" as ClinicStatus,
   };
@@ -212,7 +216,9 @@ export async function changePackage(
     drive_sync_enabled: change.drive_sync_enabled,
   };
   if (admin.mode === "demo") {
-    demoUpdateClinic(clinicId, patch);
+    // The database trigger does this in Supabase: package branches + Extra Branch add-ons.
+    const max_branches = Math.min(999, PLANS[change.tier].maxBranches + demoAddonQuantity(clinicId, "addon_extra_branch"));
+    demoUpdateClinic(clinicId, { ...patch, max_branches });
   } else {
     const { error } = await createAdminClient().from("clinics").update(patch).eq("id", clinicId);
     if (error) return fail("The package could not be saved.");

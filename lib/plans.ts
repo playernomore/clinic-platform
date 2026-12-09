@@ -123,3 +123,167 @@ export const ADDONS = {
     includedIn: [] as PlanTier[],
   },
 } as const;
+
+// -----------------------------------------------------------------------------
+// 014: Software add-ons and Done-For-You setup services. Mirrors
+// public.upgrade_catalog; apply_clinic_upgrade() does what `effect` says.
+// -----------------------------------------------------------------------------
+
+export type UpgradeBillingType = "recurring" | "prepaid" | "one_time";
+
+export type UpgradeCode =
+  | "addon_dispensary"
+  | "addon_custom_templates"
+  | "addon_audit_logs"
+  | "addon_sms_500"
+  | "addon_extra_doctor"
+  | "addon_extra_branch"
+  | "addon_storage_25gb"
+  | "service_setup_branding"
+  | "service_data_encoding"
+  | "service_social_booking"
+  | "service_privacy_kit"
+  | "service_staff_training";
+
+export type UpgradeItem = {
+  code: UpgradeCode;
+  name: string;
+  billingType: UpgradeBillingType;
+  pricePhp: number;
+  priceLabel: string;
+  /** One line for the Upgrade Modal and the admin panel. */
+  effect: string;
+  /** On/off add-ons can be bought once; the others stack. */
+  stackable: boolean;
+};
+
+export const STORAGE_ADDON_BYTES = 26843545600;
+export const SMS_CREDITS_PER_PACK = 500;
+
+export const UPGRADE_CATALOG: Record<UpgradeCode, UpgradeItem> = {
+  addon_dispensary: {
+    code: "addon_dispensary",
+    name: "In-Clinic Dispensary & Medicine Inventory",
+    billingType: "recurring",
+    pricePhp: 490,
+    priceLabel: "₱490/mo",
+    effect: "Lot/batch stock with FEFO expiry warnings, box-to-tablet conversion, Senior/PWD checkout and charge slips.",
+    stackable: false,
+  },
+  addon_custom_templates: {
+    code: "addon_custom_templates",
+    name: "Specialty SOAP Templates",
+    billingType: "recurring",
+    pricePhp: 249,
+    priceLabel: "₱249/mo",
+    effect: "1-click SOAP templates for General Medicine, Pediatrics, OB-GYN, Dermatology and Dental. Included in Package B and C.",
+    stackable: false,
+  },
+  addon_audit_logs: {
+    code: "addon_audit_logs",
+    name: "RA 10173 Privacy & Audit Log",
+    billingType: "recurring",
+    pricePhp: 290,
+    priceLabel: "₱290/mo",
+    effect: "Searchable log of who viewed, edited, printed or downloaded each patient chart.",
+    stackable: false,
+  },
+  addon_sms_500: {
+    code: "addon_sms_500",
+    name: "500 SMS Reminder Credits",
+    billingType: "prepaid",
+    pricePhp: 500,
+    priceLabel: "₱500 prepaid",
+    effect: "Adds 500 SMS credits for appointment reminders. Credits never expire.",
+    stackable: true,
+  },
+  addon_extra_doctor: {
+    code: "addon_extra_doctor",
+    name: "Extra Doctor Seat",
+    billingType: "recurring",
+    pricePhp: 390,
+    priceLabel: "₱390/mo",
+    effect: "One more active doctor account.",
+    stackable: true,
+  },
+  addon_extra_branch: {
+    code: "addon_extra_branch",
+    name: "Extra Branch",
+    billingType: "recurring",
+    pricePhp: 490,
+    priceLabel: "₱490/mo",
+    effect: "One more branch on the website, booking and queue.",
+    stackable: true,
+  },
+  addon_storage_25gb: {
+    code: "addon_storage_25gb",
+    name: "Extra 25 GB Storage",
+    billingType: "recurring",
+    pricePhp: 290,
+    priceLabel: "₱290/mo",
+    effect: "25 GB more for patient files and website images.",
+    stackable: true,
+  },
+  service_setup_branding: {
+    code: "service_setup_branding",
+    name: "Clinic Portal & Branding Setup",
+    billingType: "one_time",
+    pricePhp: 2500,
+    priceLabel: "₱2,500 one-time",
+    effect: "We set up your logo, colors, doctors, services and Rx letterhead for you.",
+    stackable: false,
+  },
+  service_data_encoding: {
+    code: "service_data_encoding",
+    name: "Paper-to-Cloud Patient Encoding",
+    billingType: "one_time",
+    pricePhp: 1500,
+    priceLabel: "₱1,500 per 100–300 records",
+    effect: "We encode your paper patient records into VELTYCare.",
+    stackable: true,
+  },
+  service_social_booking: {
+    code: "service_social_booking",
+    name: 'Facebook "Book Now" & Google Maps Setup',
+    billingType: "one_time",
+    pricePhp: 1000,
+    priceLabel: "₱1,000 one-time",
+    effect: "We connect your Facebook Page button and Google Business Profile to your booking page.",
+    stackable: false,
+  },
+  service_privacy_kit: {
+    code: "service_privacy_kit",
+    name: "RA 10173 Clinic Privacy Starter Kit",
+    billingType: "one_time",
+    pricePhp: 1000,
+    priceLabel: "₱1,000 one-time",
+    effect: "Reception privacy notice and Data Processing Agreement, prepared for your clinic.",
+    stackable: false,
+  },
+  service_staff_training: {
+    code: "service_staff_training",
+    name: "Staff & Secretary Training Session",
+    billingType: "one_time",
+    pricePhp: 1000,
+    priceLabel: "₱1,000 one-time",
+    effect: "A guided session for your front desk and doctors.",
+    stackable: true,
+  },
+};
+
+export const UPGRADE_LIST: UpgradeItem[] = Object.values(UPGRADE_CATALOG);
+export const ADDON_UPGRADES = UPGRADE_LIST.filter((item) => item.code.startsWith("addon_"));
+export const SERVICE_UPGRADES = UPGRADE_LIST.filter((item) => item.code.startsWith("service_"));
+
+export function isUpgradeCode(value: unknown): value is UpgradeCode {
+  return typeof value === "string" && value in UPGRADE_CATALOG;
+}
+
+/** Specialty SOAP templates: the add-on, or Package B/C. Mirrors clinic_has_templates(). */
+export function hasTemplates(clinic: { plan_tier: PlanTier; has_custom_templates: boolean }): boolean {
+  return clinic.has_custom_templates || clinic.plan_tier !== "A";
+}
+
+export function upgradeName(code: string): string {
+  return isUpgradeCode(code) ? UPGRADE_CATALOG[code].name : code;
+}

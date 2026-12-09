@@ -50,11 +50,11 @@ const RPC_ERRORS: Record<string, string> = {
 
 export async function saveSite(ctx: StaffContext, draft: unknown, now: Date): Promise<SettingsResult> {
   if (ctx.role !== "owner") return { ok: false, message: RPC_ERRORS.forbidden };
-  const normalized = normalizeSiteDraft(draft, ctx.clinic.plan_tier, ctx.clinic.max_doctors);
+  const normalized = normalizeSiteDraft(draft, ctx.clinic.plan_tier, ctx.clinic.max_doctors, ctx.clinic.max_branches);
   if (!normalized.ok) return { ok: false, message: normalized.error };
 
   const before = ctx.clinic.theme_config;
-  if (!siteFeatures(ctx.clinic.plan_tier, ctx.clinic.max_doctors).gallery) {
+  if (!siteFeatures(ctx.clinic.plan_tier, ctx.clinic.max_doctors, ctx.clinic.max_branches).gallery) {
     // No Gallery page on this package (e.g. after a downgrade): keep the saved
     // photos untouched so they come back on an upgrade.
     const previous = before && typeof before === "object" && !Array.isArray(before) ? before.gallery : undefined;
