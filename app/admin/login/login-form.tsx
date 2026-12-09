@@ -12,8 +12,6 @@ import { adminSignIn, enterAdminDemo, type AdminLoginState } from "./actions";
 
 const initialState: AdminLoginState = { error: null };
 
-const inputClass = "border-slate-700 bg-slate-900 text-slate-100 placeholder:text-slate-500";
-
 export function AdminLoginForm({ supabaseReady, demo }: { supabaseReady: boolean; demo: boolean }) {
   const searchParams = useSearchParams();
   const next = searchParams.get("next") ?? "/admin";
@@ -27,11 +25,11 @@ export function AdminLoginForm({ supabaseReady, demo }: { supabaseReady: boolean
   return (
     <div className="grid gap-5">
       {demo && (
-        <form action={enterAdminDemo} className="grid gap-2 rounded-lg border border-teal-500/30 bg-teal-500/10 p-3">
+        <form action={enterAdminDemo} className="grid gap-2 rounded-md border bg-muted/40 p-3">
           <input type="hidden" name="next" value={next} />
-          <p className="text-sm font-medium text-teal-100">Demo control center</p>
-          <p className="text-xs text-slate-400">Demo clinics and leads, kept in memory only.</p>
-          <Button type="submit" className="bg-teal-500 text-slate-950 hover:bg-teal-400">
+          <p className="text-sm font-medium">Demo control center</p>
+          <p className="text-xs text-muted-foreground">Demo clinics and leads, kept in memory only.</p>
+          <Button type="submit" variant="outline">
             Enter demo control center
           </Button>
         </form>
@@ -39,7 +37,7 @@ export function AdminLoginForm({ supabaseReady, demo }: { supabaseReady: boolean
       <form action={formAction} className="grid gap-4">
         <input type="hidden" name="next" value={next} />
         <div className="grid gap-2">
-          <Label htmlFor="admin-email" className="text-slate-300">
+          <Label htmlFor="admin-email">
             Work email
           </Label>
           <Input
@@ -49,16 +47,15 @@ export function AdminLoginForm({ supabaseReady, demo }: { supabaseReady: boolean
             autoComplete="username"
             required
             disabled={!supabaseReady}
-            className={inputClass}
           />
         </div>
         <div className="grid gap-2">
           <div className="flex items-center justify-between">
-            <Label htmlFor="admin-password" className="text-slate-300">
+            <Label htmlFor="admin-password">
               Password
             </Label>
             {supabaseReady && (
-              <Link href={RESET_PATHS.admin.forgot} className="text-sm text-slate-400 hover:text-slate-200 hover:underline">
+              <Link href={RESET_PATHS.admin.forgot} className="text-sm text-muted-foreground hover:underline">
                 Forgot password?
               </Link>
             )}
@@ -70,23 +67,21 @@ export function AdminLoginForm({ supabaseReady, demo }: { supabaseReady: boolean
             autoComplete="current-password"
             required
             disabled={!supabaseReady}
-            className={inputClass}
           />
         </div>
         {error && (
-          <p role="alert" className="text-sm text-red-400">
+          <p role="alert" className="text-sm text-destructive">
             {error}
           </p>
         )}
         <Button
           type="submit"
           disabled={pending || !supabaseReady}
-          className="bg-slate-100 text-slate-950 hover:bg-white"
         >
           {pending ? "Signing in…" : "Sign in"}
         </Button>
         {!supabaseReady && (
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted-foreground">
             Staff accounts need Supabase. Until it is connected, use the demo control center.
           </p>
         )}

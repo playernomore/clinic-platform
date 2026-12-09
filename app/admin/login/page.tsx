@@ -23,7 +23,7 @@ export default function AdminLoginPage() {
   const demo = isDemoStaffEnabled();
 
   return (
-    <AdminAuthShell title="Staff sign-in" subtitle={`Control center for the ${BRAND.company} team.`}>
+    <AdminAuthShell title="Staff login" subtitle={`For the ${BRAND.company} team.`}>
       <Suspense fallback={<div className="h-56" />}>
         <AlreadySignedIn />
         <AdminLoginForm supabaseReady={supabaseReady} demo={demo} />

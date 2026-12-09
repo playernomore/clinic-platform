@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function AdminForgotPasswordPage() {
   return (
-    <AdminAuthShell title="Forgot password" subtitle="We'll email you a link to set a new one.">
+    <AdminAuthShell title="Reset your password" subtitle="We'll email you a link to choose a new one.">
       <ForgotPasswordForm audience="admin" enabled={isSupabaseConfigured()} />
     </AdminAuthShell>
   );

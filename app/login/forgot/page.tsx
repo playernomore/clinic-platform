@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Reset your password", robots: { inde
 
 export default function ForgotPasswordPage() {
   return (
-    <ClinicAuthCard title="Forgot password" description="We'll email you a link to set a new one.">
+    <ClinicAuthCard title="Reset your password" description="We'll email you a link to choose a new one.">
       <ForgotPasswordForm audience="clinic" enabled={isSupabaseConfigured()} />
     </ClinicAuthCard>
   );
