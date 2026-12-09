@@ -558,6 +558,20 @@ export type Database = {
         };
         Returns: string;
       };
+      /** 020: service role. Returns { dry_run, rows, inserted, skipped, errors: [{ row, error }] }. */
+      admin_import_patients: {
+        Args: { p_clinic_id: string; p_rows: Json; p_dry_run?: boolean; p_actor?: string | null };
+        Returns: Json;
+      };
+      admin_import_medicines: {
+        Args: { p_clinic_id: string; p_rows: Json; p_dry_run?: boolean; p_actor?: string | null };
+        Returns: Json;
+      };
+      /** 020: owners. Stores theme_config.privacy. */
+      set_clinic_privacy_contact: {
+        Args: { p_clinic_id: string; p_dpo_name: string; p_dpo_email: string | null; p_dpo_phone: string | null };
+        Returns: Json;
+      };
       /** 019: service role. Balance after, or null when the SMS must not be sent. */
       spend_sms_credits: {
         Args: { p_clinic_id: string; p_booking_ref: string; p_reason: "confirmation" | "reminder"; p_credits?: number };

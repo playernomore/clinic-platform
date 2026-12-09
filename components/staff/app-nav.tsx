@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, CloudUpload, FileSignature, Globe, PackagePlus, LayoutDashboard, ListOrdered, Pill, Receipt, ShieldCheck, UserCog, Users } from "lucide-react";
+import { BarChart3, CloudUpload, FileSignature, Globe, LayoutDashboard, ListOrdered, Lock, PackagePlus, Pill, Receipt, ShieldCheck, UserCog, Users } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -23,6 +23,7 @@ const OWNER_LINKS = [
   { href: "/app/settings/site", label: "Website", icon: Globe, exact: false },
   { href: "/app/settings/staff", label: "Staff", icon: UserCog, exact: false },
   { href: "/app/audit", label: "Audit log", icon: ShieldCheck, exact: false },
+  { href: "/app/settings/privacy", label: "Privacy", icon: Lock, exact: false },
   { href: "/app/settings/backup", label: "Backup", icon: CloudUpload, exact: false },
   { href: "/app/settings/addons", label: "Add-ons", icon: PackagePlus, exact: false },
 ];

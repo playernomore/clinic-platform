@@ -55,6 +55,8 @@ export type ClinicTheme = {
   selfWalkIns: boolean;
   /** 019: SMS confirmations and reminders in English or Taglish. Email stays English. */
   smsLanguage: "en" | "taglish";
+  /** 020: Data Protection Officer for the printable privacy kit (Settings > Privacy). */
+  privacy: { dpoName: string; dpoEmail: string | null; dpoPhone: string | null } | null;
   hmos: string[];
   services: ClinicService[];
   gallery: GalleryItem[];
@@ -172,6 +174,7 @@ export function parseThemeConfig(raw: Json): ClinicTheme {
     manageCutoffHours: asCutoffHours(theme.manageCutoffHours),
     selfWalkIns: theme.selfWalkIns !== false,
     smsLanguage: theme.smsLanguage === "taglish" ? "taglish" : "en",
+    privacy: parsePrivacy(theme.privacy),
     hmos: asStringList(theme.hmos),
     services: asList(theme.services, (row) => {
       const name = asString(row.name);
@@ -264,4 +267,13 @@ export function displayHours(theme: ClinicTheme, branchId: string | null = null)
   const branch = theme.branches.find((item) => item.id === branchId);
   if (branch?.schedule.length) return describeSchedule(branch.schedule);
   return theme.hours.length ? theme.hours : describeSchedule(theme.schedule);
+}
+
+function parsePrivacy(raw: unknown): ClinicTheme["privacy"] {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const row = raw as Record<string, unknown>;
+  const dpoName = typeof row.dpoName === "string" ? row.dpoName.trim() : "";
+  if (!dpoName) return null;
+  const opt = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : null);
+  return { dpoName, dpoEmail: opt(row.dpoEmail), dpoPhone: opt(row.dpoPhone) };
 }

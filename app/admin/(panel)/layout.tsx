@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Inbox, LayoutGrid, Plus } from "lucide-react";
+import { FileText, Inbox, LayoutGrid, Plus } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -32,6 +32,11 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
                 <Suspense fallback={null}>
                   <NewLeadsBadge />
                 </Suspense>
+              </Link>
+            </Button>
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/admin/quotes">
+                <FileText aria-hidden /> Quotes
               </Link>
             </Button>
             <Button asChild variant="ghost" size="sm">

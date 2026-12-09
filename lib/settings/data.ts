@@ -60,6 +60,11 @@ export async function saveSite(ctx: StaffContext, draft: unknown, now: Date): Pr
     const previous = before && typeof before === "object" && !Array.isArray(before) ? before.gallery : undefined;
     normalized.theme = { ...(normalized.theme as Record<string, Json>), gallery: Array.isArray(previous) ? previous : [] };
   }
+  // 020: the privacy contact is saved from Settings > Privacy, not the site editor.
+  const privacy = before && typeof before === "object" && !Array.isArray(before) ? before.privacy : undefined;
+  if (privacy && typeof privacy === "object" && !Array.isArray(privacy)) {
+    normalized.theme = { ...(normalized.theme as Record<string, Json>), privacy };
+  }
   if (ctx.mode === "demo") {
     demoSetTheme(ctx.clinic.id, normalized.theme);
     await logAudit(ctx, "clinic.site_updated", "clinics", ctx.clinic.id, {}, now);
