@@ -292,3 +292,16 @@ scheduled → Demo done → Won/Lost), follow-up dates, notes, and **Convert to 
   Bot checks: honeypot, fill time, per-IP throttle and Turnstile (action `checkin`) when configured.
 - **Queue → Lobby QR poster** prints an A4 PDF per branch. Self check-ins show a "QR check-in" badge on the queue
   and are logged in the audit trail.
+
+## In-Clinic Dispensary add-on (018)
+
+- **/app/dispensary** (shown when `has_dispensary` is on; otherwise an Upgrade Modal for owners). Stock is kept per
+  batch (lot, expiry, sealed boxes, loose tablets, price per tablet). Batches expiring within 60 days are amber,
+  expired ones red and never sold. **Open box** turns a sealed box into loose tablets; **Adjust / Write off** needs a reason.
+- Checkout takes tablets first-expiry-first-out across batches (loose first, opening boxes as needed) inside
+  `dispense_sale()`, all or nothing. Senior Citizen / PWD: on eligible medicines, VAT-exempt when the clinic is
+  VAT-registered, then 20% off (same math as visit billing); the ID number is required.
+- Doctors press **Send to dispensary** on a saved prescription: the checkout opens with that patient and the in-stock
+  medicines the Rx names (quantity from `#20`, `x 21` or `30 tabs`, on the drug line or its Sig line).
+- Each sale prints an A5 **charge slip** (`/api/dispensary/sales/[id]/slip`): medicines and amounts only, patient
+  initials (full name only on a Senior/PWD sale). Stock writes go only through the audited functions.

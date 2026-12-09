@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { isClinician } from "@/lib/consult/notes";
+import { hasDispensary } from "@/lib/dispensary/data";
 import { ageOn, formatManilaDate, formatManilaTime } from "@/lib/format";
 import { STATUS_LABEL, branchPrefixes, ticketLabel } from "@/lib/queue/rules";
 import { isUuid } from "@/lib/records/rules";
@@ -196,7 +197,12 @@ async function Consult({ params }: { params: Promise<{ appointmentId: string }> 
                 <CardTitle>This visit</CardTitle>
               </CardHeader>
               <CardContent>
-                <NoteTimeline notes={thisVisit} canPrint empty="Nothing written for this visit yet." />
+                <NoteTimeline
+                  notes={thisVisit}
+                  canPrint
+                  dispensary={hasDispensary(ctx)}
+                  empty="Nothing written for this visit yet."
+                />
               </CardContent>
             </Card>
           )}

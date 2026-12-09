@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, CloudUpload, FileSignature, Globe, PackagePlus, LayoutDashboard, ListOrdered, Receipt, ShieldCheck, UserCog, Users } from "lucide-react";
+import { BarChart3, CloudUpload, FileSignature, Globe, PackagePlus, LayoutDashboard, ListOrdered, Pill, Receipt, ShieldCheck, UserCog, Users } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -28,17 +28,39 @@ const OWNER_LINKS = [
 ];
 
 /** owner: adds website and staff settings, the audit log and Drive backup. */
-export function AppNav({ owner = false, clinician = false }: { owner?: boolean; clinician?: boolean }) {
-  return <NavLinks pathname={usePathname()} owner={owner} clinician={clinician} />;
+export function AppNav({
+  owner = false,
+  clinician = false,
+  dispensary = false,
+}: {
+  owner?: boolean;
+  clinician?: boolean;
+  /** 018: the In-Clinic Dispensary add-on is active. */
+  dispensary?: boolean;
+}) {
+  return <NavLinks pathname={usePathname()} owner={owner} clinician={clinician} dispensary={dispensary} />;
 }
 
 /** Same links without the active state, while the pathname streams in. */
 export function AppNavFallback() {
-  return <NavLinks pathname={null} owner={false} clinician={false} />;
+  return <NavLinks pathname={null} owner={false} clinician={false} dispensary={false} />;
 }
 
-function NavLinks({ pathname, owner, clinician }: { pathname: string | null; owner: boolean; clinician: boolean }) {
-  const links = [...LINKS, ...(clinician ? CLINICIAN_LINKS : []), ...(owner ? OWNER_LINKS : [])];
+function NavLinks({
+  pathname,
+  owner,
+  clinician,
+  dispensary,
+}: {
+  pathname: string | null;
+  owner: boolean;
+  clinician: boolean;
+  dispensary: boolean;
+}) {
+  const links = [
+    ...LINKS,
+    ...(dispensary ? [{ href: "/app/dispensary", label: "Dispensary", icon: Pill, exact: false }] : []),
+    ...(clinician ? CLINICIAN_LINKS : []), ...(owner ? OWNER_LINKS : [])];
   return (
     <nav aria-label="Clinic app" className="flex gap-1 overflow-x-auto">
       {links.map(({ href, label, icon: Icon, exact }) => {
