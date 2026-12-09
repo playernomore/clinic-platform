@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 
+import { hasDispensary } from "@/lib/dispensary/data";
 import { AppNav, AppNavFallback } from "@/components/staff/app-nav";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -56,7 +57,13 @@ async function ActiveClinic() {
 
 async function RoleNav() {
   const ctx = await getStaffContext();
-  return <AppNav owner={ctx?.role === "owner"} clinician={ctx?.role === "owner" || ctx?.role === "doctor"} />;
+  return (
+    <AppNav
+      owner={ctx?.role === "owner"}
+      clinician={ctx?.role === "owner" || ctx?.role === "doctor"}
+      dispensary={ctx ? hasDispensary(ctx) : false}
+    />
+  );
 }
 
 async function AdminLink() {

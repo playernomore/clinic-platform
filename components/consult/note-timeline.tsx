@@ -1,4 +1,5 @@
-import { Printer } from "lucide-react";
+import Link from "next/link";
+import { Pill, Printer } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,12 +13,15 @@ export function NoteTimeline({
   canPrint,
   empty,
   visitLabel,
+  dispensary = false,
 }: {
   notes: MedicalRecordRow[];
   canPrint: boolean;
   empty: string;
   /** Optional "visit on …" line per note (for the chart's history view). */
   visitLabel?: (note: MedicalRecordRow) => string | null;
+  /** 018: show "Send to dispensary" on prescriptions. */
+  dispensary?: boolean;
 }) {
   if (!notes.length) return <p className="text-sm text-muted-foreground">{empty}</p>;
   return (
@@ -32,8 +36,15 @@ export function NoteTimeline({
             <span className="text-xs text-muted-foreground">
               {formatManilaDate(note.created_at)} · {formatManilaTime(note.created_at)}
             </span>
-            {canPrint && (
+            {dispensary && note.record_type === "prescription" && (
               <Button variant="ghost" size="sm" className="ml-auto" asChild>
+                <Link href={`/app/dispensary?rx=${note.id}`}>
+                  <Pill aria-hidden /> Send to dispensary
+                </Link>
+              </Button>
+            )}
+            {canPrint && (
+              <Button variant="ghost" size="sm" className={dispensary && note.record_type === "prescription" ? "" : "ml-auto"} asChild>
                 <a href={`/api/records/${note.id}/pdf`} target="_blank" rel="noreferrer">
                   <Printer aria-hidden /> Print
                 </a>

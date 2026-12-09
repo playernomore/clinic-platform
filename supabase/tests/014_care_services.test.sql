@@ -129,7 +129,8 @@ SET ROLE service_role;
 SELECT apply_clinic_upgrade(:B, 'addon_dispensary');
 RESET ROLE;
 SET ROLE authenticated;
-INSERT INTO dispensary_batches (clinic_id, medicine_name, boxes_in_stock, tablets_per_box, price_per_tablet) VALUES (:B, 'Paracetamol 500mg', 2, 100, 2.50);
+-- (018 removed direct writes: stock goes through dispensary_receive_stock.)
+SELECT dispensary_receive_stock(:B, 'Cetirizine 10mg', NULL, 'C1', (CURRENT_DATE + 365), 2, 100, 2.50);
 SELECT pg_temp.check((SELECT count(*) = 1 FROM dispensary_batches), 'B reads its stock');
 SELECT set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-0000000000a1', false);
 SELECT pg_temp.check((SELECT count(*) = 0 FROM dispensary_batches), 'A sees none');

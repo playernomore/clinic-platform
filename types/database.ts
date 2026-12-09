@@ -422,6 +422,9 @@ export type DispensarySaleRow = {
   items: Json;
   subtotal: number;
   discount_type: DispensaryDiscountType;
+  /** 018: Senior Citizen / PWD ID number, and the clinic's running sale number. */
+  discount_id?: string | null;
+  sale_number?: number | null;
   vat_exempt_amount: number;
   discount_amount: number;
   total_payable: number;
@@ -666,6 +669,37 @@ export type Database = {
         Returns: Json;
       };
       public_queue_board: { Args: { p_clinic_id: string; p_branch?: string | null }; Returns: Json };
+      /** 018: dispensary. */
+      dispensary_receive_stock: {
+        Args: {
+          p_clinic_id: string;
+          p_medicine: string;
+          p_generic: string | null;
+          p_lot: string | null;
+          p_expiry: string;
+          p_boxes: number;
+          p_tablets_per_box: number;
+          p_price_per_tablet: number;
+          p_vat_exempt_eligible?: boolean;
+        };
+        Returns: DispensaryBatchRow;
+      };
+      dispensary_open_box: { Args: { p_batch_id: string }; Returns: DispensaryBatchRow };
+      dispensary_adjust_stock: {
+        Args: { p_batch_id: string; p_boxes: number; p_loose: number; p_reason: string };
+        Returns: DispensaryBatchRow;
+      };
+      dispense_sale: {
+        Args: {
+          p_clinic_id: string;
+          p_items: Json;
+          p_discount_type?: string;
+          p_discount_id?: string | null;
+          p_patient_id?: string | null;
+          p_appointment_id?: string | null;
+        };
+        Returns: DispensarySaleRow;
+      };
       clinic_has_dispensary: { Args: { target_clinic_id: string }; Returns: boolean };
       clinic_has_templates: { Args: { target_clinic_id: string }; Returns: boolean };
       drive_pending_records: {

@@ -13,7 +13,14 @@ import type { StaffContext } from "./context";
  * Logging never blocks the action it describes: failures are reported to the
  * server log only.
  */
-export type AuditTarget = "patients" | "appointments" | "medical_records" | "clinics" | "audit_logs" | "clinic_members";
+export type AuditTarget =
+  | "patients"
+  | "appointments"
+  | "medical_records"
+  | "clinics"
+  | "audit_logs"
+  | "clinic_members"
+  | "dispensary_sales";
 
 export async function logAudit(
   ctx: StaffContext,
