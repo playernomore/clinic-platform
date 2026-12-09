@@ -1,18 +1,21 @@
 "use client";
 
 import { useActionState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { LINK_EXPIRED_MESSAGE, RESET_PATHS } from "@/lib/auth/password";
 import { signIn, type LoginState } from "./actions";
 
 const initialState: LoginState = { error: null };
 
-export function LoginForm() {
+export function LoginForm({ canReset = false }: { canReset?: boolean }) {
   const searchParams = useSearchParams();
   const [state, formAction, pending] = useActionState(signIn, initialState);
+  const error = state.error ?? (searchParams.get("error") === "link" ? LINK_EXPIRED_MESSAGE : null);
 
   return (
     <form action={formAction} className="grid gap-4">
@@ -22,7 +25,14 @@ export function LoginForm() {
         <Input id="email" name="email" type="email" autoComplete="email" required />
       </div>
       <div className="grid gap-2">
-        <Label htmlFor="password">Password</Label>
+        <div className="flex items-center justify-between">
+          <Label htmlFor="password">Password</Label>
+          {canReset && (
+            <Link href={RESET_PATHS.clinic.forgot} className="text-sm text-muted-foreground hover:underline">
+              Forgot password?
+            </Link>
+          )}
+        </div>
         <Input
           id="password"
           name="password"
@@ -31,9 +41,9 @@ export function LoginForm() {
           required
         />
       </div>
-      {state.error && (
+      {error && (
         <p role="alert" className="text-sm text-destructive">
-          {state.error}
+          {error}
         </p>
       )}
       <Button type="submit" disabled={pending}>

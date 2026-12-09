@@ -441,7 +441,9 @@ export async function adminSetMemberActive(
 /** Invite by email, or reuse the existing account with that email. */
 export async function inviteUser(email: string): Promise<{ ok: true; userId: string } | { ok: false; message: string }> {
   const db = createAdminClient();
-  const redirectTo = process.env.NEXT_PUBLIC_SITE_URL ? `${process.env.NEXT_PUBLIC_SITE_URL}/login` : undefined;
+  // New staff choose their password on "Set a new password" (/auth/confirm handles the link).
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "");
+  const redirectTo = siteUrl ? `${siteUrl}/auth/confirm?next=${encodeURIComponent("/login/new-password")}` : undefined;
   const { data, error } = await db.auth.admin.inviteUserByEmail(email, redirectTo ? { redirectTo } : undefined);
   if (data?.user) return { ok: true, userId: data.user.id };
   // Already registered: find the account instead of inviting again.
