@@ -2,15 +2,19 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { ADMIN_LOGIN_PATH, DEMO_ADMIN_COOKIE, hasDemoAdminSession } from "@/lib/admin/session";
 import { getPublicClinicByDomain } from "@/lib/clinic-directory";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { DEMO_STAFF_COOKIE, hasDemoStaffSession } from "@/lib/staff/session";
 import { updateSession } from "@/lib/supabase/proxy";
 import {
   DEMO_COOKIE,
+  DEMO_HOST_DEFAULT_SLUG,
   DEMO_PARAM,
   MARKETING_HEADER,
   TENANT_HEADER,
   getRequestHost,
+  isDemoHost,
   isDemoModeEnabled,
+  isDemoSlug,
   isValidSlug,
   resolveTenantFromHost,
 } from "@/lib/tenant";
@@ -26,9 +30,45 @@ function isUnder(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
 }
 
+/**
+ * A demo host may only run on a demo-only deployment: demo mode on and no
+ * Supabase connection at all, so every read and write goes to the in-memory
+ * demo store. If someone connects this Worker to the real database, the demo
+ * host goes offline instead of exposing clinic data.
+ */
+function isDemoOnlyDeployment(): boolean {
+  return (
+    isDemoModeEnabled() &&
+    !isSupabaseConfigured() &&
+    !process.env.NEXT_PUBLIC_SUPABASE_URL &&
+    !process.env.SUPABASE_SERVICE_ROLE_KEY
+  );
+}
+
 export async function proxy(request: NextRequest) {
+  const response = await route(request);
+  if (isDemoHost(getRequestHost(request.headers))) {
+    response.headers.set("x-robots-tag", "noindex, nofollow");
+  }
+  return response;
+}
+
+async function route(request: NextRequest): Promise<NextResponse> {
   const { pathname, searchParams } = request.nextUrl;
+  const demoHost = isDemoHost(getRequestHost(request.headers));
+
+  // 0. Demo host (demo.care.veltysolutions.com): fail closed unless this
+  //    deployment cannot reach real data.
+  if (demoHost && !isDemoOnlyDeployment()) {
+    return new NextResponse("The VELTY Care demo is offline right now. Please try again later.", {
+      status: 503,
+      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+    });
+  }
+
   const demoEnabled = isDemoModeEnabled();
+  // On a demo host only the fictional demo tenants can be selected.
+  const allowedDemoSlug = demoHost ? isDemoSlug : isValidSlug;
 
   // 1. Demo switcher: ?demo=<slug> selects a tenant, ?demo=off clears it.
   const demoParam = demoEnabled ? searchParams.get(DEMO_PARAM) : null;
@@ -37,11 +77,11 @@ export async function proxy(request: NextRequest) {
   if (demoParam === "off") {
     demoSlug = null;
     demoCookieChange = "clear";
-  } else if (isValidSlug(demoParam)) {
+  } else if (allowedDemoSlug(demoParam)) {
     demoSlug = demoParam;
     demoCookieChange = "set";
   }
-  if (!isValidSlug(demoSlug)) demoSlug = null;
+  if (!allowedDemoSlug(demoSlug)) demoSlug = null;
 
   let response: NextResponse;
 
@@ -79,7 +119,9 @@ export async function proxy(request: NextRequest) {
     const hostTenant = resolveTenantFromHost(getRequestHost(request.headers));
     let clinicSlug: string | null = null;
 
-    if (demoParam && demoSlug) {
+    if (demoHost) {
+      clinicSlug = demoSlug ?? DEMO_HOST_DEFAULT_SLUG; // never a real clinic
+    } else if (demoParam && demoSlug) {
       clinicSlug = demoSlug; // an explicit switch always wins
     } else if (hostTenant?.kind === "slug") {
       clinicSlug = hostTenant.value;
