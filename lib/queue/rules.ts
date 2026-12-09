@@ -77,6 +77,8 @@ export type QueueItem = {
   patientChange: "cancelled" | "rescheduled" | null;
   /** Optional reason the patient typed when cancelling. */
   patientCancelReason: string | null;
+  /** 017: the patient checked in from the lobby QR code. */
+  selfCheckedIn?: boolean;
   patient: {
     id: string;
     name: string;

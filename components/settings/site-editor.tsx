@@ -213,6 +213,20 @@ export function SiteEditor({ initial, tier, features, siteUrl, clinicName }: Pro
             can reschedule up to 2 times. Changes show on your queue.
           </p>
         </div>
+        <label className="flex items-start gap-2 border-t pt-4 text-sm">
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={draft.selfWalkIns !== false}
+            onChange={(e) => update("selfWalkIns", e.target.checked)}
+          />
+          <span>
+            Walk-ins can join the queue from the lobby QR code
+            <span className="block text-xs text-muted-foreground">
+              Patients with a booking can always check themselves in. Print the poster from the Queue page.
+            </span>
+          </span>
+        </label>
       </Section>
 
       <Section id="services" title="Services & HMOs">

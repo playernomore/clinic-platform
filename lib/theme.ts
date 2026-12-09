@@ -51,6 +51,8 @@ export type ClinicTheme = {
   patientChanges: boolean;
   /** Changes allowed until this many hours before the visit (0-168, default 2). */
   manageCutoffHours: number;
+  /** QR check-in (017): patients without a visit today may join as walk-ins. Default on. */
+  selfWalkIns: boolean;
   hmos: string[];
   services: ClinicService[];
   gallery: GalleryItem[];
@@ -166,6 +168,7 @@ export function parseThemeConfig(raw: Json): ClinicTheme {
     maxDailyPerBranch: asLimit(theme.maxDailyPerBranch, MAX_DAILY_LIMIT),
     patientChanges: theme.patientChanges !== false,
     manageCutoffHours: asCutoffHours(theme.manageCutoffHours),
+    selfWalkIns: theme.selfWalkIns !== false,
     hmos: asStringList(theme.hmos),
     services: asList(theme.services, (row) => {
       const name = asString(row.name);

@@ -34,6 +34,8 @@ const LABELS: Record<string, string> = {
   "queue.status.no_show": "Marked no-show",
   "queue.status.cancelled": "Visit cancelled",
   "queue.status.scheduled": "Visit restored",
+  "queue.self_check_in": "Patient checked in (lobby QR)",
+  "queue.self_walk_in": "Walk-in joined the queue (lobby QR)",
   "drive.connected": "Google Drive connected",
   "drive.disconnected": "Google Drive disconnected",
   "drive.backup.run": "Drive backup ran",

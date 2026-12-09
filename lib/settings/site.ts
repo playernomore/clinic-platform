@@ -29,6 +29,7 @@ export type SiteDraft = {
   maxDailyPerBranch: string;
   /** 012: "off", or hours before the visit when patient changes close. */
   manageCutoff: string;
+  selfWalkIns?: boolean;
   hmos: string[];
   services: { name: string; description: string }[];
   gallery: { caption: string; url: string }[];
@@ -83,6 +84,7 @@ export function draftFromTheme(theme: ClinicTheme): SiteDraft {
     maxDailyPerDoctor: theme.maxDailyPerDoctor ? String(theme.maxDailyPerDoctor) : "",
     maxDailyPerBranch: theme.maxDailyPerBranch ? String(theme.maxDailyPerBranch) : "",
     manageCutoff: theme.patientChanges ? String(theme.manageCutoffHours) : "off",
+    selfWalkIns: theme.selfWalkIns,
     hmos: theme.hmos,
     services: theme.services,
     gallery: theme.gallery.map((item) => ({ caption: item.caption, url: item.url ?? "" })),
@@ -257,6 +259,7 @@ export function normalizeSiteDraft(raw: unknown, tier: PlanTier, maxDoctors: num
       maxDailyPerBranch,
       patientChanges,
       manageCutoffHours,
+      selfWalkIns: draft.selfWalkIns !== false,
       hmos,
       services,
       gallery,
