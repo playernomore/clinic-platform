@@ -1,0 +1,10 @@
+# Cloudflare Pages does not accept wildcard custom domains, so this Worker
+# answers *.veltysolutions.com and forwards to the Pages project. The browser
+# keeps the [store].veltysolutions.com host, which the app reads to pick the store.
+name = "velty-inventory-subdomains"
+main = "index.mjs"
+compatibility_date = "2026-12-01"
+routes = [{ pattern = "*.veltysolutions.com/*", zone_name = "veltysolutions.com" }]
+
+[vars]
+PAGES_ORIGIN = "https://velty-inventory.pages.dev"

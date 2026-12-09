@@ -1,0 +1,9 @@
+# Cloudflare Pages project for VELTY Inventory.
+name = "velty-inventory"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "dist"
+
+# Supplier delivery receipts / invoices (photos and PDFs).
+[[r2_buckets]]
+binding = "VELTY_BUCKET"
+bucket_name = "velty-inventory"

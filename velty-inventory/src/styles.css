@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-md bg-white px-3 py-1.5 text-sm font-medium text-slate-800 ring-1 ring-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .icon-btn {
+    @apply inline-flex size-7 items-center justify-center rounded text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100;
+  }
+  .input {
+    @apply w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20;
+  }
+  .field {
+    @apply flex flex-col gap-1 text-xs font-medium text-slate-600;
+  }
+  .check {
+    @apply inline-flex items-center gap-1.5;
+  }
+}
+
+/* Printing: only .print-area is printed (receipt or logbook). Page size is
+   injected just before window.print(): 80mm roll, A5, or A4 landscape. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .print-area,
+  .print-area * {
+    visibility: visible;
+  }
+  .print-area {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    max-width: none;
+    border: 0;
+    margin: 0;
+  }
+  html[data-paper="80mm"] .receipt {
+    width: 74mm;
+    padding: 0;
+    font-size: 10.5px;
+  }
+  html[data-paper="a5"] .receipt {
+    width: 128mm;
+    font-size: 12px;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
