@@ -13,6 +13,8 @@ const SOURCE_LABEL: Record<Booking["source"], string> = {
   fb_viber: "Facebook / Viber",
   airbnb_ical: "Airbnb",
   agoda_ical: "Agoda",
+  bookingcom_ical: "Booking.com",
+  other_ical: "Other channel (iCal)",
 };
 
 const CHARGE_TYPES: Array<{ value: FolioCharge["charge_type"]; label: string }> = [

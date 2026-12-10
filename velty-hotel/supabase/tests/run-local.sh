@@ -10,11 +10,13 @@ P="$PSQL -v ON_ERROR_STOP=1 -q -X"
 
 $P -c "DROP DATABASE IF EXISTS $DB" -c "CREATE DATABASE $DB"
 $P -d "$DB" -f "$DIR/tests/local-stubs.sql"
-$P -d "$DB" -f "$DIR/migrations/velty_hotel_init.sql"
-$P -d "$DB" -f "$DIR/migrations/velty_hotel_init.sql"
+# Migrations apply in file-name order; each pass runs them all again.
+for pass in 1 2; do
+  for f in "$DIR"/migrations/*.sql; do $P -d "$DB" -f "$f"; done
+done
 # Supabase grants table access to these roles by default; RLS does the rest.
 $P -d "$DB" -c "GRANT ALL ON ALL TABLES IN SCHEMA public TO authenticated, service_role;"
 $P -d "$DB" -f "$DIR/seed.sql"
 $P -d "$DB" -f "$DIR/seed.sql"
-$P -d "$DB" -f "$DIR/tests/velty_hotel_init.test.sql"
+for t in "$DIR"/tests/*.test.sql; do $P -d "$DB" -f "$t"; done
 echo "All SQL tests passed."

@@ -26,6 +26,8 @@ export type Env = {
   SUPABASE_SERVICE_ROLE_KEY: string;
   /** veltysolutions.com in production; properties live at <slug>.ROOT_DOMAIN. */
   ROOT_DOMAIN?: string;
+  /** Shared with cron-worker/ to authorise POST /api/cron/ical-sync. */
+  CRON_SECRET?: string;
 };
 
 export type PagesContext<P extends string = never> = {

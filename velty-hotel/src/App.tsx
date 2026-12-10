@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { fetchProperty, type PropertyPayload } from "./lib/api";
 import { BookingPage } from "./pages/BookingPage";
+import { DotReport } from "./pages/DotReport";
 import { FrontDesk } from "./pages/FrontDesk";
 import { Housekeeping } from "./pages/Housekeeping";
 import { StaffGate } from "./components/StaffGate";
@@ -61,11 +62,19 @@ export function App() {
       </StaffGate>
     );
   }
+  if (path === "/reports") {
+    return (
+      <StaffGate payload={data} title="Reports">
+        {(ctx) => <DotReport {...ctx} />}
+      </StaffGate>
+    );
+  }
   return <BookingPage payload={data} />;
 }
 
 function setDocumentTitle(name: string, path: string) {
-  const section = path === "/frontdesk" ? "Front desk · " : path === "/housekeeping" ? "Housekeeping · " : "";
+  const sections: Record<string, string> = { "/frontdesk": "Front desk · ", "/housekeeping": "Housekeeping · ", "/reports": "DOT report · " };
+  const section = sections[path] ?? "";
   document.title = `${section}${name}`;
 }
 

@@ -16,6 +16,7 @@ VELTY Care Next.js app beyond conventions (tenant slugs, SC/PWD math, idempotent
 | `/` | Guests | Dates + guests → live availability with weekday (Sun–Thu) and weekend (Fri–Sat) rates, then guest details and a GCash / Maya / QR Ph deposit screenshot. 0% platform commission. |
 | `/frontdesk` | Front desk | Tape chart (rooms × 14 days). Click a booking for its folio: **Verify Deposit**, **Check-In**, **Add Room Charge**, **SC/PWD discount**, **Check-Out** (sets the room to `dirty`). Click an empty cell for a walk-in / Facebook / Viber booking. |
 | `/housekeeping` | Room attendants | Phone-first room cards; **Mark Clean & Ready** updates the front desk live. |
+| `/reports` | Owners, managers | DOT monthly occupancy report (needs `has_dot_reports`): room nights, occupancy, arrivals and guest nights by nationality, **Download CSV**. |
 
 ## Cloudflare Pages Functions
 
@@ -26,6 +27,22 @@ VELTY Care Next.js app beyond conventions (tenant slugs, SC/PWD math, idempotent
 | `POST /api/bookings` | Multipart: stores the deposit screenshot in R2 (`properties/<id>/deposits/…`, type sniffed, ≤ 8 MB, counted against the property's 15 GB quota) then `create_direct_booking()`. |
 | `GET /api/files?key=` | Staff-only (Supabase JWT + membership) viewer for deposit screenshots. |
 | `GET /api/ical/<token>(.ics)` | Live iCal feed of fully booked dates per room type for Airbnb / Agoda / Booking.com. |
+| `POST /api/cron/ical-sync` | `Bearer CRON_SECRET` only. Pulls each room's `ical_import_url` (needs `has_ical_sync`) and applies it with `sync_ical_blocks()`. |
+
+## OTA calendar import
+
+Paste the Airbnb / Agoda / Booking.com export link into `rooms.ical_import_url`.
+Every 15 minutes `cron-worker/` (a separate tiny Worker, since Pages has no cron)
+calls `/api/cron/ical-sync`. Each event becomes a confirmed booking with source
+`airbnb_ical` / `agoda_ical` / `bookingcom_ical` / `other_ical`, keyed by its UID;
+moved events are updated, future events that disappear are cancelled, and a failed
+fetch never cancels anything. An event that overlaps a stay already on the room is
+not imported: the room shows ⚠ on the tape chart with the conflict count.
+Imported blocks also flow into the export feed, so an Airbnb booking blocks Agoda.
+
+Deploy the Worker: `cd cron-worker && npx wrangler deploy -c wrangler.toml`, set
+`SYNC_URL` to any property's `/api/cron/ical-sync`, and
+`npx wrangler secret put CRON_SECRET` with the same value as the Pages secret.
 
 ## Tenancy
 
@@ -33,7 +50,9 @@ VELTY Care Next.js app beyond conventions (tenant slugs, SC/PWD math, idempotent
 Reserved names (`www`, `api`, `velty*`, …) never resolve. On `localhost` and
 `*.pages.dev` previews, `?property=<slug>` picks the property instead.
 
-## Database (`supabase/migrations/velty_hotel_init.sql`)
+## Database (`supabase/migrations/`, apply in file-name order)
+
+`velty_hotel_init.sql` (core) then `velty_hotel_ota_sync_dot.sql` (iCal import, DOT report).
 
 Idempotent (safe to run twice; CI proves it). Highlights:
 
@@ -75,7 +94,7 @@ Staff accounts: create the user in Supabase Auth, then
 ## Test
 
 ```bash
-npm test                                            # pricing, iCal, tenant (node:test)
+npm test                                            # pricing, iCal export/import, tenant, DOT CSV
 PSQL="sudo -u postgres psql" npm run test:sql       # migration ×2 + SQL tests on Postgres 16
 npm run typecheck && npm run build
 ```
@@ -85,10 +104,10 @@ npm run typecheck && npm run build
 Cloudflare Pages project `velty-hotel`, build `npm run build`, output `dist`,
 root directory `velty-hotel`. Bind R2 bucket `velty-hotel` as `VELTY_BUCKET`
 (see `wrangler.toml`), set secrets `SUPABASE_URL`, `SUPABASE_ANON_KEY`,
-`SUPABASE_SERVICE_ROLE_KEY`, and add `*.veltysolutions.com` as a custom domain.
+`SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, and add `*.veltysolutions.com` as a custom domain.
 
 ## Not in this scaffold yet
 
-iCal **import** (polling `rooms.ical_import_url`), DOT monthly occupancy export,
 Google Drive backup, guest ID upload, Turnstile on the public booking form, and
-room-type / room setup screens (owners edit them in Supabase for now; RLS allows it).
+room-type / room setup screens (owners edit them, including iCal import links, in
+Supabase for now; RLS allows it).

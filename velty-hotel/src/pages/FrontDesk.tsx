@@ -45,6 +45,9 @@ export function FrontDesk(ctx: StaffContext) {
         <Stat label="Arrivals today" value={arrivals} tone="sky" />
         <Stat label="Departures today" value={departures} tone="brand" />
         <button className="btn-secondary" onClick={() => navigate("/housekeeping")}>Housekeeping</button>
+        {(ctx.role === "owner" || ctx.role === "manager") && (
+          <button className="btn-secondary" onClick={() => navigate("/reports")}>DOT report</button>
+        )}
         <button className="btn-secondary" onClick={() => supabase.auth.signOut()} title={session.user.email ?? ""}>Sign out</button>
       </header>
 
@@ -79,7 +82,12 @@ export function FrontDesk(ctx: StaffContext) {
                 <div className="row-start-1 flex items-center gap-2 px-2" style={{ gridColumn: 1 }}>
                   <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${HK_DOT[room.housekeeping_status]}`} title={room.housekeeping_status} />
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold">{room.room_number}</p>
+                    <p className="truncate text-sm font-semibold">
+                      {room.room_number}
+                      {room.ical_last_error && (
+                        <span className="ml-1 cursor-help text-amber-600" title={`Calendar sync: ${room.ical_last_error}`}>⚠</span>
+                      )}
+                    </p>
                     <p className="truncate text-[11px] text-stone-500">{typeName.get(room.room_type_id)}</p>
                   </div>
                 </div>

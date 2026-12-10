@@ -12,5 +12,5 @@
     "resolveJsonModule": true,
     "types": ["node"]
   },
-  "include": ["src", "functions", "server"]
+  "include": ["src", "functions", "server", "cron-worker"]
 }

@@ -3,7 +3,14 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 export type PropertyType = "hotel" | "resort" | "transient";
 export type HousekeepingStatus = "clean" | "dirty" | "inspecting" | "maintenance";
 export type BookingStatus = "pending_deposit" | "confirmed" | "checked_in" | "checked_out" | "cancelled";
-export type BookingSource = "direct_web" | "walk_in" | "fb_viber" | "airbnb_ical" | "agoda_ical";
+export type BookingSource =
+  | "direct_web"
+  | "walk_in"
+  | "fb_viber"
+  | "airbnb_ical"
+  | "agoda_ical"
+  | "bookingcom_ical"
+  | "other_ical";
 
 export type Property = {
   id: string;
@@ -11,11 +18,14 @@ export type Property = {
   name: string;
   property_type: PropertyType;
   address: string | null;
+  dot_accreditation_no?: string | null;
   check_in_time: string | null;
   check_out_time: string | null;
   deposit_percent: number;
   payment_instructions: string | null;
   is_vat_registered: boolean;
+  has_ical_sync: boolean;
+  has_dot_reports: boolean;
 };
 
 export type RoomType = {
@@ -35,6 +45,9 @@ export type Room = {
   room_type_id: string;
   room_number: string;
   housekeeping_status: HousekeepingStatus;
+  ical_import_url?: string | null;
+  ical_last_synced_at?: string | null;
+  ical_last_error?: string | null;
 };
 
 export type Booking = {
@@ -111,6 +124,7 @@ const RPC_MESSAGES: Record<string, string> = {
   over_capacity: "Too many guests for this room.",
   invalid_name: "Enter the guest's name.",
   invalid_dates: "Check the dates.",
+  addon_required: "DOT reports are not switched on for this property.",
 };
 export function rpcMessage(error: { message?: string } | null | undefined): string {
   return (error?.message && RPC_MESSAGES[error.message]) || error?.message || "Something went wrong.";

@@ -21,10 +21,12 @@ export type PublicProperty = {
   deposit_percent: number;
   payment_instructions: string | null;
   is_vat_registered: boolean;
+  has_ical_sync: boolean;
+  has_dot_reports: boolean;
 };
 
 const PUBLIC_COLUMNS =
-  "id, slug, name, property_type, address, check_in_time, check_out_time, deposit_percent, payment_instructions, is_vat_registered";
+  "id, slug, name, property_type, address, check_in_time, check_out_time, deposit_percent, payment_instructions, is_vat_registered, has_ical_sync, has_dot_reports";
 
 export async function loadPropertyForRequest(request: Request, env: Env): Promise<PublicProperty | null> {
   const slug = resolvePropertySlug(request, env.ROOT_DOMAIN ?? "veltysolutions.com");
