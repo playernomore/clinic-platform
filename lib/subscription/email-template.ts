@@ -1,5 +1,6 @@
 /**
  * The look of every VELTY billing email and the emailed receipt (024).
+ * Matches the VELTY stationery set (letterhead, receipts): navy ink, one blue, Inter.
  * Restyle here only: colours, font, logo text and footer are the tokens
  * below, and every email goes through renderEmail(). Email clients need
  * inline styles and tables, so this is plain HTML, not React.
@@ -12,18 +13,20 @@ export const LETTERHEAD = {
   address: "Philippines",
   email: "billing@veltysolutions.com",
   website: "veltysolutions.com",
-  font: "Manrope, 'Segoe UI', Helvetica, Arial, sans-serif",
+  /** Same logo file as the email signature and stationery (website /brand/). */
+  logoUrl: "https://veltysolutions.com/brand/velty-email-logo.png",
+  font: "Inter, 'Segoe UI', Helvetica, Arial, sans-serif",
   blue: "#1d4ed8",
-  blueDark: "#1e3a8a",
-  blueSoft: "#eff6ff",
-  ink: "#0f172a",
-  muted: "#64748b",
-  line: "#e2e8f0",
+  blueDark: "#0b3a9e",
+  blueSoft: "#f6f8fc",
+  ink: "#0b1b3f",
+  muted: "#4b5b7c",
+  line: "#dde5f3",
   white: "#ffffff",
   /** Not a BIR official receipt until VELTY Solutions is BIR-registered and has an ATP. */
   receiptTitle: "Acknowledgement Receipt",
   receiptNote:
-    "This acknowledgement receipt confirms your payment to VELTY Solutions. It is not a BIR official receipt.",
+    "This acknowledgement receipt confirms your payment to VELTY Solutions. It is not a BIR official receipt and is not valid for claiming input tax.",
 } as const;
 
 export function escapeHtml(value: string): string {
@@ -93,7 +96,7 @@ export function renderEmail(content: EmailContent): { subject: string; html: str
   const html = `<!doctype html><html><body style="margin:0;padding:0;background:${L.blueSoft};font-family:${L.font}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${L.blueSoft};padding:24px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:${L.white};border-radius:14px;overflow:hidden;border:1px solid ${L.line}">
-<tr><td style="background:${L.blue};padding:18px 28px;font-family:${L.font};font-size:18px;font-weight:800;color:${L.white}">${escapeHtml(L.company)}</td></tr>
+<tr><td style="padding:22px 28px 16px;border-bottom:2px solid ${L.blue}"><a href="https://${L.website}" style="text-decoration:none"><img src="${L.logoUrl}" width="190" height="34" alt="${escapeHtml(L.company)}" style="display:block;border:0;width:190px;height:34px"></a></td></tr>
 <tr><td style="padding:28px;font-family:${L.font}">
 ${eyebrow}<h1 style="margin:0 0 18px;font-size:22px;line-height:1.3;color:${L.ink}">${escapeHtml(content.heading)}</h1>
 ${content.blocks.map(blockHtml).join("\n")}
