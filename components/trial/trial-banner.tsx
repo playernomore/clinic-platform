@@ -14,7 +14,7 @@ export function TrialBanner({ info, tier }: { info: Exclude<TrialInfo, { state: 
         <strong className="font-semibold">Your free trial ended on {formatTrialDate(info.endsAt)}.</strong> Everything still
         works for {info.daysLeft} more day{info.daysLeft === 1 ? "" : "s"}. From {formatTrialDate(info.locksAt)} your website
         and online booking turn off until you subscribe.{" "}
-        <Link href="/pricing" className="font-medium underline underline-offset-4">
+        <Link href="/app/subscription" className="font-medium underline underline-offset-4">
           Subscribe to {plan}
         </Link>
       </div>
@@ -26,7 +26,7 @@ export function TrialBanner({ info, tier }: { info: Exclude<TrialInfo, { state: 
         <strong className="font-semibold">Your free trial ended on {formatTrialDate(info.endsAt)}.</strong> Your website and
         online booking are off and new patients or records can&apos;t be added. You can still view charts and export patient
         data.{" "}
-        <Link href="/pricing" className="font-medium underline underline-offset-4">
+        <Link href="/app/subscription" className="font-medium underline underline-offset-4">
           Subscribe to {plan}
         </Link>
       </div>
@@ -45,7 +45,7 @@ export function TrialBanner({ info, tier }: { info: Exclude<TrialInfo, { state: 
         {info.daysLeft} day{info.daysLeft === 1 ? "" : "s"} left
       </strong>{" "}
       (ends {formatTrialDate(info.endsAt)}). Trial storage is 1 GB.{" "}
-      <Link href="/pricing" className="font-medium underline underline-offset-4">
+      <Link href="/app/subscription" className="font-medium underline underline-offset-4">
         See packages and subscribe
       </Link>
     </div>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, CloudUpload, FileSignature, Globe, LayoutDashboard, ListOrdered, Lock, PackagePlus, Pill, Receipt, ShieldCheck, UserCog, Users } from "lucide-react";
+import { BarChart3, CloudUpload, FileSignature, Globe, LayoutDashboard, ListOrdered, Lock, PackagePlus, Pill, Receipt, Wallet, ShieldCheck, UserCog, Users } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -26,6 +26,7 @@ const OWNER_LINKS = [
   { href: "/app/settings/privacy", label: "Privacy", icon: Lock, exact: false },
   { href: "/app/settings/backup", label: "Backup", icon: CloudUpload, exact: false },
   { href: "/app/settings/addons", label: "Add-ons", icon: PackagePlus, exact: false },
+  { href: "/app/subscription", label: "Subscription", icon: Wallet, exact: false },
 ];
 
 /** owner: adds website and staff settings, the audit log and Drive backup. */

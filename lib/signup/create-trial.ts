@@ -1,5 +1,8 @@
 import "server-only";
 
+import { appUrl, sendBillingEmail } from "@/lib/subscription/data";
+import { welcomeEmail } from "@/lib/subscription/emails";
+
 import { newClinicRow } from "@/lib/admin/data";
 import { ensureClinicRoute, isClinicAddressTaken } from "@/lib/cloudflare/routes";
 import { DemoRegistryError, demoClinicBySlug, demoCreateClinic } from "@/lib/demo/clinic-registry";
@@ -155,6 +158,15 @@ export async function createTrial(input: TrialSignup, now: Date, siteUrl: string
   // Switch on <slug>.veltysolutions.com. A failure doesn't undo the sign-up: admin can retry it.
   const route = await ensureClinicRoute(input.slug);
   if (route.status === "error" || route.status === "taken") console.error("trial route failed:", route.status);
+
+  // 024: welcome email (once per clinic). A failure never blocks the sign-up.
+  await sendBillingEmail(
+    clinic.id,
+    "welcome",
+    "signup",
+    welcomeEmail({ name: input.clinic, plan_tier: input.tier }, new Date(trialEndFrom(now)), appUrl()),
+    input.email,
+  ).catch((error) => console.error("welcome email failed:", error instanceof Error ? error.message : "unknown"));
 
   return { ok: true, mode: "supabase", needsConfirmation: !auth.session };
 }

@@ -37,6 +37,9 @@ import {
 } from "@/lib/admin/validate";
 import { packageDefaults } from "@/lib/settings/limits";
 import { currentTime } from "@/lib/time";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getPayment, recordManualPayment, sendReceipt } from "@/lib/subscription/data";
+import { MANUAL_METHODS, formatManilaDay, isBillingCycle } from "@/lib/subscription/rules";
 
 export type AdminFormState = {
   status: "idle" | "ok" | "error";
@@ -305,4 +308,60 @@ export async function importCsvAction(
   const result = await runImport(admin, clinicId, kind, rows, dryRun !== false, currentTime());
   if (result.ok && !result.report.dryRun) revalidatePath(`/admin/clinics/${clinicId}`);
   return result;
+}
+
+// -----------------------------------------------------------------------------
+// 024: subscription payments recorded by hand (GCash, bank transfer, cash)
+// -----------------------------------------------------------------------------
+
+export async function recordPaymentAction(_prev: AdminFormState, form: FormData): Promise<AdminFormState> {
+  const admin = await getPlatformAdmin();
+  if (!admin) return error("Only VELTY Control Panel staff can record payments.");
+  if (admin.mode === "demo") return error("Payments can't be recorded in the demo.");
+  const clinicId = String(form.get("clinicId") ?? "");
+  const cycle = form.get("cycle");
+  if (!isBillingCycle(cycle)) return error("Choose monthly or yearly.");
+  const amount = Math.round(Number(form.get("amount")) * 100) / 100;
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 1_000_000) return error("Enter the amount received in pesos.");
+  const method = String(form.get("method") ?? "");
+  if (!(MANUAL_METHODS as readonly string[]).includes(method)) return error("Choose how they paid.");
+  const paidOn = String(form.get("paidOn") ?? "");
+  const paidAt = /^\d{4}-\d{2}-\d{2}$/.test(paidOn) ? new Date(`${paidOn}T12:00:00+08:00`) : currentTime();
+  if (Number.isNaN(paidAt.getTime()) || paidAt.getTime() > currentTime().getTime() + 86_400_000) return error("The payment date can't be in the future.");
+  const result = await recordManualPayment({
+    clinicId,
+    cycle,
+    amountPhp: amount,
+    method,
+    reference: optionalText(form.get("reference"), 80),
+    note: optionalText(form.get("note"), 300),
+    paidAt,
+    recordedBy: admin.email ?? admin.userId,
+    emailReceipt: form.get("emailReceipt") === "on",
+  });
+  revalidatePath(`/admin/clinics/${clinicId}`);
+  revalidatePath("/admin", "layout");
+  if (!result.ok) return error(result.message);
+  return {
+    status: "ok",
+    message: `Recorded ${result.payment.receipt_number}. Paid until ${formatManilaDay(result.payment.period_end ?? paidAt)}; the clinic is active.`,
+    at: Date.now(),
+  };
+}
+
+export async function resendReceiptAction(clinicId: string, paymentId: string): Promise<AdminFormState> {
+  const admin = await getPlatformAdmin();
+  if (!admin || admin.mode === "demo") return error("Only VELTY Control Panel staff can send receipts.");
+  const payment = await getPayment(paymentId);
+  if (!payment || payment.clinic_id !== clinicId || payment.status !== "paid") return error("Payment not found.");
+  if (payment.receipt_emailed_at) {
+    await createAdminClient().from("subscription_payments").update({ receipt_emailed_at: null }).eq("id", paymentId);
+    await createAdminClient().from("billing_email_log").delete().eq("clinic_id", clinicId).eq("kind", "receipt").eq("period_key", paymentId);
+  }
+  await sendReceipt(paymentId);
+  const after = await getPayment(paymentId);
+  revalidatePath(`/admin/clinics/${clinicId}`);
+  return after?.receipt_emailed_at
+    ? { status: "ok", message: "Receipt emailed to the clinic owner.", at: Date.now() }
+    : error("The email could not be sent. Check RESEND_API_KEY and BILLING_EMAIL_FROM.");
 }

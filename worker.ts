@@ -11,6 +11,7 @@ type Env = { CRON_SECRET?: string; WORKER_SELF_REFERENCE: { fetch: typeof fetch 
 const CRON_ROUTES: Record<string, string> = {
   "0 19 * * *": "/api/cron/drive-backup",
   "0 10 * * *": "/api/cron/booking-reminders",
+  "0 1 * * *": "/api/cron/billing",
 };
 
 const worker = {
