@@ -1,0 +1,14 @@
+# Cloudflare Pages project for VELTY Hotel (no Vercel anywhere).
+# Secrets (set with `wrangler pages secret put` or the dashboard, never here):
+#   SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
+name = "velty-hotel"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+ROOT_DOMAIN = "veltysolutions.com"
+
+[[r2_buckets]]
+binding = "VELTY_BUCKET"
+bucket_name = "velty-hotel"

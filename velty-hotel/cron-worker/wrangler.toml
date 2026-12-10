@@ -1,0 +1,11 @@
+name = "velty-hotel-cron"
+main = "index.ts"
+compatibility_date = "2026-11-01"
+
+[triggers]
+crons = ["*/15 * * * *"]
+
+[vars]
+# Any property subdomain works; the endpoint is not tenant-specific.
+SYNC_URL = "https://hotel.veltysolutions.com/api/cron/ical-sync"
+# Secret: CRON_SECRET (wrangler secret put CRON_SECRET)
