@@ -5,7 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { NewLeadForm } from "@/components/admin/lead-forms";
 import { Button } from "@/components/ui/button";
 
-export const metadata: Metadata = { title: "Add lead · Platform admin" };
+export const metadata: Metadata = { title: "Add lead · VELTY Solutions Control Panel" };
 
 export default function NewLeadPage() {
   return (

@@ -18,7 +18,7 @@ import { currentTime } from "@/lib/time";
 import { formatGigabytes, formatPeso } from "@/lib/utils";
 import { studioAction } from "../actions";
 
-export const metadata: Metadata = { title: "Studio · Control center" };
+export const metadata: Metadata = { title: "Studio · VELTY Solutions Control Panel" };
 
 export default function AdminStudioPage({ params, searchParams }: PageProps<"/admin/studios/[studioId]">) {
   return (

@@ -15,7 +15,7 @@ import { isUuid } from "@/lib/records/rules";
 import { formatManilaDate } from "@/lib/format";
 import { formatPeso } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Quote · Platform admin" };
+export const metadata: Metadata = { title: "Quote · VELTY Solutions Control Panel" };
 
 export default function InvoicePage({ params }: PageProps<"/admin/quotes/[invoiceId]">) {
   return (

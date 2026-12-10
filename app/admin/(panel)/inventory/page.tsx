@@ -1,36 +1,36 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpCircle, ExternalLink, HardDrive, Plus, Store, Wallet } from "lucide-react";
+import { ArrowUpCircle, ExternalLink, HardDrive, Store, Wallet } from "lucide-react";
 
+import { ProductHeader } from "@/components/admin/product-header";
 import { InventoryNotConnected } from "@/components/admin/inventory-not-connected";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requirePlatformAdmin } from "@/lib/admin/auth";
 import { inventorySource, listStores } from "@/lib/inventory/data";
 import { hasLogbookAccess, inventoryPlanLabel, storeMonthlyFee, storeUrl } from "@/lib/inventory/plans";
-import { getRootDomain } from "@/lib/tenant";
+import { isInventoryConnected } from "@/lib/inventory/client";
+import { getRootDomain, isDemoModeEnabled } from "@/lib/tenant";
 import { cn, formatGigabytes, formatPeso } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "VELTY Inventory · Platform admin" };
+export const metadata: Metadata = { title: "VELTY Inventory · VELTY Solutions Control Panel" };
 
 export default function InventoryStoresPage() {
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">VELTY Inventory</h1>
-          <p className="mt-1 text-muted-foreground">
-            Every pharmacy on the VELTY Inventory POS: package, counters, branches, storage and upgrade requests.
-          </p>
-        </div>
-        <Button asChild>
-          <Link href="/admin/inventory/new">
-            <Plus aria-hidden /> New store
-          </Link>
-        </Button>
-      </div>
+      <ProductHeader
+        product="inventory"
+        active="list"
+        description="Every pharmacy on the VELTY Inventory POS: package, counters, branches, storage and upgrade requests."
+        status={
+          isDemoModeEnabled()
+            ? { label: "Demo data", tone: "muted" }
+            : isInventoryConnected()
+              ? { label: "Connected", tone: "ok" }
+              : { label: "Not connected", tone: "warn" }
+        }
+      />
       <Suspense fallback={<p className="text-muted-foreground">Loading stores…</p>}>
         <StoreTable />
       </Suspense>

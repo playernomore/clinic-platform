@@ -8,7 +8,7 @@ import { listClinics } from "@/lib/admin/data";
 import { listLeads } from "@/lib/admin/leads";
 import { currentTime } from "@/lib/time";
 
-export const metadata: Metadata = { title: "New quote · Platform admin" };
+export const metadata: Metadata = { title: "New quote · VELTY Solutions Control Panel" };
 
 export default function NewQuotePage({ searchParams }: PageProps<"/admin/quotes/new">) {
   return (

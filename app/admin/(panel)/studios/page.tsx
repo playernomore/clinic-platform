@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Camera, HardDrive, Hourglass, PauseCircle, Wallet } from "lucide-react";
 
+import { ProductHeader } from "@/components/admin/product-header";
 import { StudioStatusBadge } from "@/components/admin/studio-status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requirePlatformAdmin } from "@/lib/admin/auth";
@@ -10,17 +11,17 @@ import { STUDIO_PLANS, isStudioConnected, listControlStudios } from "@/lib/produ
 import { currentTime } from "@/lib/time";
 import { cn, formatGigabytes, formatPeso } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Studios · Control center" };
+export const metadata: Metadata = { title: "VELTYStudio · VELTY Solutions Control Panel" };
 
 export default function AdminStudiosPage() {
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Studios</h1>
-        <p className="mt-1 text-muted-foreground">
-          Every studio on VELTYStudio: package, seats, storage, trial and status. Read live from VELTYStudio.
-        </p>
-      </div>
+      <ProductHeader
+        product="studio"
+        active="list"
+        description="Every studio on VELTYStudio: package, seats, storage, trial and status. Read live from VELTYStudio."
+        status={isStudioConnected() ? { label: "Connected", tone: "ok" } : { label: "Not connected", tone: "warn" }}
+      />
       <Suspense fallback={<p className="text-muted-foreground">Loading studios…</p>}>
         <StudioTable />
       </Suspense>

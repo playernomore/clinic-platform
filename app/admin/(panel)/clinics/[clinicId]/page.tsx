@@ -41,13 +41,13 @@ import { currentTime } from "@/lib/time";
 import { formatTrialDate, trialInfo } from "@/lib/trial";
 import { formatGigabytes, formatPeso } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Clinic · Platform admin" };
+export const metadata: Metadata = { title: "Clinic · VELTY Solutions Control Panel" };
 
 export default function AdminClinicPage({ params, searchParams }: PageProps<"/admin/clinics/[clinicId]">) {
   return (
     <div className="space-y-6">
       <Button asChild variant="ghost" size="sm" className="-ml-2">
-        <Link href="/admin">
+        <Link href="/admin/clinics">
           <ArrowLeft aria-hidden /> All clinics
         </Link>
       </Button>

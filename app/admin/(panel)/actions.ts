@@ -88,7 +88,7 @@ export async function createClinicAction(_prev: AdminFormState, form: FormData):
     await markLeadConverted(admin, leadId, { id: result.id, name: name.value }, currentTime());
     revalidatePath("/admin/leads");
   }
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   redirect(`/admin/clinics/${result.id}?created=1`);
 }
 
@@ -118,7 +118,7 @@ export async function changePackageAction(_prev: AdminFormState, form: FormData)
 
   const result = await changePackage(admin, clinicId, change, currentTime());
   revalidatePath(`/admin/clinics/${clinicId}`);
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return {
     status: result.ok ? "ok" : "error",
     message: result.message,
@@ -150,7 +150,7 @@ export async function adjustSmsCreditsAction(_prev: AdminFormState, form: FormDa
   if (!Number.isInteger(delta) || delta === 0) return error("Enter a whole number of credits, like 100 or -50.");
   const result = await adjustSmsCredits(admin, clinicId, delta, String(form.get("note") ?? ""), currentTime());
   revalidatePath(`/admin/clinics/${clinicId}`);
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { status: result.ok ? "ok" : "error", message: result.message, at: Date.now() };
 }
 
@@ -159,7 +159,7 @@ export async function setReportsAddonAction(clinicId: string, enabled: boolean):
   if (!admin) return error("Only VELTYCare platform admins can change add-ons.");
   const result = await setReportsAddon(admin, clinicId, enabled === true, currentTime());
   revalidatePath(`/admin/clinics/${clinicId}`);
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { status: result.ok ? "ok" : "error", message: result.message, at: Date.now() };
 }
 
@@ -168,7 +168,7 @@ export async function setBillingAddonAction(clinicId: string, enabled: boolean):
   if (!admin) return error("Only VELTYCare platform admins can change add-ons.");
   const result = await setBillingAddon(admin, clinicId, enabled === true, currentTime());
   revalidatePath(`/admin/clinics/${clinicId}`);
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { status: result.ok ? "ok" : "error", message: result.message, at: Date.now() };
 }
 
@@ -188,7 +188,7 @@ export async function setStatusAction(clinicId: string, rawStatus: string): Prom
   if (!status.ok) return error(status.error);
   const result = await setClinicStatus(admin, clinicId, status.value, currentTime());
   revalidatePath(`/admin/clinics/${clinicId}`);
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { status: result.ok ? "ok" : "error", message: result.message, at: Date.now() };
 }
 
@@ -207,7 +207,7 @@ export async function convertTrialAction(clinicId: string, rawTier: string): Pro
   if (!tier.ok) return error(tier.error);
   const result = await convertTrial(admin, clinicId, tier.value, currentTime());
   revalidatePath(`/admin/clinics/${clinicId}`);
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { status: result.ok ? "ok" : "error", message: result.message, at: Date.now() };
 }
 
@@ -216,7 +216,7 @@ export async function extendTrialAction(clinicId: string): Promise<AdminFormStat
   if (!admin) return error("Only VELTYCare platform admins can extend trials.");
   const result = await extendTrial(admin, clinicId, currentTime());
   revalidatePath(`/admin/clinics/${clinicId}`);
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { status: result.ok ? "ok" : "error", message: result.message, at: Date.now() };
 }
 
@@ -269,7 +269,7 @@ export async function applyUpgradeAction(_prev: AdminFormState, form: FormData):
     now,
   );
   revalidatePath(`/admin/clinics/${clinicId}`);
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { status: result.ok ? "ok" : "error", message: result.message, at: Date.now() };
 }
 
@@ -279,7 +279,7 @@ export async function removeAddonAction(clinicId: string, code: string): Promise
   if (!isUpgradeCode(code)) return error("Unknown add-on.");
   const result = await removeAddon(admin, clinicId, code, 1, currentTime());
   revalidatePath(`/admin/clinics/${clinicId}`);
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { status: result.ok ? "ok" : "error", message: result.message, at: Date.now() };
 }
 
@@ -288,7 +288,7 @@ export async function declineUpgradeRequestAction(clinicId: string, requestId: s
   if (!admin) return error("Only VELTYCare platform admins can decline requests.");
   const result = await declineUpgradeRequest(admin, requestId, currentTime());
   revalidatePath(`/admin/clinics/${clinicId}`);
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   return { status: result.ok ? "ok" : "error", message: result.message, at: Date.now() };
 }
 
