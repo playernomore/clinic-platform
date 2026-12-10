@@ -5,9 +5,21 @@ import { type TrialInfo, formatTrialDate } from "@/lib/trial";
 import type { PlanTier } from "@/types/database";
 import { cn } from "@/lib/utils";
 
-/** Shown across /app while a clinic is on its free trial, and once it has ended. */
+/** Shown across /app while a clinic is on its free trial, during the 7-day grace, and once it is locked. */
 export function TrialBanner({ info, tier }: { info: Exclude<TrialInfo, { state: "none" }>; tier: PlanTier }) {
   const plan = `Package ${tier} (${PLANS[tier].name})`;
+  if (info.state === "grace") {
+    return (
+      <div role="status" className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-sm text-amber-900">
+        <strong className="font-semibold">Your free trial ended on {formatTrialDate(info.endsAt)}.</strong> Everything still
+        works for {info.daysLeft} more day{info.daysLeft === 1 ? "" : "s"}. From {formatTrialDate(info.locksAt)} your website
+        and online booking turn off until you subscribe.{" "}
+        <Link href="/pricing" className="font-medium underline underline-offset-4">
+          Subscribe to {plan}
+        </Link>
+      </div>
+    );
+  }
   if (info.state === "ended") {
     return (
       <div role="status" className="border-b border-red-200 bg-red-50 px-4 py-2 text-center text-sm text-red-900">

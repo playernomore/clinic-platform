@@ -16,5 +16,14 @@ export function StudioStatusBadge({ studio, now }: { studio: ControlStudio; now:
       </Badge>
     );
   }
+  // VELTYStudio suspends an unpaid studio 7 days after its trial ends (015).
+  const graceLeft = days + 7;
+  if (graceLeft > 0) {
+    return (
+      <Badge variant="outline" className="border-amber-300 bg-amber-50 text-amber-900">
+        Grace · {graceLeft} day{graceLeft === 1 ? "" : "s"} left
+      </Badge>
+    );
+  }
   return <Badge variant="destructive">Trial ended</Badge>;
 }
