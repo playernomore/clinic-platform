@@ -10,7 +10,7 @@ import { getRootDomain } from "@/lib/tenant";
  * its own route to this Worker instead of a catch-all route.
  *
  * Env (server only, production Worker):
- *   CLOUDFLARE_ROUTES_TOKEN   API token, permission "Zone > Workers Routes > Edit" on the zone only
+ *   CLOUDFLARE_ROUTES_TOKEN   API token: "Zone > Zone > Read" + "Zone > Workers Routes > Edit", this zone only
  *   CLOUDFLARE_ROUTE_WORKER   Worker the routes point to (default: veltycare-production)
  * The zone is looked up by NEXT_PUBLIC_ROOT_DOMAIN.
  */

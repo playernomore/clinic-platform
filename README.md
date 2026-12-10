@@ -229,7 +229,7 @@ Cloudflare is the only host; there is no Vercel deployment.
 wildcard DNS record and free Universal SSL certificate cover them. VELTYStudio uses the same zone, so each clinic
 gets its own Worker route (`<slug>.veltysolutions.com/*` -> `veltycare-production`), added automatically on
 trial sign-up and admin "New clinic" by `lib/cloudflare/routes.ts` when `CLOUDFLARE_ROUTES_TOKEN` (API token with
-Zone > Workers Routes > Edit on veltysolutions.com only) is set. Admin can retry with "Switch on web address".
+Zone > Zone > Read and Zone > Workers Routes > Edit, on veltysolutions.com only) is set. Admin can retry with "Switch on web address".
 Names in `RESERVED_SLUGS` (`lib/tenant.ts`) and anything starting with `velty` can't be used by clinics, and an
 address already routed to another Worker is refused. The app's own host (`NEXT_PUBLIC_SITE_URL`) is never a clinic.
 
