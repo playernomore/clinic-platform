@@ -16,7 +16,7 @@ VELTY Care Next.js app beyond conventions (tenant slugs, SC/PWD math, idempotent
 | `/` | Guests | Dates + guests → live availability with weekday (Sun–Thu) and weekend (Fri–Sat) rates, then guest details and a GCash / Maya / QR Ph deposit screenshot. 0% platform commission. |
 | `/frontdesk` | Front desk | Tape chart (rooms × 14 days). Click a booking for its folio: **Verify Deposit**, **Check-In**, **Add Room Charge**, **SC/PWD discount**, **Check-Out** (sets the room to `dirty`). Click an empty cell for a walk-in / Facebook / Viber booking. |
 | `/housekeeping` | Room attendants | Phone-first room cards; **Mark Clean & Ready** updates the front desk live. |
-| `/setup` | Owners, managers | Room types (capacities, Sun–Thu / Fri–Sat and extra-guest rates), rooms (up to the plan's `max_rooms`), OTA import links with last-sync status, and each type's export link with **Copy** / **New link**. |
+| `/setup` | Owners, managers | Room types (capacities, Sun–Thu / Fri–Sat and extra-guest rates), rooms (up to the plan's `max_rooms`), OTA import links with last-sync status, each type's export link with **Copy** / **New link**, and up to 8 photos per type (shrunk to 1600 px in the browser). |
 | `/reports` | Owners, managers | DOT monthly occupancy report (needs `has_dot_reports`): room nights, occupancy, arrivals and guest nights by nationality, **Download CSV**. |
 
 ## Cloudflare Pages Functions
@@ -29,6 +29,8 @@ VELTY Care Next.js app beyond conventions (tenant slugs, SC/PWD math, idempotent
 | `GET /api/files?key=` | Staff-only (Supabase JWT + membership) viewer for deposit screenshots. |
 | `GET /api/ical/<token>(.ics)` | Live iCal feed of fully booked dates per room type for Airbnb / Agoda / Booking.com. |
 | `POST /api/guest-id` | Staff (not housekeeping). Photo of the guest's ID or OSCA / PWD card to R2 `properties/<id>/guest-ids/`, linked to the booking; a replacement deletes the old photo. |
+| `POST/DELETE /api/room-photo` | Owners, managers. Room photos to R2 `properties/<id>/photos/`, listed in `room_types.photos_r2_keys`. |
+| `GET /api/photo?key=` | Public, cached. Serves only keys listed on a room type, so private files can't leak through it. |
 | `POST /api/cron/ical-sync` | `Bearer CRON_SECRET` only. Pulls each room's `ical_import_url` (needs `has_ical_sync`) and applies it with `sync_ical_blocks()`. |
 
 ## OTA calendar import
@@ -113,5 +115,5 @@ web bookings and only localhost / `*.pages.dev` skip the check), and add `*.velt
 
 ## Not in this scaffold yet
 
-Google Drive backup, room photos, and automatic deletion of guest ID photos after
+Google Drive backup and automatic deletion of guest ID photos after
 checkout (Data Privacy Act retention policy to decide).

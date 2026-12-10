@@ -60,3 +60,45 @@ REVOKE ALL ON FUNCTION public.rotate_ical_export_token(UUID) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.attach_guest_id(UUID, UUID, TEXT) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.rotate_ical_export_token(UUID) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.attach_guest_id(UUID, UUID, TEXT) TO service_role;
+
+-- -----------------------------------------------------------------------------
+-- Room photos (room_types.photos_r2_keys), service role only: the Pages
+-- Function has checked the staff role and stored the image in R2.
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.add_room_photo(p_room_type_id UUID, p_property_id UUID, p_key TEXT)
+RETURNS JSONB LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_keys JSONB;
+BEGIN
+  SELECT coalesce(photos_r2_keys, '[]'::jsonb) INTO v_keys FROM public.room_types
+   WHERE id = p_room_type_id AND property_id = p_property_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'room_type_not_found' USING ERRCODE = 'P0002'; END IF;
+  IF p_key IS NULL OR p_key NOT LIKE 'properties/' || p_property_id::text || '/photos/%' THEN
+    RAISE EXCEPTION 'invalid_key' USING ERRCODE = '22023';
+  END IF;
+  IF jsonb_array_length(v_keys) >= 8 THEN RAISE EXCEPTION 'photo_limit_reached' USING ERRCODE = 'P0001'; END IF;
+  UPDATE public.room_types SET photos_r2_keys = v_keys || to_jsonb(p_key) WHERE id = p_room_type_id
+  RETURNING photos_r2_keys INTO v_keys;
+  RETURN v_keys;
+END $$;
+
+-- Returns TRUE when the key was on the room type (the caller then deletes the object).
+CREATE OR REPLACE FUNCTION public.remove_room_photo(p_property_id UUID, p_key TEXT)
+RETURNS BOOLEAN LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  UPDATE public.room_types
+     SET photos_r2_keys = (SELECT coalesce(jsonb_agg(k), '[]'::jsonb) FROM jsonb_array_elements(photos_r2_keys) k WHERE k <> to_jsonb(p_key))
+   WHERE property_id = p_property_id AND photos_r2_keys ? p_key;
+  RETURN FOUND;
+END $$;
+
+-- Public photo serving checks the key is really listed on one of the property's room types.
+CREATE OR REPLACE FUNCTION public.is_public_room_photo(p_property_id UUID, p_key TEXT)
+RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT EXISTS (SELECT 1 FROM public.room_types WHERE property_id = p_property_id AND photos_r2_keys ? p_key);
+$$;
+
+REVOKE ALL ON FUNCTION public.add_room_photo(UUID, UUID, TEXT) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.remove_room_photo(UUID, TEXT) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.is_public_room_photo(UUID, TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.add_room_photo(UUID, UUID, TEXT), public.remove_room_photo(UUID, TEXT),
+  public.is_public_room_photo(UUID, TEXT) TO service_role;

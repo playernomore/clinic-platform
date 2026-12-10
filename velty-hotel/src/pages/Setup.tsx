@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 
 import type { Room } from "../lib/api";
+import { apiUrl } from "../lib/api";
+import { photoUrl, shrinkPhoto } from "../lib/photos";
 import { formatPeso } from "../lib/pricing";
 import { navigate } from "../lib/router";
 import type { StaffContext } from "../components/StaffGate";
@@ -14,6 +16,7 @@ type SetupRoomType = {
   weekend_rate: number;
   extra_pax_rate: number;
   ical_export_token: string | null;
+  photos_r2_keys: string[] | null;
 };
 
 type SetupData = { types: SetupRoomType[]; rooms: Room[]; maxRooms: number };
@@ -29,7 +32,7 @@ function setupMessage(error: { code?: string; message?: string }): string {
 }
 
 /** `/setup`: owners and managers maintain room types, rates, rooms and calendar links. */
-export function Setup({ supabase, property, role, refreshPayload }: StaffContext) {
+export function Setup({ supabase, session, property, role, refreshPayload }: StaffContext) {
   const allowed = role === "owner" || role === "manager";
   const [data, setData] = useState<SetupData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -39,7 +42,7 @@ export function Setup({ supabase, property, role, refreshPayload }: StaffContext
     const [types, rooms, prop] = await Promise.all([
       supabase
         .from("room_types")
-        .select("id, name, base_capacity, max_capacity, weekday_rate, weekend_rate, extra_pax_rate, ical_export_token")
+        .select("id, name, base_capacity, max_capacity, weekday_rate, weekend_rate, extra_pax_rate, ical_export_token, photos_r2_keys")
         .eq("property_id", property.id)
         .order("weekday_rate"),
       supabase.from("rooms").select("*").eq("property_id", property.id).order("room_number"),
@@ -101,6 +104,8 @@ export function Setup({ supabase, property, role, refreshPayload }: StaffContext
             </p>
             {data.types.map((t) => (
               <RoomTypeEditor key={t.id} type={t} roomCount={data.rooms.filter((r) => r.room_type_id === t.id).length}
+                photos={<PhotoStrip roomType={t} token={session.access_token} onError={setError}
+                  onChanged={async () => { apply(await fetchData()); await refreshPayload(); }} />}
                 onSave={(patch) => save(() => supabase.from("room_types").update(patch).eq("id", t.id), `${patch.name} saved.`)}
                 onDelete={() => save(() => supabase.from("room_types").delete().eq("id", t.id), `${t.name} deleted.`)}
                 onRotate={() => save(() => supabase.rpc("rotate_ical_export_token", { p_room_type_id: t.id }),
@@ -134,11 +139,12 @@ export function Setup({ supabase, property, role, refreshPayload }: StaffContext
   );
 }
 
-type TypePatch = Omit<SetupRoomType, "id" | "ical_export_token">;
+type TypePatch = Omit<SetupRoomType, "id" | "ical_export_token" | "photos_r2_keys">;
 
-function RoomTypeEditor({ type, roomCount, onSave, onDelete, onRotate }: {
+function RoomTypeEditor({ type, roomCount, photos, onSave, onDelete, onRotate }: {
   type: SetupRoomType | null;
   roomCount: number;
+  photos?: ReactNode;
   onSave: (patch: TypePatch) => Promise<boolean>;
   onDelete?: () => void;
   onRotate?: () => void;
@@ -205,6 +211,7 @@ function RoomTypeEditor({ type, roomCount, onSave, onDelete, onRotate }: {
         )}
         {type && <span className="text-xs text-stone-500">{roomCount} room{roomCount === 1 ? "" : "s"} · from {formatPeso(type.weekday_rate)}</span>}
       </div>
+      {photos}
       {exportUrl && (
         <div className="mt-3 rounded-lg bg-stone-50 p-3 text-xs">
           <p className="font-semibold text-stone-700">Calendar export link (paste into Airbnb / Agoda / Booking.com)</p>
@@ -283,6 +290,74 @@ function Field({ id, label, className = "", children }: { id: string; label: str
     <div className={className}>
       <label className="label" htmlFor={id}>{label}</label>
       {children}
+    </div>
+  );
+}
+
+/** Up to 8 photos per room type, shown on the public booking page in this order. */
+function PhotoStrip({ roomType, token, onChanged, onError }: {
+  roomType: SetupRoomType;
+  token: string;
+  onChanged: () => Promise<void>;
+  onError: (message: string | null) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const keys = roomType.photos_r2_keys ?? [];
+
+  async function upload(files: FileList) {
+    setBusy(true);
+    onError(null);
+    for (const file of Array.from(files).slice(0, 8 - keys.length)) {
+      const body = new FormData();
+      body.set("room_type_id", roomType.id);
+      body.set("file", await shrinkPhoto(file), file.name);
+      const res = await fetch(apiUrl("/api/room-photo"), { method: "POST", headers: { authorization: `Bearer ${token}` }, body });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        onError(data.error ?? "Couldn't upload the photo.");
+        break;
+      }
+    }
+    setBusy(false);
+    await onChanged();
+  }
+
+  async function remove(key: string) {
+    if (!window.confirm("Remove this photo?")) return;
+    setBusy(true);
+    const res = await fetch(apiUrl(`/api/room-photo?key=${encodeURIComponent(key)}`), {
+      method: "DELETE",
+      headers: { authorization: `Bearer ${token}` },
+    });
+    setBusy(false);
+    if (!res.ok) onError("Couldn't remove the photo.");
+    await onChanged();
+  }
+
+  return (
+    <div className="mt-3">
+      <p className="label">Photos ({keys.length}/8) · first one is the cover</p>
+      <div className="flex flex-wrap gap-2">
+        {keys.map((key) => (
+          <div key={key} className="relative h-20 w-28 overflow-hidden rounded-lg ring-1 ring-stone-200">
+            {/* eslint-disable-next-line @next/next/no-img-element -- root repo lint; this is a Vite app */}
+            <img src={photoUrl(key)} alt="" className="h-full w-full object-cover" loading="lazy" />
+            <button type="button" aria-label="Remove photo" disabled={busy} onClick={() => remove(key)}
+              className="absolute right-1 top-1 rounded-full bg-black/60 px-1.5 text-xs text-white hover:bg-black/80">✕</button>
+          </div>
+        ))}
+        {keys.length < 8 && (
+          <label className={`flex h-20 w-28 cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-stone-300 text-xs text-stone-500 hover:border-brand-600 ${busy ? "pointer-events-none opacity-50" : ""}`}>
+            {busy ? "Uploading…" : "+ Add photos"}
+            <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only"
+              onChange={(e) => {
+                const files = e.target.files;
+                if (files?.length) void upload(files);
+                e.target.value = "";
+              }} />
+          </label>
+        )}
+      </div>
     </div>
   );
 }
