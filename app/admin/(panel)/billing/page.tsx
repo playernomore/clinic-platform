@@ -8,14 +8,14 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requirePlatformAdmin } from "@/lib/admin/auth";
 import { getBillingOverview, type BillingAccount, type BillingProduct, type BillingState } from "@/lib/admin/billing";
-import { PRODUCTS } from "@/lib/admin/products";
+import { INVENTORY_SHOWN, PRODUCTS } from "@/lib/admin/products";
 import { formatManilaDate } from "@/lib/format";
 import { currentTime } from "@/lib/time";
 import { cn, formatPeso } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Billing · VELTY Solutions Control Panel" };
 
-const BILLING_PRODUCTS: BillingProduct[] = ["care", "studio", "inventory"];
+const BILLING_PRODUCTS: BillingProduct[] = INVENTORY_SHOWN ? ["care", "studio", "inventory"] : ["care", "studio"];
 const DAY_MS = 86_400_000;
 
 function isBillingProduct(value: unknown): value is BillingProduct {
@@ -28,7 +28,7 @@ export default function AdminBillingPage({ searchParams }: PageProps<"/admin/bil
       <div>
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Billing</h1>
         <p className="mt-1 text-muted-foreground">
-          Who pays what across VELTYCare, VELTYStudio and VELTY Inventory, at launch prices with add-ons. Trials show what
+          Who pays what across VELTYCare and VELTYStudio, at launch prices with add-ons. Trials show what
           they will pay once they convert.
         </p>
       </div>
@@ -102,7 +102,7 @@ async function Billing({ searchParams }: { searchParams: PageProps<"/admin/billi
           VELTYStudio accounts are missing: {billing.studioError}
         </p>
       )}
-      {!billing.inventoryConnected && (
+      {INVENTORY_SHOWN && !billing.inventoryConnected && (
         <p className="rounded-md border px-3 py-2 text-sm text-muted-foreground">
           VELTY Inventory is not connected, so its stores are not counted.
         </p>

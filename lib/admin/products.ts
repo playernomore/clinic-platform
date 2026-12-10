@@ -2,7 +2,7 @@
  * The VELTY products the Control Panel manages, in nav order. Every product
  * section uses the same header and tabs (components/admin/product-header.tsx).
  */
-export type ProductKey = "care" | "studio" | "inventory" | "dine" | "hotel";
+export type ProductKey = "care" | "studio" | "erp" | "inventory" | "dine" | "hotel";
 
 export type ProductInfo = {
   key: ProductKey;
@@ -17,7 +17,10 @@ export type ProductInfo = {
   newHref?: string;
   /** Whether its free trials show on /admin/trials. */
   hasTrials: boolean;
+  /** Whether its app is live (customer list and add-new link work). */
   launched: boolean;
+  /** Whether it shows in the nav, overview, billing, demos and health. */
+  shown: boolean;
 };
 
 export const PRODUCTS: Record<ProductKey, ProductInfo> = {
@@ -31,6 +34,7 @@ export const PRODUCTS: Record<ProductKey, ProductInfo> = {
     newHref: "/admin/clinics/new",
     hasTrials: true,
     launched: true,
+    shown: true,
   },
   studio: {
     key: "studio",
@@ -41,6 +45,18 @@ export const PRODUCTS: Record<ProductKey, ProductInfo> = {
     href: "/admin/studios",
     hasTrials: true,
     launched: true,
+    shown: true,
+  },
+  erp: {
+    key: "erp",
+    name: "VELTY ERP",
+    tagline: "Business operations in one system",
+    customers: "Companies",
+    customer: "company",
+    href: "/admin/erp",
+    hasTrials: false,
+    launched: false,
+    shown: true,
   },
   inventory: {
     key: "inventory",
@@ -52,6 +68,9 @@ export const PRODUCTS: Record<ProductKey, ProductInfo> = {
     newHref: "/admin/inventory/new",
     hasTrials: false,
     launched: true,
+    // Disabled and replaced by VELTY ERP (Jefferson, 2026-12-11). Its pages
+    // and data stay so it can come back; it is just hidden from the panel.
+    shown: false,
   },
   dine: {
     key: "dine",
@@ -62,6 +81,7 @@ export const PRODUCTS: Record<ProductKey, ProductInfo> = {
     href: "/admin/dine",
     hasTrials: false,
     launched: false,
+    shown: false,
   },
   hotel: {
     key: "hotel",
@@ -72,17 +92,21 @@ export const PRODUCTS: Record<ProductKey, ProductInfo> = {
     href: "/admin/hotel",
     hasTrials: false,
     launched: false,
+    shown: false,
   },
 };
 
 /**
- * Products shown in the Control Panel. VELTY Dine and VELTY Hotel stay in the
- * registry but are hidden until they are built and launched (Jefferson,
- * 2026-12-10): add them back here when they go live.
+ * Products shown in the Control Panel. VELTY ERP shows as coming soon. VELTY
+ * Inventory (replaced by ERP), VELTY Dine and VELTY Hotel stay in the registry
+ * but are hidden: set `shown` to bring one back.
  */
-export const PRODUCT_ORDER: ProductKey[] = (["care", "studio", "inventory", "dine", "hotel"] as ProductKey[]).filter(
-  (key) => PRODUCTS[key].launched,
+export const PRODUCT_ORDER: ProductKey[] = (["care", "studio", "erp", "inventory", "dine", "hotel"] as ProductKey[]).filter(
+  (key) => PRODUCTS[key].shown,
 );
+
+/** VELTY Inventory was disabled and replaced by VELTY ERP. */
+export const INVENTORY_SHOWN = PRODUCTS.inventory.shown;
 
 export function isProductKey(value: unknown): value is ProductKey {
   return typeof value === "string" && value in PRODUCTS;

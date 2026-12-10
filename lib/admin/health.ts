@@ -3,6 +3,7 @@ import "server-only";
 import type { PlatformAdmin } from "@/lib/admin/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { inventorySource, listStores } from "@/lib/inventory/data";
+import { INVENTORY_SHOWN } from "@/lib/admin/products";
 import { isStudioConnected, listControlStudios } from "@/lib/products/studio";
 
 /**
@@ -129,7 +130,7 @@ export async function runHealthChecks(admin: PlatformAdmin): Promise<HealthCheck
     Promise.all(WATCHED_SITES.map(checkSite)),
     checkCareDatabase(admin),
     checkStudioApi(admin),
-    checkInventory(admin),
+    INVENTORY_SHOWN ? checkInventory(admin) : Promise.resolve(null),
   ]);
-  return [...sites, care, studio, inventory, ...(admin.mode === "demo" ? [] : settingChecks())];
+  return [...sites, care, studio, ...(inventory ? [inventory] : []), ...(admin.mode === "demo" ? [] : settingChecks())];
 }

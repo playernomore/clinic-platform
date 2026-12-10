@@ -4,6 +4,7 @@ import type { PlatformAdmin } from "@/lib/admin/auth";
 import { listClinics, type AdminClinic } from "@/lib/admin/data";
 import { listInvoices, type InvoiceWithTotal } from "@/lib/admin/quotes";
 import { inventorySource, listStores } from "@/lib/inventory/data";
+import { INVENTORY_SHOWN } from "@/lib/admin/products";
 import { inventoryPlanLabel, storeMonthlyFee } from "@/lib/inventory/plans";
 import { ADDONS, PLANS } from "@/lib/plans";
 import type { PlanTier } from "@/types/database";
@@ -130,7 +131,7 @@ export function manilaMonthStart(now: Date): Date {
 }
 
 export async function getBillingOverview(admin: PlatformAdmin, now: Date): Promise<BillingOverview> {
-  const inventoryConnected = inventorySource(admin) !== null;
+  const inventoryConnected = INVENTORY_SHOWN && inventorySource(admin) !== null;
   const [clinics, studios, invoices, stores] = await Promise.all([
     listClinics(admin, now),
     isStudioConnected() ? listControlStudios(admin) : Promise.resolve(null),
