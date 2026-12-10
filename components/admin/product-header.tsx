@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BedDouble, Boxes, Building2, Camera, Hourglass, List, Plus, UtensilsCrossed } from "lucide-react";
+import { BedDouble, Boxes, Building2, Camera, Factory, Hourglass, List, Plus, UtensilsCrossed } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 const ICONS: Record<ProductKey, typeof Building2> = {
   care: Building2,
   studio: Camera,
+  erp: Factory,
   inventory: Boxes,
   dine: UtensilsCrossed,
   hotel: BedDouble,
@@ -37,7 +38,7 @@ export function ProductHeader({
 }) {
   const info = PRODUCTS[product];
   const tabs: { href?: string; label: string; icon: React.ReactNode; on: boolean }[] = [
-    { href: info.launched ? info.href : undefined, label: info.customers, icon: <List aria-hidden />, on: active === "list" },
+    { href: info.launched || info.comingSoon ? info.href : undefined, label: info.customers, icon: <List aria-hidden />, on: active === "list" },
     {
       href: info.hasTrials ? `/admin/trials?product=${product}` : undefined,
       label: "Free trials",
@@ -70,7 +71,7 @@ export function ProductHeader({
             <p className="mt-1 text-muted-foreground">{description}</p>
           </div>
         </div>
-        {info.newHref && (
+        {info.newHref && !info.disabled && (
           <Button asChild>
             <Link href={info.newHref}>
               <Plus aria-hidden /> New {info.customer}

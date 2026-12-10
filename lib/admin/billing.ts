@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { PlatformAdmin } from "@/lib/admin/auth";
+import { INVENTORY_ENABLED } from "@/lib/admin/products";
 import { listClinics, type AdminClinic } from "@/lib/admin/data";
 import { listInvoices, type InvoiceWithTotal } from "@/lib/admin/quotes";
 import { inventorySource, listStores } from "@/lib/inventory/data";
@@ -130,7 +131,8 @@ export function manilaMonthStart(now: Date): Date {
 }
 
 export async function getBillingOverview(admin: PlatformAdmin, now: Date): Promise<BillingOverview> {
-  const inventoryConnected = inventorySource(admin) !== null;
+  // VELTY Inventory is disabled (replaced by VELTY ERP): its stores are left out of billing.
+  const inventoryConnected = INVENTORY_ENABLED && inventorySource(admin) !== null;
   const [clinics, studios, invoices, stores] = await Promise.all([
     listClinics(admin, now),
     isStudioConnected() ? listControlStudios(admin) : Promise.resolve(null),

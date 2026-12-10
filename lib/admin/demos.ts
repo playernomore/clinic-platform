@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { PlatformAdmin } from "@/lib/admin/auth";
-import type { ProductKey } from "@/lib/admin/products";
+import { PRODUCTS, type ProductKey } from "@/lib/admin/products";
 
 /**
  * Public demos and how to reset them. Demo data lives in memory inside the
@@ -22,7 +22,7 @@ export type DemoSite = {
   hookEnv: string | null;
 };
 
-export const DEMO_SITES: DemoSite[] = [
+const ALL_DEMO_SITES: DemoSite[] = [
   {
     key: "care",
     product: "care",
@@ -48,6 +48,9 @@ export const DEMO_SITES: DemoSite[] = [
     hookEnv: null,
   },
 ];
+
+/** Demos of products that are not disabled (VELTY Inventory's is hidden while it is off). */
+export const DEMO_SITES: DemoSite[] = ALL_DEMO_SITES.filter((demo) => !PRODUCTS[demo.product].disabled);
 
 const HOOK_PREFIX = "https://api.cloudflare.com/client/v4/workers/builds/deploy_hooks/";
 
