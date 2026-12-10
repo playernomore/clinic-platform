@@ -12,7 +12,7 @@ import { STATUS_TONE, getLead, leadStatusLabel } from "@/lib/admin/leads";
 import { formatManilaDate, formatManilaTime, formatMobile } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Lead · Platform admin" };
+export const metadata: Metadata = { title: "Lead · VELTY Solutions Control Panel" };
 
 export default function LeadPage({ params }: PageProps<"/admin/leads/[leadId]">) {
   return (

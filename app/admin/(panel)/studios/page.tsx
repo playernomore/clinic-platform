@@ -10,7 +10,7 @@ import { STUDIO_PLANS, isStudioConnected, listControlStudios } from "@/lib/produ
 import { currentTime } from "@/lib/time";
 import { cn, formatGigabytes, formatPeso } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Studios · Control center" };
+export const metadata: Metadata = { title: "Studios · VELTY Solutions Control Panel" };
 
 export default function AdminStudiosPage() {
   return (

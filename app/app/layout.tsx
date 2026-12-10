@@ -82,7 +82,7 @@ async function AdminLink() {
   if (!admin) return null;
   return (
     <Button asChild variant="outline" size="sm">
-      <Link href={controlPanelHref("/admin")}>Control center</Link>
+      <Link href={controlPanelHref("/admin")}>Control Panel</Link>
     </Button>
   );
 }

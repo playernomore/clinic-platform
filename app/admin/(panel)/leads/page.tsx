@@ -15,7 +15,7 @@ import { currentTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import type { LeadStatus, SalesLeadRow } from "@/types/database";
 
-export const metadata: Metadata = { title: "Leads · Platform admin" };
+export const metadata: Metadata = { title: "Leads · VELTY Solutions Control Panel" };
 
 
 const OPEN: LeadStatus[] = ["new", "contacted", "demo_scheduled", "demo_done"];

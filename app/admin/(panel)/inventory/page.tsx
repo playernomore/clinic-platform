@@ -1,139 +1,38 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowUpCircle, ExternalLink, HardDrive, Plus, Store, Wallet } from "lucide-react";
+import { Boxes } from "lucide-react";
 
-import { InventoryNotConnected } from "@/components/admin/inventory-not-connected";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { requirePlatformAdmin } from "@/lib/admin/auth";
-import { inventorySource, listStores } from "@/lib/inventory/data";
-import { hasLogbookAccess, inventoryPlanLabel, storeMonthlyFee, storeUrl } from "@/lib/inventory/plans";
-import { getRootDomain } from "@/lib/tenant";
-import { cn, formatGigabytes, formatPeso } from "@/lib/utils";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
-export const metadata: Metadata = { title: "VELTY Inventory · Platform admin" };
+export const metadata: Metadata = { title: "Inventory · VELTY Solutions Control Panel" };
 
-export default function InventoryStoresPage() {
+/**
+ * VELTY Inventory has no app yet. When it ships, it exposes the same signed
+ * /api/platform/v1 as VELTYStudio (velty-studio/lib/platform) and this page
+ * lists its businesses like /admin/studios.
+ */
+export default function AdminInventoryPage() {
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">VELTY Inventory</h1>
-          <p className="mt-1 text-muted-foreground">
-            Every pharmacy on the VELTY Inventory POS: package, counters, branches, storage and upgrade requests.
-          </p>
-        </div>
-        <Button asChild>
-          <Link href="/admin/inventory/new">
-            <Plus aria-hidden /> New store
-          </Link>
-        </Button>
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Inventory</h1>
+        <p className="mt-1 text-muted-foreground">Every business on VELTY Inventory will show here.</p>
       </div>
-      <Suspense fallback={<p className="text-muted-foreground">Loading stores…</p>}>
-        <StoreTable />
-      </Suspense>
-    </div>
-  );
-}
-
-async function StoreTable() {
-  const admin = await requirePlatformAdmin();
-  if (!inventorySource(admin)) return <InventoryNotConnected />;
-  const stores = await listStores(admin);
-  const root = getRootDomain();
-  const monthly = stores.reduce((sum, store) => sum + storeMonthlyFee(store), 0);
-  const storage = stores.reduce((sum, store) => sum + store.storage_used_bytes, 0);
-  const pending = stores.reduce((sum, store) => sum + store.pendingUpgrades, 0);
-
-  return (
-    <>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat icon={<Store className="size-4" aria-hidden />} label="Stores" value={String(stores.length)} />
-        <Stat icon={<ArrowUpCircle className="size-4" aria-hidden />} label="Upgrade requests" value={String(pending)} />
-        <Stat icon={<Wallet className="size-4" aria-hidden />} label="Monthly fees (draft prices)" value={formatPeso(monthly)} />
-        <Stat icon={<HardDrive className="size-4" aria-hidden />} label="Storage used" value={formatGigabytes(storage)} />
-      </div>
-
-      <Card className="gap-0 py-0">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-sm">
-            <thead className="border-b bg-muted/50 text-left text-xs text-muted-foreground uppercase">
-              <tr>
-                <th className="px-4 py-3 font-medium">Store</th>
-                <th className="px-4 py-3 font-medium">Package</th>
-                <th className="px-4 py-3 font-medium">Counters</th>
-                <th className="px-4 py-3 font-medium">Branches</th>
-                <th className="px-4 py-3 font-medium">Team</th>
-                <th className="px-4 py-3 font-medium">Storage</th>
-                <th className="px-4 py-3 font-medium">Logbooks</th>
-                <th className="px-4 py-3 font-medium">Requests</th>
-              </tr>
-            </thead>
-            <tbody>
-              {stores.length === 0 && (
-                <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-muted-foreground">
-                    No stores yet.
-                  </td>
-                </tr>
-              )}
-              {stores.map((store) => {
-                const storagePct = store.storage_limit_bytes ? Math.round((store.storage_used_bytes / store.storage_limit_bytes) * 100) : 0;
-                return (
-                  <tr key={store.id} className="border-b last:border-0 hover:bg-muted/30">
-                    <td className="px-4 py-3">
-                      <Link href={`/admin/inventory/${store.id}`} className="font-medium hover:underline">
-                        {store.name}
-                      </Link>
-                      <a
-                        href={storeUrl(store.slug, root)}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex items-center gap-1 text-xs text-muted-foreground hover:underline"
-                      >
-                        {store.slug} <ExternalLink className="size-3" aria-hidden />
-                      </a>
-                    </td>
-                    <td className="px-4 py-3">
-                      {inventoryPlanLabel(store.plan_tier)}
-                      <p className="text-xs text-muted-foreground">{formatPeso(storeMonthlyFee(store))}/mo</p>
-                    </td>
-                    <td className="px-4 py-3 tabular-nums">{store.max_counters}</td>
-                    <td className="px-4 py-3 tabular-nums">{store.max_branches}</td>
-                    <td className="px-4 py-3 tabular-nums">{store.members}</td>
-                    <td className="px-4 py-3 tabular-nums">
-                      {formatGigabytes(store.storage_used_bytes)} / {formatGigabytes(store.storage_limit_bytes)}
-                      <p className={cn("text-xs", storagePct >= 90 ? "text-destructive" : "text-muted-foreground")}>{storagePct}% used</p>
-                    </td>
-                    <td className="px-4 py-3">
-                      {hasLogbookAccess(store) ? (store.has_logbook_export && store.plan_tier === "starter" ? "Add-on" : "Included") : "Off"}
-                    </td>
-                    <td className="px-4 py-3">
-                      {store.pendingUpgrades ? <Badge>{store.pendingUpgrades} pending</Badge> : <span className="text-muted-foreground">None</span>}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Boxes className="size-4" aria-hidden /> VELTY Inventory is coming soon
+          </CardTitle>
+          <CardDescription>No VELTY Inventory app is live yet, so there is nothing to manage here.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-2 text-sm text-muted-foreground">
+          <p>When it launches, this page will show what Clinics and Studios show:</p>
+          <ul className="list-disc space-y-1 pl-5">
+            <li>every business with its package, seats, storage and status</li>
+            <li>14-day free trials with days left, extend and mark paid</li>
+            <li>suspend and reactivate, logged in VELTY Inventory&apos;s own audit log</li>
+          </ul>
+        </CardContent>
       </Card>
-    </>
-  );
-}
-
-function Stat({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
-  return (
-    <Card className="gap-2 py-4">
-      <CardHeader className="px-4">
-        <CardTitle className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-          {icon}
-          {label}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="px-4 text-2xl font-semibold tabular-nums">{value}</CardContent>
-    </Card>
+    </div>
   );
 }

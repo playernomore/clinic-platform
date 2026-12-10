@@ -8,7 +8,7 @@ import { requirePlatformAdmin } from "@/lib/admin/auth";
 import { getLead } from "@/lib/admin/leads";
 import { getRootDomain } from "@/lib/tenant";
 
-export const metadata: Metadata = { title: "New clinic · Platform admin" };
+export const metadata: Metadata = { title: "New clinic · VELTY Solutions Control Panel" };
 
 export default function NewClinicPage({ searchParams }: PageProps<"/admin/clinics/new">) {
   return (
