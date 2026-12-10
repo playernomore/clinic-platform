@@ -69,6 +69,7 @@ export type Booking = {
   source: BookingSource;
   status: BookingStatus;
   deposit_receipt_r2_key: string | null;
+  guest_id_r2_key: string | null;
   gross_room_total: number | null;
   vat_exempt_deduction: number | null;
   sc_pwd_discount: number | null;
@@ -90,6 +91,8 @@ export type PropertyPayload = {
   property: Property;
   roomTypes: RoomType[];
   supabase: { url: string; anonKey: string };
+  /** Null when Turnstile isn't configured (local dev and previews). */
+  turnstileSiteKey: string | null;
 };
 
 /** Keeps `?property=` (local dev / previews) on API calls. */

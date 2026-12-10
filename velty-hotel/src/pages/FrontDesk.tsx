@@ -46,7 +46,10 @@ export function FrontDesk(ctx: StaffContext) {
         <Stat label="Departures today" value={departures} tone="brand" />
         <button className="btn-secondary" onClick={() => navigate("/housekeeping")}>Housekeeping</button>
         {(ctx.role === "owner" || ctx.role === "manager") && (
-          <button className="btn-secondary" onClick={() => navigate("/reports")}>DOT report</button>
+          <>
+            <button className="btn-secondary" onClick={() => navigate("/setup")}>Rooms &amp; rates</button>
+            <button className="btn-secondary" onClick={() => navigate("/reports")}>DOT report</button>
+          </>
         )}
         <button className="btn-secondary" onClick={() => supabase.auth.signOut()} title={session.user.email ?? ""}>Sign out</button>
       </header>

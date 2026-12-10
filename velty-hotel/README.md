@@ -16,6 +16,7 @@ VELTY Care Next.js app beyond conventions (tenant slugs, SC/PWD math, idempotent
 | `/` | Guests | Dates + guests → live availability with weekday (Sun–Thu) and weekend (Fri–Sat) rates, then guest details and a GCash / Maya / QR Ph deposit screenshot. 0% platform commission. |
 | `/frontdesk` | Front desk | Tape chart (rooms × 14 days). Click a booking for its folio: **Verify Deposit**, **Check-In**, **Add Room Charge**, **SC/PWD discount**, **Check-Out** (sets the room to `dirty`). Click an empty cell for a walk-in / Facebook / Viber booking. |
 | `/housekeeping` | Room attendants | Phone-first room cards; **Mark Clean & Ready** updates the front desk live. |
+| `/setup` | Owners, managers | Room types (capacities, Sun–Thu / Fri–Sat and extra-guest rates), rooms (up to the plan's `max_rooms`), OTA import links with last-sync status, each type's export link with **Copy** / **New link**, and up to 8 photos per type (shrunk to 1600 px in the browser). |
 | `/reports` | Owners, managers | DOT monthly occupancy report (needs `has_dot_reports`): room nights, occupancy, arrivals and guest nights by nationality, **Download CSV**. |
 
 ## Cloudflare Pages Functions
@@ -24,9 +25,12 @@ VELTY Care Next.js app beyond conventions (tenant slugs, SC/PWD math, idempotent
 | --- | --- |
 | `GET /api/property` | Resolves the property from the subdomain; public info, room types, public Supabase config. |
 | `GET /api/availability` | `search_availability()` for the dates and guests. |
-| `POST /api/bookings` | Multipart: stores the deposit screenshot in R2 (`properties/<id>/deposits/…`, type sniffed, ≤ 8 MB, counted against the property's 15 GB quota) then `create_direct_booking()`. |
+| `POST /api/bookings` | Multipart: checks Cloudflare Turnstile, stores the deposit screenshot in R2 (`properties/<id>/deposits/…`, type sniffed, ≤ 8 MB, counted against the property's 15 GB quota) then `create_direct_booking()`. |
 | `GET /api/files?key=` | Staff-only (Supabase JWT + membership) viewer for deposit screenshots. |
 | `GET /api/ical/<token>(.ics)` | Live iCal feed of fully booked dates per room type for Airbnb / Agoda / Booking.com. |
+| `POST /api/guest-id` | Staff (not housekeeping). Photo of the guest's ID or OSCA / PWD card to R2 `properties/<id>/guest-ids/`, linked to the booking; a replacement deletes the old photo. |
+| `POST/DELETE /api/room-photo` | Owners, managers. Room photos to R2 `properties/<id>/photos/`, listed in `room_types.photos_r2_keys`. |
+| `GET /api/photo?key=` | Public, cached. Serves only keys listed on a room type, so private files can't leak through it. |
 | `POST /api/cron/ical-sync` | `Bearer CRON_SECRET` only. Pulls each room's `ical_import_url` (needs `has_ical_sync`) and applies it with `sync_ical_blocks()`. |
 
 ## OTA calendar import
@@ -52,7 +56,8 @@ Reserved names (`www`, `api`, `velty*`, …) never resolve. On `localhost` and
 
 ## Database (`supabase/migrations/`, apply in file-name order)
 
-`velty_hotel_init.sql` (core) then `velty_hotel_ota_sync_dot.sql` (iCal import, DOT report).
+`velty_hotel_init.sql` (core), `velty_hotel_ota_sync_dot.sql` (iCal import, DOT report),
+then `velty_hotel_setup_guest_ids.sql` (room limit, export-link rotation, guest IDs).
 
 Idempotent (safe to run twice; CI proves it). Highlights:
 
@@ -104,10 +109,11 @@ npm run typecheck && npm run build
 Cloudflare Pages project `velty-hotel`, build `npm run build`, output `dist`,
 root directory `velty-hotel`. Bind R2 bucket `velty-hotel` as `VELTY_BUCKET`
 (see `wrangler.toml`), set secrets `SUPABASE_URL`, `SUPABASE_ANON_KEY`,
-`SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, and add `*.veltysolutions.com` as a custom domain.
+`SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, `TURNSTILE_SECRET_KEY` (and put the
+Turnstile site key in `TURNSTILE_SITE_KEY`; without the secret, production refuses
+web bookings and only localhost / `*.pages.dev` skip the check), and add `*.veltysolutions.com` as a custom domain.
 
 ## Not in this scaffold yet
 
-Google Drive backup, guest ID upload, Turnstile on the public booking form, and
-room-type / room setup screens (owners edit them, including iCal import links, in
-Supabase for now; RLS allows it).
+Google Drive backup and automatic deletion of guest ID photos after
+checkout (Data Privacy Act retention policy to decide).

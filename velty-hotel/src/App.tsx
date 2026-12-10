@@ -1,8 +1,9 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { fetchProperty, type PropertyPayload } from "./lib/api";
 import { BookingPage } from "./pages/BookingPage";
 import { DotReport } from "./pages/DotReport";
+import { Setup } from "./pages/Setup";
 import { FrontDesk } from "./pages/FrontDesk";
 import { Housekeeping } from "./pages/Housekeeping";
 import { StaffGate } from "./components/StaffGate";
@@ -23,6 +24,11 @@ type LoadState = { status: "loading" } | { status: "missing" } | { status: "erro
 export function App() {
   const path = usePath();
   const [state, setState] = useState<LoadState>({ status: "loading" });
+
+  const refresh = useCallback(async () => {
+    const data = await fetchProperty();
+    if (data) setState({ status: "ready", data });
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -50,21 +56,28 @@ export function App() {
 
   if (path === "/frontdesk") {
     return (
-      <StaffGate payload={data} title="Front desk">
+      <StaffGate payload={data} title="Front desk" onRefresh={refresh}>
         {(ctx) => <FrontDesk {...ctx} />}
       </StaffGate>
     );
   }
   if (path === "/housekeeping") {
     return (
-      <StaffGate payload={data} title="Housekeeping">
+      <StaffGate payload={data} title="Housekeeping" onRefresh={refresh}>
         {(ctx) => <Housekeeping {...ctx} />}
+      </StaffGate>
+    );
+  }
+  if (path === "/setup") {
+    return (
+      <StaffGate payload={data} title="Rooms & rates" onRefresh={refresh}>
+        {(ctx) => <Setup {...ctx} />}
       </StaffGate>
     );
   }
   if (path === "/reports") {
     return (
-      <StaffGate payload={data} title="Reports">
+      <StaffGate payload={data} title="Reports" onRefresh={refresh}>
         {(ctx) => <DotReport {...ctx} />}
       </StaffGate>
     );
@@ -73,7 +86,7 @@ export function App() {
 }
 
 function setDocumentTitle(name: string, path: string) {
-  const sections: Record<string, string> = { "/frontdesk": "Front desk · ", "/housekeeping": "Housekeeping · ", "/reports": "DOT report · " };
+  const sections: Record<string, string> = { "/frontdesk": "Front desk · ", "/housekeeping": "Housekeeping · ", "/reports": "DOT report · ", "/setup": "Rooms & rates · " };
   const section = sections[path] ?? "";
   document.title = `${section}${name}`;
 }
