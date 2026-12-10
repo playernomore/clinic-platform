@@ -2,6 +2,12 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { ADMIN_LOGIN_PATH, DEMO_ADMIN_COOKIE, hasDemoAdminSession } from "@/lib/admin/session";
 import { getPublicClinicByDomain } from "@/lib/clinic-directory";
+import {
+  isAdminOnlyPath,
+  isControlPanelHost,
+  isControlPanelPath,
+  isControlPanelSeparated,
+} from "@/lib/control-panel";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { DEMO_STAFF_COOKIE, hasDemoStaffSession } from "@/lib/staff/session";
 import { updateSession } from "@/lib/supabase/proxy";
@@ -47,7 +53,8 @@ function isDemoOnlyDeployment(): boolean {
 
 export async function proxy(request: NextRequest) {
   const response = await route(request);
-  if (isDemoHost(getRequestHost(request.headers))) {
+  const host = getRequestHost(request.headers);
+  if (isDemoHost(host) || isControlPanelHost(host)) {
     response.headers.set("x-robots-tag", "noindex, nofollow");
   }
   return response;
@@ -62,6 +69,19 @@ async function route(request: NextRequest): Promise<NextResponse> {
   if (demoHost && !isDemoOnlyDeployment()) {
     return new NextResponse("The VELTY Care demo is offline right now. Please try again later.", {
       status: 503,
+      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+    });
+  }
+
+  // 0b. Control panel address (controlpanel.veltysolutions.com): only /admin
+  //     (plus /auth and /api). Production keeps /admin off every other address.
+  if (isControlPanelHost(getRequestHost(request.headers))) {
+    if (!isControlPanelPath(pathname)) {
+      return NextResponse.redirect(new URL("/admin", request.url));
+    }
+  } else if (isControlPanelSeparated() && isAdminOnlyPath(pathname)) {
+    return new NextResponse("Not found", {
+      status: 404,
       headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
     });
   }

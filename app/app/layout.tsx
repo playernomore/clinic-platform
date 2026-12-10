@@ -6,6 +6,7 @@ import { AppNav, AppNavFallback } from "@/components/staff/app-nav";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getPlatformAdmin } from "@/lib/admin/auth";
+import { controlPanelHref } from "@/lib/control-panel";
 import { LOW_SMS_CREDITS, smsCreditState } from "@/lib/notify/sms-credits-rules";
 import { getStaffContext } from "@/lib/staff/context";
 import { TrialBanner } from "@/components/trial/trial-banner";
@@ -81,7 +82,7 @@ async function AdminLink() {
   if (!admin) return null;
   return (
     <Button asChild variant="outline" size="sm">
-      <Link href="/admin">Control center</Link>
+      <Link href={controlPanelHref("/admin")}>Control center</Link>
     </Button>
   );
 }

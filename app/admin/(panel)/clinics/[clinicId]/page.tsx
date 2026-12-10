@@ -99,7 +99,7 @@ async function ClinicDetail({
         </div>
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline" size="sm">
-            <Link href={`/sites/${clinic.slug}`} target="_blank">
+            <Link href={demo ? `/sites/${clinic.slug}` : clinicPublicUrl(clinic, "")} target="_blank">
               <ExternalLink aria-hidden /> View website
             </Link>
           </Button>

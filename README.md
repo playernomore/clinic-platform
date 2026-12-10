@@ -218,12 +218,17 @@ Cloudflare is the only host; there is no Vercel deployment.
 
 | | Demo | Production |
 |---|---|---|
-| Address | demo.care.veltysolutions.com | veltycare.veltysolutions.com |
+| Address | demo.care.veltysolutions.com | veltycare.veltysolutions.com (clinic app) and controlpanel.veltysolutions.com (VELTY control panel, `/admin`) |
 | Worker | `veltycare` | `veltycare-production` (`env.production` in `wrangler.jsonc`) |
 | Deploy command | `npx opennextjs-cloudflare deploy` | `npx opennextjs-cloudflare deploy --env production` |
 | Database | none (in-memory demo; proxy.ts returns 503 if Supabase keys are set) | hosted Supabase |
 | Build variables | `NEXT_PUBLIC_DEMO_MODE=true`, `NEXT_PUBLIC_ROOT_DOMAIN`, `NEXT_PUBLIC_SITE_URL` | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_ROOT_DOMAIN=veltysolutions.com`, `NEXT_PUBLIC_SITE_URL=https://veltycare.veltysolutions.com` (no demo mode) |
 | Secrets | none needed | `SUPABASE_SERVICE_ROLE_KEY`, `CLOUDFLARE_ROUTES_TOKEN`, later `CRON_SECRET` and email/SMS keys |
+
+**Control panel address.** In production `/admin` answers only on controlpanel.veltysolutions.com
+(`lib/control-panel.ts`, `proxy.ts`); on every other address it is a 404, and other paths on the control panel
+address redirect to `/admin`. Supabase Auth needs `https://controlpanel.veltysolutions.com/**` in its redirect URLs for
+staff password resets. Local dev and demo deployments keep `/admin` everywhere.
 
 **Clinic web addresses** are `<slug>.veltysolutions.com` (e.g. dr-reyes.veltysolutions.com). The zone's
 wildcard DNS record and free Universal SSL certificate cover them. VELTYStudio uses the same zone, so each clinic
