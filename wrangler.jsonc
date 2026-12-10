@@ -14,10 +14,14 @@
   ],
   // Daily schedules (UTC): Drive backup 3 AM Manila, reminders 6 PM Manila.
   "triggers": { "crons": ["0 19 * * *", "0 10 * * *"] },
-  // Sales demo at demo.care.veltysolutions.com (see isDemoHost in lib/tenant.ts).
+  // Sales demo at demo.clinic.veltysolutions.com, plus demo.care as a second
+  // link (see isDemoHost in lib/tenant.ts).
   // Cloudflare creates the DNS record and its certificate on deploy; the
   // certificate covers this two-level name at no extra cost.
-  "routes": [{ "pattern": "demo.care.veltysolutions.com", "custom_domain": true }],
+  "routes": [
+    { "pattern": "demo.clinic.veltysolutions.com", "custom_domain": true },
+    { "pattern": "demo.care.veltysolutions.com", "custom_domain": true }
+  ],
   // Adding routes turns workers.dev off unless it is set explicitly, so keep
   // veltycare.<account>.workers.dev working.
   "workers_dev": true,
