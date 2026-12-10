@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BedDouble, Boxes, Building2, Camera, Hourglass, List, Plus, UtensilsCrossed } from "lucide-react";
+import { BedDouble, Boxes, Building2, Camera, Hourglass, Layers, List, Plus, UtensilsCrossed } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 const ICONS: Record<ProductKey, typeof Building2> = {
   care: Building2,
   studio: Camera,
+  erp: Layers,
   inventory: Boxes,
   dine: UtensilsCrossed,
   hotel: BedDouble,

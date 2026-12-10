@@ -13,8 +13,8 @@ import { BRAND } from "@/lib/brand";
 /**
  * VELTY Solutions Control Panel (controlpanel.veltysolutions.com): every VELTYCare clinic (this app's own
  * data), every VELTYStudio studio (read through its signed platform API,
- * lib/products/studio.ts) and every VELTY Inventory store
- * (its own Supabase project, lib/inventory/). VELTY Dine and VELTY Hotel stay hidden until launched. Staff sign in at /admin/login, never the clinic /login.
+ * lib/products/studio.ts). VELTY Inventory (its own Supabase project, lib/inventory/)
+ * is disabled and hidden, like VELTY ERP, VELTY Dine and VELTY Hotel. Staff sign in at /admin/login, never the clinic /login.
  */
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (

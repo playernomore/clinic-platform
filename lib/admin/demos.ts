@@ -39,14 +39,8 @@ export const DEMO_SITES: DemoSite[] = [
     worker: "velty-studio-demo",
     hookEnv: "DEMO_RESET_HOOK_STUDIO",
   },
-  {
-    key: "inventory",
-    product: "inventory",
-    name: "VELTY Inventory demo",
-    url: "https://demo.inventory.veltysolutions.com/",
-    worker: null,
-    hookEnv: null,
-  },
+  // VELTY Inventory demo (demo.inventory.veltysolutions.com) removed from the
+  // list: Inventory is disabled (Jefferson, 2026-12-11).
 ];
 
 const HOOK_PREFIX = "https://api.cloudflare.com/client/v4/workers/builds/deploy_hooks/";
