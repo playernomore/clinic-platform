@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Activity, FileText, Hourglass, Inbox, LayoutDashboard, MonitorPlay, Wallet } from "lucide-react";
+import { Activity, FileText, Hourglass, Inbox, LayoutDashboard, LifeBuoy, MonitorPlay, Wallet } from "lucide-react";
 
 import { ProductIcon } from "@/components/admin/product-header";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +9,7 @@ import { getPlatformAdmin, requirePlatformAdmin } from "@/lib/admin/auth";
 import { countNewLeads } from "@/lib/admin/leads";
 import { PRODUCTS, PRODUCT_ORDER } from "@/lib/admin/products";
 import { BRAND } from "@/lib/brand";
+import { countOpenTickets } from "@/lib/support/store";
 
 /**
  * VELTY Solutions Control Panel (controlpanel.veltysolutions.com): every VELTYCare clinic (this app's own
@@ -41,6 +42,14 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
                 <Inbox aria-hidden /> Leads
                 <Suspense fallback={null}>
                   <NewLeadsBadge />
+                </Suspense>
+              </Link>
+            </Button>
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/admin/support">
+                <LifeBuoy aria-hidden /> Support
+                <Suspense fallback={null}>
+                  <OpenTicketsBadge />
                 </Suspense>
               </Link>
             </Button>
@@ -79,6 +88,14 @@ async function NewLeadsBadge() {
   if (!admin) return null;
   const count = await countNewLeads(admin);
   return count ? <Badge className="ml-0.5 h-5 min-w-5 px-1.5 tabular-nums">{count}</Badge> : null;
+}
+
+/** Tickets waiting for a VELTY reply, next to "Support" in the nav. */
+async function OpenTicketsBadge() {
+  const admin = await getPlatformAdmin();
+  if (!admin) return null;
+  const count = await countOpenTickets(admin.mode).catch(() => 0);
+  return count ? <Badge className="ml-0.5 h-5 min-w-5 bg-amber-600 px-1.5 tabular-nums">{count}</Badge> : null;
 }
 
 function NavLink({ href, icon, label }: { href: string; icon: React.ReactNode; label: string }) {

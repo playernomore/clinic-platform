@@ -37,6 +37,9 @@ export default function ClinicAppLayout({ children }: LayoutProps<"/app">) {
             <Suspense fallback={null}>
               <HelpLink />
             </Suspense>
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/app/support">Support</Link>
+            </Button>
             <form action="/auth/signout" method="post">
               <Button type="submit" variant="ghost" size="sm">
                 Sign out
