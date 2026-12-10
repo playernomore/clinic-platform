@@ -214,6 +214,20 @@ Cloudflare is the only host; there is no Vercel deployment.
   `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, `DEMO_LOGIN_PASSWORD` (demo only) and any email/SMS keys as
   encrypted secrets. `keep_vars` stops a deploy from wiping them.
 
+### Two Workers: demo and production
+
+| | Demo | Production |
+|---|---|---|
+| Address | demo.care.veltysolutions.com | veltycare.veltysolutions.com |
+| Worker | `veltycare` | `veltycare-production` (`env.production` in `wrangler.jsonc`) |
+| Deploy command | `npx opennextjs-cloudflare deploy` | `npx opennextjs-cloudflare deploy --env production` |
+| Database | none (in-memory demo; proxy.ts returns 503 if Supabase keys are set) | hosted Supabase |
+| Build variables | `NEXT_PUBLIC_DEMO_MODE=true`, `NEXT_PUBLIC_ROOT_DOMAIN`, `NEXT_PUBLIC_SITE_URL` | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_ROOT_DOMAIN=veltycare.veltysolutions.com`, `NEXT_PUBLIC_SITE_URL=https://veltycare.veltysolutions.com` (no demo mode) |
+| Secrets | none needed | `SUPABASE_SERVICE_ROLE_KEY`, later `CRON_SECRET` and email/SMS keys |
+
+Both build `main` with `npm run cf:build`. Supabase Auth needs Site URL `https://veltycare.veltysolutions.com`
+and redirect URL `https://veltycare.veltysolutions.com/**` (every email link goes through `/auth/confirm?next=...`).
+
 ## Project layout
 
 ```
