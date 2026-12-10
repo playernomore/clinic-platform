@@ -8,7 +8,7 @@ import { redirect } from "next/navigation";
 import { ADMIN_LOGIN_PATH, DEMO_ADMIN_COOKIE, DEMO_ADMIN_USER_ID, hasDemoAdminSession } from "@/lib/admin/session";
 import { createClient } from "@/lib/supabase/server";
 
-export type PlatformAdmin = { mode: "supabase" | "demo"; userId: string };
+export type PlatformAdmin = { mode: "supabase" | "demo"; userId: string; email?: string };
 
 /**
  * The signed-in platform admin (the agency running VELTYCare), or null.
@@ -28,7 +28,8 @@ export const getPlatformAdmin = cache(async (): Promise<PlatformAdmin | null> =>
   const userId = claimsData?.claims?.sub;
   if (!userId) return null;
   const { data: isAdmin } = await supabase.rpc("is_platform_admin");
-  return isAdmin ? { mode: "supabase", userId } : null;
+  const email = typeof claimsData?.claims?.email === "string" ? claimsData.claims.email : undefined;
+  return isAdmin ? { mode: "supabase", userId, email } : null;
 });
 
 /** For /admin pages: the admin, or a redirect to the VELTY staff sign-in. */

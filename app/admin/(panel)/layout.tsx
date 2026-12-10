@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { FileText, Inbox, LayoutGrid, Pill, Plus } from "lucide-react";
+import { Boxes, Camera, FileText, Inbox, LayoutGrid, Plus } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,8 +9,10 @@ import { countNewLeads } from "@/lib/admin/leads";
 import { BRAND } from "@/lib/brand";
 
 /**
- * VELTY Solutions control center: every VELTYCare clinic and VELTY Inventory
- * store, package and limit. Staff sign in at /admin/login, never the clinic /login.
+ * VELTY Solutions control center: every VELTYCare clinic (this app's own
+ * data), every VELTYStudio studio (read through its signed platform API,
+ * lib/products/studio.ts) and every VELTY Inventory store
+ * (its own Supabase project, lib/inventory/). Staff sign in at /admin/login, never the clinic /login.
  */
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
@@ -20,15 +22,10 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
           <Link href="/admin" className="flex items-center gap-2 font-bold">
             {BRAND.company} <Badge variant="secondary">Control center</Badge>
           </Link>
-          <nav aria-label="Admin" className="flex gap-1">
+          <nav aria-label="Admin" className="flex flex-wrap gap-1">
             <Button asChild variant="ghost" size="sm">
               <Link href="/admin">
                 <LayoutGrid aria-hidden /> Clinics
-              </Link>
-            </Button>
-            <Button asChild variant="ghost" size="sm">
-              <Link href="/admin/inventory">
-                <Pill aria-hidden /> Inventory
               </Link>
             </Button>
             <Button asChild variant="ghost" size="sm">
@@ -47,6 +44,17 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
             <Button asChild variant="ghost" size="sm">
               <Link href="/admin/clinics/new">
                 <Plus aria-hidden /> New clinic
+              </Link>
+            </Button>
+            <span aria-hidden className="mx-1 my-1.5 w-px bg-border" />
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/admin/studios">
+                <Camera aria-hidden /> Studios
+              </Link>
+            </Button>
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/admin/inventory">
+                <Boxes aria-hidden /> Inventory
               </Link>
             </Button>
           </nav>
