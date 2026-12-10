@@ -8,6 +8,7 @@ import { InventoryNotConnected } from "@/components/admin/inventory-not-connecte
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requirePlatformAdmin } from "@/lib/admin/auth";
+import { INVENTORY_ENABLED } from "@/lib/admin/products";
 import { inventorySource, listStores } from "@/lib/inventory/data";
 import {
   formatBranchLimit,
@@ -32,13 +33,21 @@ export default function InventoryStoresPage() {
         active="list"
         description="Every pharmacy and retail store on the VELTY Inventory POS: business type, package, counters, branches, storage and upgrade requests."
         status={
-          isDemoModeEnabled()
+          !INVENTORY_ENABLED
+            ? { label: "Disabled", tone: "warn" }
+            : isDemoModeEnabled()
             ? { label: "Demo data", tone: "muted" }
             : isInventoryConnected()
               ? { label: "Connected", tone: "ok" }
               : { label: "Not connected", tone: "warn" }
         }
       />
+      {!INVENTORY_ENABLED && (
+        <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          VELTY Inventory is disabled and replaced by <Link href="/admin/erp" className="font-medium underline">VELTY ERP</Link>.
+          It is hidden from the panel and no new stores can be added. Existing stores and their data are kept.
+        </p>
+      )}
       <Suspense fallback={<p className="text-muted-foreground">Loading stores…</p>}>
         <StoreTable />
       </Suspense>

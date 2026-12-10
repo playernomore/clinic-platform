@@ -1,18 +1,17 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Boxes, Building2, Camera, FileText, Hourglass, Inbox, Wallet } from "lucide-react";
+import { ArrowRight, Building2, Camera, Factory, FileText, Hourglass, Inbox, Wallet } from "lucide-react";
 
 import { StatCard } from "@/components/admin/stat-card";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requirePlatformAdmin } from "@/lib/admin/auth";
+import { PRODUCTS } from "@/lib/admin/products";
 import { listClinics } from "@/lib/admin/data";
 import { countNewLeads } from "@/lib/admin/leads";
 import { listInvoices } from "@/lib/admin/quotes";
 import { listAllTrials } from "@/lib/admin/trials";
-import { inventorySource, listStores } from "@/lib/inventory/data";
-import { storeMonthlyFee } from "@/lib/inventory/plans";
 import { PLANS } from "@/lib/plans";
 import { STUDIO_PLANS, isStudioConnected, listControlStudios } from "@/lib/products/studio";
 import { currentTime } from "@/lib/time";
@@ -27,7 +26,7 @@ export default function AdminOverviewPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Overview</h1>
-        <p className="mt-1 text-muted-foreground">VELTYCare, VELTYStudio and VELTY Inventory at a glance.</p>
+        <p className="mt-1 text-muted-foreground">VELTYCare and VELTYStudio at a glance, and VELTY ERP coming soon.</p>
       </div>
       <Suspense fallback={<p className="text-muted-foreground">Loading overview…</p>}>
         <Overview />
@@ -39,14 +38,12 @@ export default function AdminOverviewPage() {
 async function Overview() {
   const admin = await requirePlatformAdmin();
   const now = currentTime();
-  const inventoryOn = inventorySource(admin) !== null;
-  const [clinics, studios, trials, newLeads, invoices, stores] = await Promise.all([
+  const [clinics, studios, trials, newLeads, invoices] = await Promise.all([
     listClinics(admin, now),
     isStudioConnected() ? listControlStudios(admin) : Promise.resolve(null),
     listAllTrials(admin, now),
     countNewLeads(admin),
     listInvoices(admin),
-    inventoryOn ? listStores(admin).catch(() => null) : Promise.resolve(null),
   ]);
 
   const payingClinics = clinics.filter((clinic) => clinic.status === "active");
@@ -54,8 +51,6 @@ async function Overview() {
   const studioRows = studios?.ok ? studios.data : [];
   const payingStudios = studioRows.filter((studio) => studio.status === "active" && !studio.trial_ends_at);
   const studioMonthly = payingStudios.reduce((sum, studio) => sum + STUDIO_PLANS[studio.plan_tier].launchPricePhp, 0);
-  const storeRows = stores ?? [];
-  const inventoryMonthly = storeRows.reduce((sum, store) => sum + storeMonthlyFee(store), 0);
   const unpaid = invoices.filter((invoice) => invoice.kind === "invoice" && invoice.status === "sent");
   const unpaidTotal = unpaid.reduce((sum, invoice) => sum + invoice.total_php, 0);
   const urgent = trials.rows.filter((row) => row.state === "grace" || (row.state === "running" && row.daysLeft <= 3));
@@ -68,8 +63,8 @@ async function Overview() {
         <StatCard
           icon={<Wallet className="size-4" aria-hidden />}
           label="Monthly fees (launch prices)"
-          value={formatPeso(careMonthly + studioMonthly + inventoryMonthly)}
-          note={`Care ${formatPeso(careMonthly)} · Studio ${formatPeso(studioMonthly)} · Inventory ${formatPeso(inventoryMonthly)}`}
+          value={formatPeso(careMonthly + studioMonthly)}
+          note={`Care ${formatPeso(careMonthly)} · Studio ${formatPeso(studioMonthly)}`}
           href="/admin/billing"
         />
         <StatCard
@@ -120,18 +115,12 @@ async function Overview() {
           }
         />
         <ProductCard
-          icon={<Boxes className="size-5" aria-hidden />}
-          name="VELTY Inventory"
-          tagline="Pharmacy and store stock and sales"
-          href="/admin/inventory"
-          lines={
-            stores
-              ? [
-                  `${storeRows.length} store${storeRows.length === 1 ? "" : "s"}`,
-                  `${storeRows.reduce((sum, store) => sum + store.pendingUpgrades, 0)} upgrade request(s) waiting`,
-                ]
-              : [inventoryOn ? "Could not load stores" : "Not connected yet", "Open VELTY Inventory for setup steps"]
-          }
+          icon={<Factory className="size-5" aria-hidden />}
+          name={PRODUCTS.erp.name}
+          tagline={PRODUCTS.erp.tagline}
+          href={PRODUCTS.erp.href}
+          lines={["Coming soon", "Replaces VELTY Inventory"]}
+          soon
         />
       </div>
 

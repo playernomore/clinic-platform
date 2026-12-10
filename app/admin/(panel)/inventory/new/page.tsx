@@ -8,6 +8,7 @@ import { InventoryNotConnected } from "@/components/admin/inventory-not-connecte
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { requirePlatformAdmin } from "@/lib/admin/auth";
+import { INVENTORY_ENABLED } from "@/lib/admin/products";
 import { inventorySource } from "@/lib/inventory/data";
 import { getRootDomain } from "@/lib/tenant";
 
@@ -36,6 +37,13 @@ export default function NewStorePage() {
 
 async function Form() {
   const admin = await requirePlatformAdmin();
+  if (!INVENTORY_ENABLED) {
+    return (
+      <p className="rounded-md border px-3 py-2 text-sm text-muted-foreground">
+        VELTY Inventory is disabled and replaced by VELTY ERP, so no new stores can be added.
+      </p>
+    );
+  }
   if (!inventorySource(admin)) return <InventoryNotConnected />;
   return (
     <Card>

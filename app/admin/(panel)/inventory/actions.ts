@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { getPlatformAdmin } from "@/lib/admin/auth";
 import { parseEmail, parseName, parseQuotaGb, parseSlug } from "@/lib/admin/validate";
 import { createStore, decideUpgradeRequest, setStoreMemberActive, updateStoreBusinessType, updateStorePackage } from "@/lib/inventory/data";
+import { INVENTORY_ENABLED } from "@/lib/admin/products";
 import { isInventoryBusinessType, isInventoryTier, UNLIMITED_BRANCHES } from "@/lib/inventory/plans";
 
 export type InventoryFormState = {
@@ -34,6 +35,7 @@ const DENIED = "Only VELTY staff can manage VELTY Inventory stores.";
 export async function createStoreAction(_prev: InventoryFormState, form: FormData): Promise<InventoryFormState> {
   const admin = await getPlatformAdmin();
   if (!admin) return error(DENIED);
+  if (!INVENTORY_ENABLED) return error("VELTY Inventory is disabled and replaced by VELTY ERP, so no new stores can be added.");
   const name = parseName(form.get("name"), "Store name");
   const slug = parseSlug(form.get("slug"));
   const email = parseEmail(form.get("ownerEmail"));
