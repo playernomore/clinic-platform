@@ -19,9 +19,11 @@ export async function sendEmail(input: {
   html: string;
   text: string;
   replyTo?: string | null;
+  /** Defaults to BOOKING_EMAIL_FROM. Billing emails pass BILLING_EMAIL_FROM. */
+  from?: string | null;
 }): Promise<SendResult> {
   const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.BOOKING_EMAIL_FROM;
+  const from = input.from || process.env.BOOKING_EMAIL_FROM;
   if (!apiKey || !from) return { status: "failed", errorCode: "not_configured" };
 
   try {

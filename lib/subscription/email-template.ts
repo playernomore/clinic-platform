@@ -1,0 +1,107 @@
+/**
+ * The look of every VELTY billing email and the emailed receipt (024).
+ * Restyle here only: colours, font, logo text and footer are the tokens
+ * below, and every email goes through renderEmail(). Email clients need
+ * inline styles and tables, so this is plain HTML, not React.
+ */
+
+export const LETTERHEAD = {
+  company: "VELTY Solutions",
+  product: "VELTYCare",
+  /** Shown under the company name on receipts. */
+  address: "Philippines",
+  email: "billing@veltysolutions.com",
+  website: "veltysolutions.com",
+  font: "Manrope, 'Segoe UI', Helvetica, Arial, sans-serif",
+  blue: "#1d4ed8",
+  blueDark: "#1e3a8a",
+  blueSoft: "#eff6ff",
+  ink: "#0f172a",
+  muted: "#64748b",
+  line: "#e2e8f0",
+  white: "#ffffff",
+  /** Not a BIR official receipt until VELTY Solutions is BIR-registered and has an ATP. */
+  receiptTitle: "Acknowledgement Receipt",
+  receiptNote:
+    "This acknowledgement receipt confirms your payment to VELTY Solutions. It is not a BIR official receipt.",
+} as const;
+
+export function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+export type EmailBlock =
+  | { kind: "p"; text: string }
+  | { kind: "button"; label: string; href: string }
+  | { kind: "rows"; rows: [string, string][]; total?: [string, string] }
+  | { kind: "note"; text: string };
+
+export type EmailContent = {
+  subject: string;
+  /** Small text above the heading, e.g. "Receipt VC-2026-000001". */
+  eyebrow?: string;
+  heading: string;
+  blocks: EmailBlock[];
+};
+
+const L = LETTERHEAD;
+
+function blockHtml(block: EmailBlock): string {
+  switch (block.kind) {
+    case "p":
+      return `<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:${L.ink}">${escapeHtml(block.text)}</p>`;
+    case "note":
+      return `<p style="margin:16px 0 0;font-size:12px;line-height:1.5;color:${L.muted}">${escapeHtml(block.text)}</p>`;
+    case "button":
+      return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 24px"><tr><td style="border-radius:8px;background:${L.blue}"><a href="${escapeHtml(block.href)}" style="display:inline-block;padding:12px 22px;font-family:${L.font};font-size:15px;font-weight:700;color:${L.white};text-decoration:none">${escapeHtml(block.label)}</a></td></tr></table>`;
+    case "rows": {
+      const rows = block.rows
+        .map(
+          ([label, value]) =>
+            `<tr><td style="padding:8px 0;border-bottom:1px solid ${L.line};font-size:14px;color:${L.muted}">${escapeHtml(label)}</td><td align="right" style="padding:8px 0;border-bottom:1px solid ${L.line};font-size:14px;color:${L.ink}">${escapeHtml(value)}</td></tr>`,
+        )
+        .join("");
+      const total = block.total
+        ? `<tr><td style="padding:12px 0 0;font-size:15px;font-weight:700;color:${L.ink}">${escapeHtml(block.total[0])}</td><td align="right" style="padding:12px 0 0;font-size:17px;font-weight:800;color:${L.blueDark}">${escapeHtml(block.total[1])}</td></tr>`
+        : "";
+      return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;border-collapse:collapse">${rows}${total}</table>`;
+    }
+  }
+}
+
+function blockText(block: EmailBlock): string {
+  switch (block.kind) {
+    case "p":
+    case "note":
+      return block.text;
+    case "button":
+      return `${block.label}: ${block.href}`;
+    case "rows":
+      return [...block.rows, ...(block.total ? [block.total] : [])].map(([a, b]) => `${a}: ${b}`).join("\n");
+  }
+}
+
+export function renderEmail(content: EmailContent): { subject: string; html: string; text: string } {
+  const eyebrow = content.eyebrow
+    ? `<p style="margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:${L.blue}">${escapeHtml(content.eyebrow)}</p>`
+    : "";
+  const html = `<!doctype html><html><body style="margin:0;padding:0;background:${L.blueSoft};font-family:${L.font}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${L.blueSoft};padding:24px 12px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:${L.white};border-radius:14px;overflow:hidden;border:1px solid ${L.line}">
+<tr><td style="background:${L.blue};padding:18px 28px;font-family:${L.font};font-size:18px;font-weight:800;color:${L.white}">${escapeHtml(L.company)}</td></tr>
+<tr><td style="padding:28px;font-family:${L.font}">
+${eyebrow}<h1 style="margin:0 0 18px;font-size:22px;line-height:1.3;color:${L.ink}">${escapeHtml(content.heading)}</h1>
+${content.blocks.map(blockHtml).join("\n")}
+</td></tr>
+<tr><td style="padding:16px 28px;border-top:1px solid ${L.line};font-family:${L.font};font-size:12px;line-height:1.5;color:${L.muted}">${escapeHtml(L.company)} · ${escapeHtml(L.website)} · ${escapeHtml(L.email)}<br>You get this email because you have a ${escapeHtml(L.product)} account.</td></tr>
+</table></td></tr></table></body></html>`;
+  const text = [content.eyebrow, content.heading, "", ...content.blocks.map(blockText), "", `${L.company} · ${L.website} · ${L.email}`]
+    .filter((line) => line !== undefined)
+    .join("\n");
+  return { subject: content.subject, html, text };
+}

@@ -70,6 +70,12 @@ function careAccount(clinic: AdminClinic, now: Date, invoices: InvoiceWithTotal[
   if (info.state === "running") [state, periodEndsAt] = ["trial", info.endsAt];
   if (info.state === "grace") [state, periodEndsAt] = ["grace", info.locksAt];
   if (info.state === "ended") state = "locked";
+  // 024: a paid period that has ended is in its 7-day grace until the cron suspends it.
+  if (state === "paying" && clinic.paid_until) {
+    const paidUntil = new Date(clinic.paid_until);
+    if (paidUntil > now) periodEndsAt = paidUntil;
+    else [state, periodEndsAt] = ["grace", new Date(paidUntil.getTime() + TRIAL_GRACE_DAYS * DAY_MS)];
+  }
   return {
     product: "care",
     id: clinic.id,

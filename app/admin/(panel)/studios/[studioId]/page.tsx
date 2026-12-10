@@ -13,7 +13,14 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { requirePlatformAdmin } from "@/lib/admin/auth";
 import { formatManilaDate } from "@/lib/format";
-import { STUDIO_PLANS, getControlStudio, studioTrialDaysLeft } from "@/lib/products/studio";
+import {
+  STUDIO_PLANS,
+  getControlStudio,
+  studioTrialDaysLeft,
+  type ControlStudio,
+  type ControlStudioSubscription,
+} from "@/lib/products/studio";
+import { formatManilaDay, formatPhp, manilaDateKey, methodLabel, subscriptionState } from "@/lib/subscription/rules";
 import { currentTime } from "@/lib/time";
 import { formatGigabytes, formatPeso } from "@/lib/utils";
 import { studioAction } from "../actions";
@@ -55,7 +62,7 @@ async function StudioDetail({
       </Card>
     );
   }
-  const { studio, members } = result.data;
+  const { studio, members, subscription } = result.data;
   const now = currentTime();
   const plan = STUDIO_PLANS[studio.plan_tier];
   const daysLeft = studioTrialDaysLeft(studio, now);
@@ -205,6 +212,141 @@ async function StudioDetail({
           </CardContent>
         </Card>
       </div>
+      {subscription && <StudioSubscriptionCard studio={studio} subscription={subscription} act={act} now={now} />}
     </div>
+  );
+}
+
+
+const STUDIO_METHODS: [string, string][] = [
+  ["gcash", "GCash"],
+  ["paymaya", "Maya"],
+  ["bank_transfer", "Bank transfer"],
+  ["cash", "Cash"],
+  ["otc", "Over the counter"],
+  ["card", "Card (outside PayMongo)"],
+  ["other", "Other"],
+];
+
+/** velty-studio 020: paid-until, "Mark paid" for GCash / bank / cash, and the payment list. */
+function StudioSubscriptionCard({
+  studio,
+  subscription,
+  act,
+  now,
+}: {
+  studio: ControlStudio;
+  subscription: ControlStudioSubscription;
+  act: (formData: FormData) => Promise<void>;
+  now: Date;
+}) {
+  // A Studio trial is status "active" with trial_ends_at set (velty-studio 015); Care's rules call that "trial".
+  const status = studio.status === "active" && studio.trial_ends_at ? "trial" : studio.status;
+  const s = subscriptionState({ status, trial_ends_at: studio.trial_ends_at, paid_until: studio.paid_until ?? null }, now);
+  const summary =
+    s.state === "active"
+      ? `Paid until ${formatManilaDay(s.paidUntil)} (${s.daysLeft} day${s.daysLeft === 1 ? "" : "s"} left).`
+      : s.state === "overdue"
+        ? `Overdue since ${formatManilaDay(s.paidUntil)}; suspends automatically on ${formatManilaDay(s.suspendsAt)}.`
+        : s.state === "active_manual"
+          ? "Active, no paid-until date (billed outside the app). Recording a payment starts tracking it."
+          : s.state === "suspended"
+            ? "Suspended. Recording a payment reactivates the studio."
+            : "On free trial. A payment ends the trial: the paid period starts when the trial ends.";
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">Subscription & payments</CardTitle>
+        <CardDescription>
+          {summary} Price now: {formatPhp(subscription.monthly_php)}/month or {formatPhp(subscription.annual_php)}/year.{" "}
+          {subscription.online ? "Online payment (PayMongo) is on." : "Online payment is off until VELTYStudio's PayMongo secrets are set."}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-6 lg:grid-cols-2">
+        <form action={act} className="grid gap-3 sm:grid-cols-2">
+          <h3 className="text-sm font-semibold sm:col-span-2">Mark paid (GCash, bank transfer, cash)</h3>
+          <input type="hidden" name="action" value="record_payment" />
+          <input type="hidden" name="monthly_php" value={subscription.monthly_php} />
+          <input type="hidden" name="annual_php" value={subscription.annual_php} />
+          <div className="space-y-1">
+            <Label htmlFor="pay-cycle">Period</Label>
+            <NativeSelect id="pay-cycle" name="cycle" defaultValue="monthly">
+              <option value="monthly">1 month ({formatPhp(subscription.monthly_php)})</option>
+              <option value="annual">12 months ({formatPhp(subscription.annual_php)})</option>
+            </NativeSelect>
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="pay-amount">Amount received (₱)</Label>
+            <Input id="pay-amount" name="amount" inputMode="decimal" placeholder="Blank = price shown" />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="pay-method">Paid by</Label>
+            <NativeSelect id="pay-method" name="method" defaultValue="gcash">
+              {STUDIO_METHODS.map(([id, label]) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="pay-date">Date received</Label>
+            <Input id="pay-date" name="paidOn" type="date" defaultValue={manilaDateKey(now)} max={manilaDateKey(now)} />
+          </div>
+          <div className="space-y-1 sm:col-span-2">
+            <Label htmlFor="pay-ref">Reference no.</Label>
+            <Input id="pay-ref" name="reference" maxLength={80} />
+          </div>
+          <div className="space-y-1 sm:col-span-2">
+            <Label htmlFor="pay-note">Internal note (optional)</Label>
+            <Input id="pay-note" name="note" maxLength={300} placeholder="e.g. 20% second-app discount" />
+          </div>
+          <label className="flex items-center gap-2 text-sm sm:col-span-2">
+            <input type="checkbox" name="emailReceipt" defaultChecked /> Email the receipt to the owner
+          </label>
+          <div className="sm:col-span-2">
+            <Button type="submit">Mark paid</Button>
+          </div>
+        </form>
+        <section className="space-y-2">
+          <h3 className="text-sm font-semibold">Payments</h3>
+          {subscription.payments.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No payments yet.</p>
+          ) : (
+            <ul className="divide-y rounded-lg border text-sm">
+              {subscription.payments.map((p) => (
+                <li key={p.id} className="space-y-1 px-3 py-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium">{formatPhp(p.amount_php)}</span>
+                    <span className="text-muted-foreground">{p.cycle === "annual" ? "12 months" : "1 month"}</span>
+                    <Badge variant={p.status === "paid" ? "default" : "secondary"}>
+                      {p.status === "paid" ? p.receipt_number : p.status === "pending" ? "Not completed" : p.status}
+                    </Badge>
+                    <span className="text-muted-foreground">
+                      {p.provider === "manual" ? `${methodLabel(p.method)} (recorded)` : `PayMongo${p.method ? ` · ${methodLabel(p.method)}` : ""}`}
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {p.status === "paid"
+                      ? `Paid ${formatManilaDay(p.paid_at ?? p.created_at)} · covers to ${formatManilaDay(p.period_end ?? p.created_at)}${p.recorded_by ? ` · by ${p.recorded_by}` : ""}${p.receipt_emailed_at ? " · receipt emailed" : ""}`
+                      : `Started ${formatManilaDay(p.created_at)}${p.failure_reason ? ` · ${p.failure_reason}` : ""}`}
+                    {p.reference ? ` · Ref ${p.reference}` : ""}
+                  </p>
+                  {p.status === "paid" && (
+                    <form action={act}>
+                      <input type="hidden" name="action" value="email_receipt" />
+                      <input type="hidden" name="paymentId" value={p.id} />
+                      <Button type="submit" variant="ghost" size="sm">
+                        Email receipt
+                      </Button>
+                    </form>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </CardContent>
+    </Card>
   );
 }

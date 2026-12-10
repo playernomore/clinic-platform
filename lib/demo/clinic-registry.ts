@@ -120,6 +120,8 @@ function seed(): Registry {
   for (const tenant of DEMO_TENANTS) {
     clinics.set(tenant.id, {
       ...tenant,
+      paid_until: null,
+      billing_cycle: null,
       // 006: SMS add-on on the Package C demo only (matches seed.sql).
       sms_addon_enabled: tenant.plan_tier === "C",
       // 008/009: add-ons are paid on every package; the Package C demo has them all (matches seed.sql).
@@ -205,12 +207,12 @@ export function demoPublicClinic(args: { slug?: string; domain?: string }): Publ
   return clinic ? toPublic(clinic) : null;
 }
 
-export type DemoClinicInput = Omit<RegistryClinic, "id" | "created_at">;
+export type DemoClinicInput = Omit<RegistryClinic, "id" | "created_at" | "paid_until" | "billing_cycle">;
 
 export function demoCreateClinic(input: DemoClinicInput, ownerEmail: string, now: Date): RegistryClinic {
   const reg = registry();
   assertUnique(input.slug, input.custom_domain, null);
-  const clinic: RegistryClinic = { ...input, id: crypto.randomUUID(), created_at: now.toISOString() };
+  const clinic: RegistryClinic = { paid_until: null, billing_cycle: null, ...input, id: crypto.randomUUID(), created_at: now.toISOString() };
   reg.clinics.set(clinic.id, clinic);
   const roster: DemoMember[] = [
     {

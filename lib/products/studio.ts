@@ -42,7 +42,33 @@ export type ControlStudio = {
   sms_addon_enabled: boolean;
   reports_addon_enabled: boolean;
   billing_addon_enabled: boolean;
+  /** 020 on VELTYStudio; absent from older deployments. */
+  paid_until?: string | null;
+  billing_cycle?: "monthly" | "annual" | null;
   created_at: string;
+};
+
+/** velty-studio 020: price now and subscription payments (null when Studio has no database). */
+export type ControlStudioSubscription = {
+  online: boolean;
+  monthly_php: number;
+  annual_php: number;
+  payments: {
+    id: string;
+    provider: "paymongo" | "manual";
+    status: "pending" | "paid" | "failed" | "cancelled";
+    cycle: "monthly" | "annual";
+    amount_php: number;
+    method: string | null;
+    reference: string | null;
+    receipt_number: string | null;
+    paid_at: string | null;
+    period_end: string | null;
+    failure_reason: string | null;
+    recorded_by: string | null;
+    receipt_emailed_at: string | null;
+    created_at: string;
+  }[];
 };
 
 export type ControlStudioMember = {
@@ -56,7 +82,18 @@ export type StudioAction =
   | { action: "extend_trial"; days: number }
   | { action: "mark_paid" }
   | { action: "suspend" }
-  | { action: "reactivate" };
+  | { action: "reactivate" }
+  | {
+      action: "record_payment";
+      cycle: "monthly" | "annual";
+      amount_php: number;
+      method: string;
+      reference: string | null;
+      note: string | null;
+      paid_on: string | null;
+      email_receipt: boolean;
+    }
+  | { action: "email_receipt"; payment_id: string };
 
 export type StudioResult<T> = { ok: true; data: T } | { ok: false; message: string };
 
@@ -125,7 +162,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function getControlStudio(
   admin: PlatformAdmin,
   studioId: string,
-): Promise<StudioResult<{ studio: ControlStudio; members: ControlStudioMember[] }> | null> {
+): Promise<StudioResult<{ studio: ControlStudio; members: ControlStudioMember[]; subscription?: ControlStudioSubscription | null }> | null> {
   if (!UUID.test(studioId)) return null;
   return call(admin, "GET", `/studios/${studioId}`);
 }

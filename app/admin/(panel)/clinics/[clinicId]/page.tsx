@@ -17,6 +17,9 @@ import {
   WebAddressControl,
 } from "@/components/admin/clinic-controls";
 import { TrialStatusBadge } from "@/components/trial/trial-status-badge";
+import { RecordPaymentForm, ResendReceiptButton } from "@/components/admin/subscription-controls";
+import { listPayments, onlinePaymentsReady, quoteFor } from "@/lib/subscription/data";
+import { formatManilaDay, formatPhp, manilaDateKey, methodLabel, subscriptionState } from "@/lib/subscription/rules";
 import { BookingLinks, type BookingLink } from "@/components/admin/booking-links";
 import { ImportControl } from "@/components/admin/import-controls";
 import { Badge } from "@/components/ui/badge";
@@ -196,7 +199,7 @@ async function ClinicDetail({
                   : trial.state === "grace"
                     ? `Ended ${formatTrialDate(trial.endsAt)}; grace until ${formatTrialDate(trial.locksAt)} (${trial.daysLeft} day${trial.daysLeft === 1 ? "" : "s"}), then website, booking and new records turn off.`
                     : `Ended ${formatTrialDate(trial.endsAt)}, locked since ${formatTrialDate(trial.locksAt)}: website, booking and new records are off; staff can still read and export.`}{" "}
-                Trial storage is capped at 1 GB. Converting sets the full package limits; payment is arranged outside the app.
+                Trial storage is capped at 1 GB. Converting sets the full package limits; a payment (online or Mark paid below) converts it too.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -219,6 +222,8 @@ async function ClinicDetail({
           )}
         </div>
       </div>
+
+      {!demo && <SubscriptionCard clinic={clinic} now={now} />}
 
       <Card>
         <CardHeader>
@@ -396,4 +401,74 @@ function bookingLinks(clinic: { slug: string; custom_domain: string | null; them
       : []),
     ...theme.doctors.map((doctor) => ({ label: `Doctor: ${doctor.name}`, url: url(`?doctor=${encodeURIComponent(doctor.id)}`) })),
   ];
+}
+
+/** 024: what the clinic has paid, and "Mark paid" for GCash / bank / cash payments. */
+async function SubscriptionCard({
+  clinic,
+  now,
+}: {
+  clinic: Parameters<typeof quoteFor>[0] & { paid_until: string | null };
+  now: Date;
+}) {
+  const [monthly, annual, payments] = await Promise.all([quoteFor(clinic, "monthly"), quoteFor(clinic, "annual"), listPayments(clinic.id, 20)]);
+  const s = subscriptionState(clinic, now);
+  const summary =
+    s.state === "active"
+      ? `Paid until ${formatManilaDay(s.paidUntil)} (${s.daysLeft} day${s.daysLeft === 1 ? "" : "s"} left).`
+      : s.state === "overdue"
+        ? `Overdue since ${formatManilaDay(s.paidUntil)}; suspends automatically on ${formatManilaDay(s.suspendsAt)}.`
+        : s.state === "active_manual"
+          ? "Active, no paid-until date (billed outside the app). Recording a payment starts tracking it."
+          : s.state === "suspended"
+            ? "Suspended. Recording a payment reactivates the clinic."
+            : "On free trial. A payment converts it: the paid period starts when the trial ends.";
+  const statusLabel: Record<string, string> = { pending: "Not completed", failed: "Failed", cancelled: "Cancelled" };
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Subscription & payments</CardTitle>
+        <CardDescription>
+          {summary} Price now: {formatPhp(monthly.total)}/month or {formatPhp(annual.total)}/year.{" "}
+          {onlinePaymentsReady() ? "Online payment (PayMongo) is on." : "Online payment is off until the PayMongo secrets are set."}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-6 lg:grid-cols-2">
+        <section className="space-y-2">
+          <h3 className="text-sm font-semibold">Mark paid (GCash, bank transfer, cash)</h3>
+          <RecordPaymentForm clinicId={clinic.id} monthlyPhp={monthly.total} annualPhp={annual.total} today={manilaDateKey(now)} />
+        </section>
+        <section className="space-y-2">
+          <h3 className="text-sm font-semibold">Payments</h3>
+          {payments.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No payments yet.</p>
+          ) : (
+            <ul className="divide-y rounded-lg border text-sm">
+              {payments.map((p) => (
+                <li key={p.id} className="space-y-1 px-3 py-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium">{formatPhp(Number(p.amount_php))}</span>
+                    <span className="text-muted-foreground">{p.cycle === "annual" ? "12 months" : "1 month"}</span>
+                    <Badge variant={p.status === "paid" ? "default" : "secondary"}>
+                      {p.status === "paid" ? p.receipt_number : (statusLabel[p.status] ?? p.status)}
+                    </Badge>
+                    <span className="text-muted-foreground">
+                      {p.provider === "manual" ? `${methodLabel(p.method)} (recorded)` : `PayMongo${p.method ? ` · ${methodLabel(p.method)}` : ""}`}
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {p.status === "paid"
+                      ? `Paid ${formatManilaDay(p.paid_at ?? p.created_at)} · covers to ${formatManilaDay(p.period_end ?? p.created_at)}${p.recorded_by ? ` · by ${p.recorded_by}` : ""}${p.receipt_emailed_at ? " · receipt emailed" : ""}`
+                      : `Started ${formatManilaDay(p.created_at)}${p.failure_reason ? ` · ${p.failure_reason}` : ""}`}
+                    {p.reference ? ` · Ref ${p.reference}` : ""}
+                  </p>
+                  {p.status === "paid" && <ResendReceiptButton clinicId={clinic.id} paymentId={p.id} />}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </CardContent>
+    </Card>
+  );
 }
