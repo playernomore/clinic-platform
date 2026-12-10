@@ -69,6 +69,7 @@ const LABELS: Record<string, string> = {
   "admin.clinic_created": "Clinic created (VELTYCare)",
   "admin.package_changed": "Package changed (VELTYCare)",
   "admin.details_changed": "Clinic details changed (VELTYCare)",
+  "admin.site_updated": "Website updated (VELTYCare staff)",
   "admin.clinic_suspended": "Clinic suspended (VELTYCare)",
   "admin.clinic_reactivated": "Clinic reactivated (VELTYCare)",
   "trial.signup": "Free trial started",

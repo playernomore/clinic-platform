@@ -121,7 +121,7 @@ export async function getClinic(
 // Writes
 // -----------------------------------------------------------------------------
 
-async function audit(
+export async function audit(
   admin: PlatformAdmin,
   clinicId: string,
   action: string,

@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CheckCircle2, ExternalLink } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ExternalLink, PencilLine } from "lucide-react";
 
 import {
   AdminInviteForm,
@@ -106,8 +106,13 @@ async function ClinicDetail({
               <ExternalLink aria-hidden /> View website
             </Link>
           </Button>
+          <Button asChild size="sm">
+            <Link href={`/admin/clinics/${clinic.id}/site`}>
+              <PencilLine aria-hidden /> Edit website
+            </Link>
+          </Button>
           {demo && isDemoModeEnabled() && (
-            <Button asChild size="sm">
+            <Button asChild variant="outline" size="sm">
               <Link href={`/app/settings/site?demo=${clinic.slug}`}>Open as clinic owner</Link>
             </Button>
           )}
