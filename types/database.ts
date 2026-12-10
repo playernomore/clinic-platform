@@ -52,6 +52,40 @@ export type SalesLeadNoteRow = {
   created_at: string;
 };
 
+/** 025: customer support tickets from VELTYCare and VELTYStudio (Control Panel inbox). */
+export type SupportProduct = "care" | "studio";
+export type SupportStatus = "open" | "waiting" | "closed";
+export type SupportCategory = "question" | "problem" | "billing" | "feature" | "other";
+
+export type SupportTicketRow = {
+  id: string;
+  number: number;
+  product: SupportProduct;
+  tenant_id: string;
+  tenant_name: string;
+  requester_user_id: string | null;
+  requester_name: string | null;
+  requester_email: string;
+  requester_role: string | null;
+  subject: string;
+  category: SupportCategory;
+  status: SupportStatus;
+  created_at: string;
+  updated_at: string;
+  last_message_at: string;
+  closed_at: string | null;
+};
+
+export type SupportMessageRow = {
+  id: string;
+  ticket_id: string;
+  author: "customer" | "staff";
+  author_name: string | null;
+  author_email: string | null;
+  body: string;
+  created_at: string;
+};
+
 type Table<Row, Required extends keyof Row> = {
   Row: Row;
   Insert: Partial<Row> & Pick<Row, Required>;
@@ -518,6 +552,11 @@ export type Database = {
       platform_admins: Table<PlatformAdminRow, "user_id">;
       sales_leads: Table<SalesLeadRow, "name" | "clinic_name">;
       sales_lead_notes: Table<SalesLeadNoteRow, "lead_id" | "body">;
+      support_tickets: Table<
+        SupportTicketRow,
+        "product" | "tenant_id" | "tenant_name" | "requester_email" | "subject"
+      >;
+      support_messages: Table<SupportMessageRow, "ticket_id" | "author" | "body">;
       booking_notifications: Table<
         BookingNotificationRow,
         "clinic_id" | "appointment_id" | "channel" | "status" | "provider"
@@ -549,6 +588,7 @@ export type Database = {
         Args: { p_payment_id: string; p_paid_at?: string; p_provider_payment_id?: string | null; p_method?: string | null };
         Returns: SubscriptionPaymentRow;
       };
+      backup_tables: { Args: Record<string, never>; Returns: { table_name: string; key_columns: string[] | null }[] };
       suspend_lapsed_subscriptions: { Args: { p_now?: string }; Returns: string[] };
       get_public_clinic: {
         Args: { p_slug?: string | null; p_domain?: string | null };

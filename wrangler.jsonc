@@ -42,7 +42,11 @@
     "production": {
       "name": "veltycare-production",
       "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "veltycare-production" }],
-      "triggers": { "crons": ["0 19 * * *", "0 10 * * *", "0 1 * * *"] },
+      // Plus 2:30 AM Manila: nightly database backup to R2 (lib/backup/database-export.ts).
+      "triggers": { "crons": ["0 19 * * *", "0 10 * * *", "0 1 * * *", "30 18 * * *"] },
+      // Nightly database backups (VELTYCare under care/, VELTYStudio under studio/).
+      // Private bucket: create "velty-backups" in R2 once; it is never public.
+      "r2_buckets": [{ "binding": "BACKUPS", "bucket_name": "velty-backups" }],
       "routes": [
         { "pattern": "veltycare.veltysolutions.com", "custom_domain": true },
         { "pattern": "controlpanel.veltysolutions.com", "custom_domain": true }
