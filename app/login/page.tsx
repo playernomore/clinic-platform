@@ -19,7 +19,7 @@ export default function LoginPage() {
       <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle className="text-xl">Clinic staff login</CardTitle>
-          <CardDescription>For doctors, secretaries and clinic owners.</CardDescription>
+          <CardDescription>For clinic owners, doctors, assistants and staff.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">
           {!configured && (
