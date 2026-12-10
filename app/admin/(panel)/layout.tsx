@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Activity, FileText, Hourglass, Inbox, LayoutDashboard } from "lucide-react";
+import { Activity, FileText, Hourglass, Inbox, LayoutDashboard, Wallet } from "lucide-react";
 
 import { ProductIcon } from "@/components/admin/product-header";
 import { Badge } from "@/components/ui/badge";
@@ -44,6 +44,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
                 </Suspense>
               </Link>
             </Button>
+            <NavLink href="/admin/billing" icon={<Wallet aria-hidden />} label="Billing" />
             <NavLink href="/admin/quotes" icon={<FileText aria-hidden />} label="Quotes" />
             <NavLink href="/admin/health" icon={<Activity aria-hidden />} label="Health" />
           </nav>
