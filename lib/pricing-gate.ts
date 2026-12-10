@@ -13,7 +13,9 @@ export const PRICING_GATE_URL = "https://veltysolutions.com/demo/";
 export function canSeePricing(request: NextRequest): boolean {
   if (request.cookies.get("velty_demo")?.value === "1") return true;
   if (request.nextUrl.searchParams.get("from") === "demo") return true;
-  return request.cookies.getAll().some((c) => c.name.startsWith("sb-") && c.name.includes("auth-token"));
+  // Only a real session cookie (sb-<ref>-auth-token, or its .0/.1 chunks), not the
+  // leftover sb-<ref>-auth-token-code-verifier cookies an unfinished sign-in leaves behind.
+  return request.cookies.getAll().some((c) => /^sb-[a-z0-9]+-auth-token(\.\d+)?$/.test(c.name));
 }
 
 /** Demo deployments mark the visitor as having seen a demo, so veltysolutions.com/pricing opens for them. */
