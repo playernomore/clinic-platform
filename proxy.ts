@@ -11,6 +11,7 @@ import {
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { DEMO_STAFF_COOKIE, hasDemoStaffSession } from "@/lib/staff/session";
 import { updateSession } from "@/lib/supabase/proxy";
+import { PRICING_GATE_URL, canSeePricing, markSawDemo } from "@/lib/pricing-gate";
 import {
   DEMO_COOKIE,
   DEMO_HOST_DEFAULT_SLUG,
@@ -57,6 +58,7 @@ export async function proxy(request: NextRequest) {
   if (isDemoHost(host) || isControlPanelHost(host)) {
     response.headers.set("x-robots-tag", "noindex, nofollow");
   }
+  if (isDemoHost(host)) markSawDemo(response, host);
   return response;
 }
 
@@ -84,6 +86,12 @@ async function route(request: NextRequest): Promise<NextResponse> {
       status: 404,
       headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
     });
+  }
+
+  // 0c. Demo first, then pricing: the live app's /pricing is for people who
+  //     have tried a demo, signed-in customers and sales links (lib/pricing-gate.ts).
+  if (pathname === "/pricing" && !isDemoModeEnabled() && !canSeePricing(request)) {
+    return NextResponse.redirect(PRICING_GATE_URL);
   }
 
   const demoEnabled = isDemoModeEnabled();
