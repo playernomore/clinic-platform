@@ -218,7 +218,7 @@ Cloudflare is the only host; there is no Vercel deployment.
 
 | | Demo | Production |
 |---|---|---|
-| Address | demo.care.veltysolutions.com | veltycare.veltysolutions.com (clinic app) and controlpanel.veltysolutions.com (VELTY control panel, `/admin`) |
+| Address | demo.clinic.veltysolutions.com (and demo.care.veltysolutions.com) | veltycare.veltysolutions.com (clinic app) and controlpanel.veltysolutions.com (VELTY control panel, `/admin`) |
 | Worker | `veltycare` | `veltycare-production` (`env.production` in `wrangler.jsonc`) |
 | Deploy command | `npx opennextjs-cloudflare deploy` | `npx opennextjs-cloudflare deploy --env production` |
 | Database | none (in-memory demo; proxy.ts returns 503 if Supabase keys are set) | hosted Supabase |

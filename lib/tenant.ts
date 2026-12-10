@@ -15,12 +15,16 @@ export const TENANT_HEADER = "x-clinic-slug";
 export const MARKETING_HEADER = "x-velty-marketing";
 
 /**
- * Sales demo hosts, e.g. demo.care.veltysolutions.com. They only ever serve the
+ * Sales demo hosts, e.g. demo.clinic.veltysolutions.com. They only ever serve the
  * fictional demo tenants below, and proxy.ts refuses to serve them at all when
  * the deployment is connected to Supabase (real clinic data). Add more hosts
  * with DEMO_HOSTS (comma separated).
  */
-export const DEMO_HOSTS = ["demo.care.veltysolutions.com", "demo.localhost"];
+export const DEMO_HOSTS = [
+  "demo.clinic.veltysolutions.com",
+  "demo.care.veltysolutions.com",
+  "demo.localhost",
+];
 /** The fictional tenants from lib/demo-tenants.ts / seed.sql. */
 export const DEMO_SLUGS = ["demo-tier-a", "demo-tier-b", "demo-tier-c"] as const;
 /** Where a demo host lands: Package C, every add-on switched on. */
@@ -43,7 +47,7 @@ export function isDemoHost(rawHost: string): boolean {
 export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   "www", "app", "admin", "api", "auth", "login", "signup", "sites", "status", "help", "support", "docs", "blog",
   "mail", "email", "webmail", "smtp", "imap", "pop", "mx", "send", "rsend", "bounce", "ns1", "ns2", "cdn", "static",
-  "assets", "files", "img", "images", "dev", "staging", "test", "preview", "beta", "demo", "care", "studio", "studios",
+  "assets", "files", "img", "images", "dev", "staging", "test", "preview", "beta", "demo", "care", "clinic", "studio", "studios",
   "inventory", "ims", "erp", "velty", "veltycare", "veltystudio", "veltysolutions", "billing", "pay", "payments",
   "portal", "dashboard", "account", "accounts", "shop", "store", "controlpanel", "control", "panel", "cp",
 ]);
