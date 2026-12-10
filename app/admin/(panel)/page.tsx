@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Boxes, Building2, Camera, FileText, Hourglass, Inbox, UtensilsCrossed, Wallet } from "lucide-react";
 
+import { ProductIcon } from "@/components/admin/product-header";
 import { StatCard } from "@/components/admin/stat-card";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,7 +28,7 @@ export default function AdminOverviewPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Overview</h1>
-        <p className="mt-1 text-muted-foreground">VELTYCare, VELTYStudio, VELTY Inventory and VELTY Dine at a glance.</p>
+        <p className="mt-1 text-muted-foreground">VELTYCare, VELTYStudio, VELTY Inventory, VELTY Dine and VELTY Hotel at a glance.</p>
       </div>
       <Suspense fallback={<p className="text-muted-foreground">Loading overview…</p>}>
         <Overview />
@@ -93,7 +94,7 @@ async function Overview() {
         />
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <ProductCard
           icon={<Building2 className="size-5" aria-hidden />}
           name="VELTYCare"
@@ -137,6 +138,14 @@ async function Overview() {
           name="VELTY Dine"
           tagline="Cafés and restaurants"
           href="/admin/dine"
+          lines={["Not launched yet", "Its section is ready for when it ships"]}
+          soon
+        />
+        <ProductCard
+          icon={<ProductIcon product="hotel" className="size-5" />}
+          name="VELTY Hotel"
+          tagline="Hotels, resorts and inns"
+          href="/admin/hotel"
           lines={["Not launched yet", "Its section is ready for when it ships"]}
           soon
         />

@@ -2,7 +2,7 @@
  * The VELTY products the Control Panel manages, in nav order. Every product
  * section uses the same header and tabs (components/admin/product-header.tsx).
  */
-export type ProductKey = "care" | "studio" | "inventory" | "dine";
+export type ProductKey = "care" | "studio" | "inventory" | "dine" | "hotel";
 
 export type ProductInfo = {
   key: ProductKey;
@@ -63,9 +63,19 @@ export const PRODUCTS: Record<ProductKey, ProductInfo> = {
     hasTrials: false,
     launched: false,
   },
+  hotel: {
+    key: "hotel",
+    name: "VELTY Hotel",
+    tagline: "Hotels, resorts and inns",
+    customers: "Hotels",
+    customer: "hotel",
+    href: "/admin/hotel",
+    hasTrials: false,
+    launched: false,
+  },
 };
 
-export const PRODUCT_ORDER: ProductKey[] = ["care", "studio", "inventory", "dine"];
+export const PRODUCT_ORDER: ProductKey[] = ["care", "studio", "inventory", "dine", "hotel"];
 
 export function isProductKey(value: unknown): value is ProductKey {
   return typeof value === "string" && value in PRODUCTS;
