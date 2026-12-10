@@ -2,7 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import { trialInfo } from "@/lib/trial";
 import type { ClinicStatus } from "@/types/database";
 
-/** Active / Suspended / Trial · 9 days left / Trial ended, for the /admin clinic list and page. */
+/** Active / Suspended / Trial · 9 days left / Grace · 3 days left / Trial ended, for the /admin clinic list and page. */
 export function TrialStatusBadge({
   status,
   trialEndsAt,
@@ -19,6 +19,13 @@ export function TrialStatusBadge({
     return (
       <Badge variant="outline" className={info.warn ? "border-amber-300 bg-amber-50 text-amber-900" : "border-sky-300 bg-sky-50 text-sky-900"}>
         Trial · {info.daysLeft} day{info.daysLeft === 1 ? "" : "s"} left
+      </Badge>
+    );
+  }
+  if (info.state === "grace") {
+    return (
+      <Badge variant="outline" className="border-amber-300 bg-amber-50 text-amber-900">
+        Grace · {info.daysLeft} day{info.daysLeft === 1 ? "" : "s"} left
       </Badge>
     );
   }

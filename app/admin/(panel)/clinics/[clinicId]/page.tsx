@@ -193,7 +193,9 @@ async function ClinicDetail({
               <CardDescription>
                 {trial.state === "running"
                   ? `${trial.daysLeft} day${trial.daysLeft === 1 ? "" : "s"} left, ends ${formatTrialDate(trial.endsAt)}.`
-                  : `Ended ${formatTrialDate(trial.endsAt)}: website, booking and new records are off; staff can still read and export.`}{" "}
+                  : trial.state === "grace"
+                    ? `Ended ${formatTrialDate(trial.endsAt)}; grace until ${formatTrialDate(trial.locksAt)} (${trial.daysLeft} day${trial.daysLeft === 1 ? "" : "s"}), then website, booking and new records turn off.`
+                    : `Ended ${formatTrialDate(trial.endsAt)}, locked since ${formatTrialDate(trial.locksAt)}: website, booking and new records are off; staff can still read and export.`}{" "}
                 Trial storage is capped at 1 GB. Converting sets the full package limits; payment is arranged outside the app.
               </CardDescription>
             </CardHeader>

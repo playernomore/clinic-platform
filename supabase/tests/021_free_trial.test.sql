@@ -15,7 +15,7 @@ SELECT pg_temp.expect_error($$INSERT INTO clinics (slug, name, status) VALUES ('
 
 INSERT INTO clinics (id, slug, name, status, trial_ends_at) VALUES
   ('21000000-0000-4000-8000-000000000001', 'trial-live', 'Live Trial', 'trial', now() + interval '14 days'),
-  ('21000000-0000-4000-8000-000000000002', 'trial-over', 'Ended Trial', 'trial', now() - interval '1 minute');
+  ('21000000-0000-4000-8000-000000000002', 'trial-over', 'Ended Trial', 'trial', now() - interval '7 days 1 minute');
 
 \echo ===== running trial works like a clinic
 SELECT pg_temp.check(NOT clinic_trial_ended('21000000-0000-4000-8000-000000000001'), 'live trial not ended');
@@ -31,7 +31,7 @@ UPDATE clinics SET trial_ends_at = now() + interval '1 day' WHERE id = '21000000
 INSERT INTO patients (id, clinic_id, full_name) VALUES ('21000000-0000-4000-8000-0000000000b1', '21000000-0000-4000-8000-000000000002', 'Ben');
 INSERT INTO appointments (id, clinic_id, patient_id, scheduled_at, visit_type)
   VALUES ('21000000-0000-4000-8000-0000000000c1', '21000000-0000-4000-8000-000000000002', '21000000-0000-4000-8000-0000000000b1', now(), 'walk_in');
-UPDATE clinics SET trial_ends_at = now() - interval '1 minute' WHERE id = '21000000-0000-4000-8000-000000000002';
+UPDATE clinics SET trial_ends_at = now() - interval '7 days 1 minute' WHERE id = '21000000-0000-4000-8000-000000000002';
 SELECT pg_temp.expect_error($$INSERT INTO appointments (clinic_id, patient_id, scheduled_at, visit_type)
   VALUES ('21000000-0000-4000-8000-000000000002', '21000000-0000-4000-8000-0000000000b1', now(), 'walk_in')$$, 'trial_ended');
 SELECT pg_temp.expect_error($$INSERT INTO medical_records (clinic_id, patient_id, record_type, title)
