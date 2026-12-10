@@ -11,7 +11,8 @@ import { BRAND } from "@/lib/brand";
 /**
  * VELTY Solutions control center: every VELTYCare clinic (this app's own
  * data), every VELTYStudio studio (read through its signed platform API,
- * lib/products/studio.ts) and, once it exists, VELTY Inventory. Staff sign in at /admin/login, never the clinic /login.
+ * lib/products/studio.ts) and every VELTY Inventory store
+ * (its own Supabase project, lib/inventory/). Staff sign in at /admin/login, never the clinic /login.
  */
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
@@ -54,9 +55,6 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
             <Button asChild variant="ghost" size="sm">
               <Link href="/admin/inventory">
                 <Boxes aria-hidden /> Inventory
-                <Badge variant="outline" className="ml-0.5 h-5 px-1.5 text-[10px]">
-                  Soon
-                </Badge>
               </Link>
             </Button>
           </nav>

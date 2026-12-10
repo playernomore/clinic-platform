@@ -29,6 +29,7 @@ import {
 import { extendedTrialEnd, formatTrialDate } from "@/lib/trial";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ensureClinicRoute, isClinicAddressTaken, type RouteResult } from "@/lib/cloudflare/routes";
+import { isStoreSlugUsed } from "@/lib/inventory/data";
 import { parseThemeConfig } from "@/lib/theme";
 import type { PlatformAdmin } from "./auth";
 import { starterTheme } from "./template";
@@ -187,7 +188,7 @@ export async function createClinic(admin: PlatformAdmin, input: NewClinicInput, 
     }
   }
 
-  if (await isClinicAddressTaken(row.slug)) return fail(REGISTRY_MESSAGES.slug_taken);
+  if ((await isClinicAddressTaken(row.slug)) || (await isStoreSlugUsed(row.slug))) return fail(REGISTRY_MESSAGES.slug_taken);
   const db = createAdminClient();
   const { data: clinic, error } = await db.from("clinics").insert(row).select("id").single();
   if (error || !clinic) {
