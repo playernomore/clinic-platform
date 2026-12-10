@@ -75,7 +75,14 @@ export const PRODUCTS: Record<ProductKey, ProductInfo> = {
   },
 };
 
-export const PRODUCT_ORDER: ProductKey[] = ["care", "studio", "inventory", "dine", "hotel"];
+/**
+ * Products shown in the Control Panel. VELTY Dine and VELTY Hotel stay in the
+ * registry but are hidden until they are built and launched (Jefferson,
+ * 2026-12-10): add them back here when they go live.
+ */
+export const PRODUCT_ORDER: ProductKey[] = (["care", "studio", "inventory", "dine", "hotel"] as ProductKey[]).filter(
+  (key) => PRODUCTS[key].launched,
+);
 
 export function isProductKey(value: unknown): value is ProductKey {
   return typeof value === "string" && value in PRODUCTS;
