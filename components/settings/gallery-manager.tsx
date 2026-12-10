@@ -3,11 +3,11 @@
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Camera, GripVertical, ImagePlus, Loader2, RefreshCw, Star, Trash2, Upload, X } from "lucide-react";
 
-import { requestImageUploadAction } from "@/app/app/settings/site/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ImagePrepError, prepareImage } from "@/lib/settings/resize-image";
 import { cn } from "@/lib/utils";
+import { useSiteActions } from "./site-actions";
 
 export type GalleryDraftItem = { caption: string; url: string };
 
@@ -58,6 +58,7 @@ function hasFiles(event: DragEvent) {
  * when the website is saved; removed photos are deleted from storage then.
  */
 export function GalleryManager({ items, max, onChange, clinicName, onBusyChange }: Props) {
+  const { requestImageUpload } = useSiteActions();
   const picker = useRef<HTMLInputElement>(null);
   const replacer = useRef<HTMLInputElement>(null);
   const replaceTarget = useRef<{ url: string; index: number } | null>(null);
@@ -102,7 +103,7 @@ export function GalleryManager({ items, max, onChange, clinicName, onBusyChange 
       patch(id, { status: "preparing" });
       const image = await prepareImage(file);
       patch(id, { status: "uploading", progress: 0 });
-      const target = await requestImageUploadAction({ size: image.blob.size, type: image.type });
+      const target = await requestImageUpload({ size: image.blob.size, type: image.type });
       if (!target.ok) return patch(id, { status: "error", error: target.message });
       const ok = await putFile(target.uploadUrl, target.headers, image.blob, (share) => patch(id, { progress: share }));
       if (!ok) return patch(id, { status: "error", error: "The upload failed. Check your connection and try again." });
