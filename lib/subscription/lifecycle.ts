@@ -18,6 +18,11 @@ import { TRIAL_WARN_DAYS } from "@/lib/trial";
 
 type Row = Pick<ClinicRow, "id" | "name" | "plan_tier" | "status" | "trial_ends_at" | "paid_until" | "billing_cycle">;
 
+/** Only trials that ended in the last 30 days get the "paused" email (not years-old sign-ups). */
+function recent(date: Date, now: Date): boolean {
+  return now.getTime() - date.getTime() < 30 * 86_400_000;
+}
+
 export type LifecycleResult = { suspended: number; emailed: number; checked: number };
 
 export async function runBillingLifecycle(now: Date): Promise<LifecycleResult> {
@@ -45,7 +50,7 @@ export async function runBillingLifecycle(now: Date): Promise<LifecycleResult> {
       sent = await sendBillingEmail(clinic.id, "trial_ending", manilaDateKey(s.endsAt), trialEndingEmail(clinic, s.endsAt, s.daysLeft, url));
     } else if (s.state === "trial_grace") {
       sent = await sendBillingEmail(clinic.id, "trial_ended", manilaDateKey(s.endsAt), trialEndedEmail(clinic, s.locksAt, url));
-    } else if (s.state === "trial_locked") {
+    } else if (s.state === "trial_locked" && recent(s.endsAt, now)) {
       sent = await sendBillingEmail(clinic.id, "suspended", `trial:${manilaDateKey(s.endsAt)}`, suspendedEmail(clinic, "trial", url));
     } else if (s.state === "active" && s.renewSoon) {
       sent = await sendBillingEmail(clinic.id, "renewal_due", manilaDateKey(s.paidUntil), renewalDueEmail(clinic, s.paidUntil, clinic.billing_cycle, url));
