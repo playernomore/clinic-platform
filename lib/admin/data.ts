@@ -28,6 +28,7 @@ import {
 } from "@/lib/settings/limits";
 import { extendedTrialEnd, formatTrialDate } from "@/lib/trial";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { ensureClinicRoute, isClinicAddressTaken, type RouteResult } from "@/lib/cloudflare/routes";
 import { parseThemeConfig } from "@/lib/theme";
 import type { PlatformAdmin } from "./auth";
 import { starterTheme } from "./template";
@@ -186,21 +187,52 @@ export async function createClinic(admin: PlatformAdmin, input: NewClinicInput, 
     }
   }
 
+  if (await isClinicAddressTaken(row.slug)) return fail(REGISTRY_MESSAGES.slug_taken);
   const db = createAdminClient();
   const { data: clinic, error } = await db.from("clinics").insert(row).select("id").single();
   if (error || !clinic) {
     return fail(error?.code === "23505" ? "That web address or domain is already used by another clinic." : "The clinic could not be created.");
   }
+  const route = routeNote(await ensureClinicRoute(row.slug));
   const owner = await inviteUser(input.ownerEmail);
   if (!owner.ok) {
-    return { ok: true, id: clinic.id, message: `Clinic created, but the owner invite failed: ${owner.message} Add the owner from the clinic page.` };
+    return { ok: true, id: clinic.id, message: `Clinic created, but the owner invite failed: ${owner.message} Add the owner from the clinic page.${route}` };
   }
   const { error: memberError } = await db
     .from("clinic_members")
     .insert({ clinic_id: clinic.id, user_id: owner.userId, role: "owner" });
   if (memberError) console.error("owner membership failed:", memberError.message);
   await audit(admin, clinic.id, "admin.clinic_created", { tier: input.tier, owner: input.ownerEmail }, now);
-  return { ok: true, id: clinic.id, message: `${input.name} created and an invite was emailed to ${input.ownerEmail}.` };
+  return { ok: true, id: clinic.id, message: `${input.name} created and an invite was emailed to ${input.ownerEmail}.${route}` };
+}
+
+/** Extra sentence for an admin message when the clinic's web address could not be switched on. */
+function routeNote(result: RouteResult): string {
+  if (result.status === "taken") return ` Its web address is already used by ${result.worker}; set a custom domain instead.`;
+  if (result.status !== "error") return "";
+  return ` Its web address is not switched on yet (${result.message}). Use "Switch on web address" on the clinic page.`;
+}
+
+/** Admin retry: add the Cloudflare route <slug>.veltysolutions.com/* -> this Worker. */
+export async function switchOnClinicAddress(admin: PlatformAdmin, clinicId: string, now: Date): Promise<AdminResult> {
+  const current = await getClinic(admin, clinicId, now);
+  if (!current) return fail("Clinic not found.");
+  const slug = current.clinic.slug;
+  if (admin.mode === "demo") return { ok: true, message: `Demo: ${slug} needs no Cloudflare route.` };
+  const result = await ensureClinicRoute(slug);
+  switch (result.status) {
+    case "created":
+      await audit(admin, clinicId, "admin.web_address_on", { pattern: result.pattern }, now);
+      return { ok: true, message: `Switched on: ${result.pattern.replace(/\/\*$/, "")}.` };
+    case "exists":
+      return { ok: true, message: `Already on: ${result.pattern.replace(/\/\*$/, "")}.` };
+    case "not_configured":
+      return fail("Automatic routes are off: CLOUDFLARE_ROUTES_TOKEN is not set on this site.");
+    case "taken":
+      return fail(`That address is already used by ${result.worker}. Give this clinic a custom domain instead.`);
+    default:
+      return fail(`Cloudflare said: ${result.message}`);
+  }
 }
 
 export async function changePackage(

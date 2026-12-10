@@ -35,6 +35,33 @@ export function isDemoHost(rawHost: string): boolean {
   return [...DEMO_HOSTS, ...extra].includes(host);
 }
 
+/**
+ * Names a clinic can't take as its web address. Clinic sites live at <slug>.NEXT_PUBLIC_ROOT_DOMAIN
+ * (production: veltysolutions.com), which VELTY Solutions also uses for its own products and mail,
+ * e.g. veltycare.veltysolutions.com, demo.care..., studios..., send... (Resend).
+ */
+export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
+  "www", "app", "admin", "api", "auth", "login", "signup", "sites", "status", "help", "support", "docs", "blog",
+  "mail", "email", "webmail", "smtp", "imap", "pop", "mx", "send", "rsend", "bounce", "ns1", "ns2", "cdn", "static",
+  "assets", "files", "img", "images", "dev", "staging", "test", "preview", "beta", "demo", "care", "studio", "studios",
+  "inventory", "ims", "erp", "velty", "veltycare", "veltystudio", "veltysolutions", "billing", "pay", "payments",
+  "portal", "dashboard", "account", "accounts", "shop", "store",
+]);
+
+export function isReservedSlug(value: string): boolean {
+  return RESERVED_SLUGS.has(value) || value.startsWith("velty");
+}
+
+/** The app's own host (from NEXT_PUBLIC_SITE_URL), e.g. veltycare.veltysolutions.com. */
+export function getPlatformHost(): string | null {
+  try {
+    const url = process.env.NEXT_PUBLIC_SITE_URL;
+    return url ? new URL(url).host.toLowerCase() : null;
+  } catch {
+    return null;
+  }
+}
+
 export function isDemoSlug(value: string | null | undefined): value is string {
   return !!value && (DEMO_SLUGS as readonly string[]).includes(value);
 }
@@ -74,12 +101,14 @@ export function resolveTenantFromHost(rawHost: string): TenantKey | null {
 
   const root = getRootDomain();
   const platformHosts = new Set([root, `www.${root}`, "localhost", "127.0.0.1"]);
+  const platformHost = getPlatformHost();
+  if (platformHost) platformHosts.add(stripPort(platformHost));
   if (platformHosts.has(host)) return null;
 
   for (const base of [root, "localhost"]) {
     if (host.endsWith(`.${base}`)) {
       const sub = host.slice(0, -(base.length + 1));
-      if (sub === "www" || sub.includes(".") || !isValidSlug(sub)) return null;
+      if (sub.includes(".") || !isValidSlug(sub) || isReservedSlug(sub)) return null;
       return { kind: "slug", value: sub };
     }
   }

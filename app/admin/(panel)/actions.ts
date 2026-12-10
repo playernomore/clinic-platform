@@ -11,6 +11,7 @@ import {
   createClinic,
   getClinic,
   setClinicStatus,
+  switchOnClinicAddress,
   convertTrial,
   extendTrial,
   setBillingAddon,
@@ -188,6 +189,14 @@ export async function setStatusAction(clinicId: string, rawStatus: string): Prom
   const result = await setClinicStatus(admin, clinicId, status.value, currentTime());
   revalidatePath(`/admin/clinics/${clinicId}`);
   revalidatePath("/admin");
+  return { status: result.ok ? "ok" : "error", message: result.message, at: Date.now() };
+}
+
+export async function switchOnAddressAction(clinicId: string): Promise<AdminFormState> {
+  const admin = await getPlatformAdmin();
+  if (!admin) return error("Only VELTYCare platform admins can switch on web addresses.");
+  const result = await switchOnClinicAddress(admin, clinicId, currentTime());
+  revalidatePath(`/admin/clinics/${clinicId}`);
   return { status: result.ok ? "ok" : "error", message: result.message, at: Date.now() };
 }
 
