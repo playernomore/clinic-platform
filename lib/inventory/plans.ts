@@ -1,5 +1,5 @@
 /**
- * VELTY Inventory (pharmacy POS, its own app and Supabase project) as the
+ * VELTY Inventory (pharmacy and retail POS, its own app and Supabase project) as the
  * control panel sees it. Mirrors velty-inventory/src/lib/plans.ts: the same
  * Package A/B/C ladder as VELTYCare, stored as starter / growth / multibranch.
  * Pure: no server imports, so client forms can use it too.
@@ -15,6 +15,7 @@ export type InventoryPlan = {
   monthlyPricePhp: number;
   /** Suggested limits when a store moves to this package; staff can override. */
   maxCounters: number;
+  /** Active branches (stores.max_branches); UNLIMITED_BRANCHES means no limit, as in the store app. */
   maxBranches: number;
   storageLimitBytes: number;
   /** Senior/PWD and Rx logbook export is part of the package. */
@@ -24,13 +25,44 @@ export type InventoryPlan = {
 
 const GIB = 1024 ** 3;
 
+/** stores.max_branches at or above this is "unlimited" (velty-inventory src/lib/plans.ts uses 999). */
+export const UNLIMITED_BRANCHES = 999;
+
 export const INVENTORY_TIERS: InventoryTier[] = ["starter", "growth", "multibranch"];
 
 export const INVENTORY_PLANS: Record<InventoryTier, InventoryPlan> = {
   starter: { tier: "starter", pkg: "A", name: "Starter", monthlyPricePhp: 1490, maxCounters: 1, maxBranches: 1, storageLimitBytes: 10 * GIB, logbookIncluded: false, googleDrive: false },
-  growth: { tier: "growth", pkg: "B", name: "Growth", monthlyPricePhp: 2490, maxCounters: 3, maxBranches: 1, storageLimitBytes: 10 * GIB, logbookIncluded: true, googleDrive: true },
-  multibranch: { tier: "multibranch", pkg: "C", name: "Multi-Branch", monthlyPricePhp: 4990, maxCounters: 5, maxBranches: 3, storageLimitBytes: 10 * GIB, logbookIncluded: true, googleDrive: true },
+  growth: { tier: "growth", pkg: "B", name: "Growth", monthlyPricePhp: 2490, maxCounters: 3, maxBranches: 2, storageLimitBytes: 10 * GIB, logbookIncluded: true, googleDrive: true },
+  multibranch: { tier: "multibranch", pkg: "C", name: "Multi-Branch", monthlyPricePhp: 4990, maxCounters: 5, maxBranches: UNLIMITED_BRANCHES, storageLimitBytes: 10 * GIB, logbookIncluded: true, googleDrive: true },
 };
+
+/** "Unlimited", or the number of branches. */
+export function formatBranchLimit(maxBranches: number): string {
+  return maxBranches >= UNLIMITED_BRANCHES ? "Unlimited" : String(maxBranches);
+}
+
+/**
+ * stores.business_type (velty-inventory migration velty_inventory_types.sql).
+ * Pharmacy shows Senior/PWD checkout, Rx capture, logbooks and FDA LTO; retail
+ * (sari-sari, mini mart, hardware, supplies) hides them. Only VELTY staff set it.
+ */
+export type InventoryBusinessType = "pharmacy" | "retail";
+
+export const INVENTORY_BUSINESS_TYPES: InventoryBusinessType[] = ["pharmacy", "retail"];
+
+export const INVENTORY_BUSINESS_NAMES: Record<InventoryBusinessType, { name: string; hint: string }> = {
+  pharmacy: { name: "Pharmacy / drugstore", hint: "Senior/PWD checkout, Rx capture, logbooks, FDA LTO" },
+  retail: { name: "Retail / general store", hint: "Sari-sari, mini mart, hardware, supplies. No pharmacy-only screens" },
+};
+
+export function isInventoryBusinessType(value: unknown): value is InventoryBusinessType {
+  return typeof value === "string" && (INVENTORY_BUSINESS_TYPES as string[]).includes(value);
+}
+
+/** Stores from before the migration have no column; the database default is pharmacy. */
+export function storeBusinessType(store: { business_type?: string | null }): InventoryBusinessType {
+  return store.business_type === "retail" ? "retail" : "pharmacy";
+}
 
 /** Logbook export on Package A without changing package. Draft price. */
 export const LOGBOOK_ADDON_PRICE_PHP = 490;

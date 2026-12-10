@@ -9,7 +9,15 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requirePlatformAdmin } from "@/lib/admin/auth";
 import { inventorySource, listStores } from "@/lib/inventory/data";
-import { hasLogbookAccess, inventoryPlanLabel, storeMonthlyFee, storeUrl } from "@/lib/inventory/plans";
+import {
+  formatBranchLimit,
+  hasLogbookAccess,
+  INVENTORY_BUSINESS_NAMES,
+  inventoryPlanLabel,
+  storeBusinessType,
+  storeMonthlyFee,
+  storeUrl,
+} from "@/lib/inventory/plans";
 import { isInventoryConnected } from "@/lib/inventory/client";
 import { getRootDomain, isDemoModeEnabled } from "@/lib/tenant";
 import { cn, formatGigabytes, formatPeso } from "@/lib/utils";
@@ -22,7 +30,7 @@ export default function InventoryStoresPage() {
       <ProductHeader
         product="inventory"
         active="list"
-        description="Every pharmacy on the VELTY Inventory POS: package, counters, branches, storage and upgrade requests."
+        description="Every pharmacy and retail store on the VELTY Inventory POS: business type, package, counters, branches, storage and upgrade requests."
         status={
           isDemoModeEnabled()
             ? { label: "Demo data", tone: "muted" }
@@ -95,13 +103,14 @@ async function StoreTable() {
                       >
                         {store.slug} <ExternalLink className="size-3" aria-hidden />
                       </a>
+                      <p className="text-xs text-muted-foreground">{INVENTORY_BUSINESS_NAMES[storeBusinessType(store)].name}</p>
                     </td>
                     <td className="px-4 py-3">
                       {inventoryPlanLabel(store.plan_tier)}
                       <p className="text-xs text-muted-foreground">{formatPeso(storeMonthlyFee(store))}/mo</p>
                     </td>
                     <td className="px-4 py-3 tabular-nums">{store.max_counters}</td>
-                    <td className="px-4 py-3 tabular-nums">{store.max_branches}</td>
+                    <td className="px-4 py-3 tabular-nums">{formatBranchLimit(store.max_branches)}</td>
                     <td className="px-4 py-3 tabular-nums">{store.members}</td>
                     <td className="px-4 py-3 tabular-nums">
                       {formatGigabytes(store.storage_used_bytes)} / {formatGigabytes(store.storage_limit_bytes)}

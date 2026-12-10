@@ -5,14 +5,23 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 
 import { InventoryNotConnected } from "@/components/admin/inventory-not-connected";
-import { StoreMemberToggle, StorePackageForm, UpgradeDecision } from "@/components/admin/inventory-controls";
+import { StoreBusinessTypeForm, StoreMemberToggle, StorePackageForm, UpgradeDecision } from "@/components/admin/inventory-controls";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requirePlatformAdmin } from "@/lib/admin/auth";
 import { formatManilaDate } from "@/lib/format";
 import { getStore, inventorySource } from "@/lib/inventory/data";
-import { INVENTORY_PLANS, inventoryPlanLabel, isInventoryTier, storeMonthlyFee, storeUrl } from "@/lib/inventory/plans";
+import {
+  formatBranchLimit,
+  INVENTORY_BUSINESS_NAMES,
+  INVENTORY_PLANS,
+  inventoryPlanLabel,
+  isInventoryTier,
+  storeBusinessType,
+  storeMonthlyFee,
+  storeUrl,
+} from "@/lib/inventory/plans";
 import { getRootDomain } from "@/lib/tenant";
 import { formatGigabytes, formatPeso } from "@/lib/utils";
 
@@ -45,6 +54,7 @@ async function StoreDetail({ params }: { params: Promise<{ storeId: string }> })
   const url = storeUrl(store.slug, getRootDomain());
   const tier = isInventoryTier(store.plan_tier) ? store.plan_tier : "starter";
   const pending = requests.filter((r) => r.status === "pending");
+  const businessType = storeBusinessType(store);
 
   return (
     <>
@@ -52,7 +62,7 @@ async function StoreDetail({ params }: { params: Promise<{ storeId: string }> })
         <div>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{store.name}</h1>
           <p className="mt-1 text-muted-foreground">
-            {inventoryPlanLabel(store.plan_tier)} · {formatPeso(storeMonthlyFee(store))}/mo (draft price)
+            {INVENTORY_BUSINESS_NAMES[businessType].name} · {inventoryPlanLabel(store.plan_tier)} · {formatPeso(storeMonthlyFee(store))}/mo (draft price)
             {store.address ? ` · ${store.address}` : ""}
           </p>
         </div>
@@ -104,6 +114,7 @@ async function StoreDetail({ params }: { params: Promise<{ storeId: string }> })
               storageLimitBytes={store.storage_limit_bytes}
               logbookAddon={store.has_logbook_export}
               googleDrive={store.has_google_drive}
+              businessType={businessType}
             />
           </CardContent>
         </Card>
@@ -118,14 +129,26 @@ async function StoreDetail({ params }: { params: Promise<{ storeId: string }> })
             </Row>
             <Row label="Receipts issued">{Number(store.receipt_seq).toLocaleString("en-PH")}</Row>
             <Row label="TIN">{store.tin ?? "Not set"}</Row>
-            <Row label="FDA LTO">{store.fda_lto_number ?? "Not set"}</Row>
+            {businessType === "pharmacy" && <Row label="FDA LTO">{store.fda_lto_number ?? "Not set"}</Row>}
             <Row label="Since">{formatManilaDate(store.created_at)}</Row>
             <Row label="Package defaults">
-              {INVENTORY_PLANS[tier].maxCounters} counter(s), {INVENTORY_PLANS[tier].maxBranches} branch(es)
+              {INVENTORY_PLANS[tier].maxCounters} counter(s), {formatBranchLimit(INVENTORY_PLANS[tier].maxBranches).toLowerCase()} branch(es)
             </Row>
           </CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Business type</CardTitle>
+          <CardDescription>
+            Sets the store app&apos;s wording and whether pharmacy-only screens show. Stores can&apos;t change this themselves.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <StoreBusinessTypeForm storeId={store.id} businessType={businessType} />
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

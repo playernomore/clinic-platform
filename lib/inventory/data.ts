@@ -6,7 +6,7 @@ import type { PlatformAdmin } from "@/lib/admin/auth";
 import { checkClinicRoute } from "@/lib/cloudflare/routes";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createInventoryAdminClient, isInventoryConnected } from "./client";
-import { INVENTORY_PLANS, isReservedStoreSlug, type InventoryTier } from "./plans";
+import { INVENTORY_BUSINESS_NAMES, INVENTORY_PLANS, isReservedStoreSlug, type InventoryBusinessType, type InventoryTier } from "./plans";
 
 /**
  * Control panel data layer for VELTY Inventory stores. Supabase: the Inventory
@@ -26,6 +26,8 @@ export type InventoryStore = {
   address: string | null;
   tin: string | null;
   fda_lto_number: string | null;
+  /** 'pharmacy' | 'retail'; missing until velty_inventory_types.sql has run (treat as pharmacy). */
+  business_type?: string | null;
   plan_tier: string;
   max_counters: number;
   max_branches: number;
@@ -90,7 +92,7 @@ const holder = globalThis as unknown as Record<string, DemoState | undefined>;
 function demoStore(id: string, slug: string, name: string, tier: InventoryTier, extra: Partial<InventoryStore> = {}): InventoryStore {
   const plan = INVENTORY_PLANS[tier];
   return {
-    id, slug, name, address: null, tin: null, fda_lto_number: null, plan_tier: tier,
+    id, slug, name, address: null, tin: null, fda_lto_number: null, business_type: "pharmacy", plan_tier: tier,
     max_counters: plan.maxCounters, max_branches: plan.maxBranches, storage_used_bytes: 0,
     storage_limit_bytes: plan.storageLimitBytes, has_logbook_export: false, has_google_drive: plan.googleDrive,
     assigned_rep_id: null, receipt_seq: 0, created_at: "2026-12-01T00:00:00.000Z", ...extra,
@@ -106,10 +108,14 @@ function demo(): DemoState {
       demoStore("00000000-0000-4000-8000-0000000051b2", "farmacia-b", "Farmacia Bautista", "growth", {
         address: "MacArthur Hwy., Angeles City, Pampanga", storage_used_bytes: 3.4 * GIB, receipt_seq: 9310,
       }),
+      demoStore("00000000-0000-4000-8000-0000000051c3", "tindahan-c", "Tindahan ni Mang Ben", "starter", {
+        business_type: "retail", address: "Poblacion, Guagua, Pampanga", storage_used_bytes: 0.4 * GIB, receipt_seq: 612,
+      }),
     ],
     members: [
       { id: "00000000-0000-4000-8000-0000000052a1", store_id: "00000000-0000-4000-8000-0000000051a1", user_id: "demo-owner-a", role: "owner", full_name: "Nena Reyes", prc_number: null, is_active: true, created_at: "2026-12-01T00:00:00.000Z", email: "owner@botika-a.demo" },
       { id: "00000000-0000-4000-8000-0000000052b1", store_id: "00000000-0000-4000-8000-0000000051b2", user_id: "demo-owner-b", role: "owner", full_name: "Carlo Bautista", prc_number: null, is_active: true, created_at: "2026-12-01T00:00:00.000Z", email: "owner@farmacia-b.demo" },
+      { id: "00000000-0000-4000-8000-0000000052c1", store_id: "00000000-0000-4000-8000-0000000051c3", user_id: "demo-owner-c", role: "owner", full_name: "Ben Dizon", prc_number: null, is_active: true, created_at: "2026-12-03T00:00:00.000Z", email: "owner@tindahan-c.demo" },
       { id: "00000000-0000-4000-8000-0000000052b2", store_id: "00000000-0000-4000-8000-0000000051b2", user_id: "demo-rph-b", role: "pharmacist", full_name: "Liza Santos, RPh", prc_number: "0123456", is_active: true, created_at: "2026-12-02T00:00:00.000Z", email: "rph@farmacia-b.demo" },
     ],
     requests: [
@@ -195,6 +201,7 @@ export type NewStoreInput = {
   name: string;
   slug: string;
   tier: InventoryTier;
+  businessType: InventoryBusinessType;
   address: string | null;
   ownerEmail: string;
   ownerName: string | null;
@@ -231,6 +238,7 @@ export async function createStore(admin: PlatformAdmin, input: NewStoreInput): P
     slug: input.slug,
     name: input.name,
     address: input.address,
+    business_type: input.businessType,
     plan_tier: input.tier,
     max_counters: plan.maxCounters,
     max_branches: plan.maxBranches,
@@ -243,7 +251,7 @@ export async function createStore(admin: PlatformAdmin, input: NewStoreInput): P
     const state = demo();
     if (state.stores.some((s) => s.slug === input.slug)) return { ok: false, message: "Another store already uses that web address." };
     const id = crypto.randomUUID();
-    state.stores.push(demoStore(id, input.slug, input.name, input.tier, { address: input.address, created_at: new Date().toISOString() }));
+    state.stores.push(demoStore(id, input.slug, input.name, input.tier, { business_type: input.businessType, address: input.address, created_at: new Date().toISOString() }));
     state.members.push({ id: crypto.randomUUID(), store_id: id, user_id: crypto.randomUUID(), role: "owner", full_name: input.ownerName, prc_number: null, is_active: true, created_at: new Date().toISOString(), email: input.ownerEmail });
     return { ok: true, id, message: `${input.name} is set up. Demo: no account was created.`, tempPassword: "demo-only" };
   }
@@ -254,7 +262,15 @@ export async function createStore(admin: PlatformAdmin, input: NewStoreInput): P
 
   const { data: store, error } = await db.from("stores").insert(row).select("id").single();
   if (error || !store) {
-    return { ok: false, message: error?.code === "23505" ? "Another store already uses that web address." : "The store could not be created." };
+    return {
+      ok: false,
+      message:
+        error?.code === "23505"
+          ? "Another store already uses that web address."
+          : isMissingBusinessType(error)
+            ? MISSING_BUSINESS_TYPE
+            : "The store could not be created.",
+    };
   }
   const { error: memberError } = await db
     .from("store_members")
@@ -338,6 +354,40 @@ export async function updateStorePackage(admin: PlatformAdmin, input: StorePacka
   }
   const { error } = await db.from("stores").update(patch).eq("id", input.storeId);
   return error ? { ok: false, message: "The package could not be saved." } : { ok: true, message: "Package saved." };
+}
+
+// -----------------------------------------------------------------------------
+// Business type
+// -----------------------------------------------------------------------------
+
+const MISSING_BUSINESS_TYPE =
+  "The Inventory database has no business type yet. Run velty-inventory's velty_inventory_types.sql migration first.";
+
+/** PostgREST / Postgres errors for a stores.business_type column that isn't there yet. */
+function isMissingBusinessType(error: { code?: string; message?: string } | null): boolean {
+  return Boolean(error && (error.code === "PGRST204" || error.code === "42703") && error.message?.includes("business_type"));
+}
+
+/** Switches a store between pharmacy and retail. Stock, FEFO and sales are the same for both. */
+export async function updateStoreBusinessType(admin: PlatformAdmin, storeId: string, businessType: InventoryBusinessType): Promise<InventoryResult> {
+  const source = inventorySource(admin);
+  if (!source) return NOT_CONNECTED;
+  if (!UUID.test(storeId)) return { ok: false, message: "Store not found." };
+  const message = `Saved. The store now runs as ${INVENTORY_BUSINESS_NAMES[businessType].name.toLowerCase()}.`;
+  if (source === "demo") {
+    const store = demo().stores.find((s) => s.id === storeId);
+    if (!store) return { ok: false, message: "Store not found." };
+    store.business_type = businessType;
+    return { ok: true, message };
+  }
+  const { data, error } = await createInventoryAdminClient()
+    .from("stores")
+    .update({ business_type: businessType })
+    .eq("id", storeId)
+    .select("id");
+  if (error) return { ok: false, message: isMissingBusinessType(error) ? MISSING_BUSINESS_TYPE : "The business type could not be saved." };
+  if (!data?.length) return { ok: false, message: "Store not found." };
+  return { ok: true, message };
 }
 
 // -----------------------------------------------------------------------------
