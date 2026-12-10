@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { AdminAuthShell } from "@/components/auth/admin-auth-shell";
@@ -14,7 +15,7 @@ import { AdminLoginForm } from "./login-form";
  * clinic /login, never linked from clinic-facing pages, kept out of search.
  */
 export const metadata: Metadata = {
-  title: `Staff sign-in — ${BRAND.company}`,
+  title: `VELTY team login — ${BRAND.company}`,
   robots: { index: false, follow: false, nocache: true },
 };
 
@@ -23,11 +24,20 @@ export default function AdminLoginPage() {
   const demo = isDemoStaffEnabled();
 
   return (
-    <AdminAuthShell title="Staff login" subtitle={`For the ${BRAND.company} team.`}>
+    <AdminAuthShell
+      title="VELTY team login"
+      subtitle={`For ${BRAND.company} employees only. Not for clinics.`}
+    >
       <Suspense fallback={<div className="h-56" />}>
         <AlreadySignedIn />
         <AdminLoginForm supabaseReady={supabaseReady} demo={demo} />
       </Suspense>
+      <p className="rounded-md border border-dashed p-3 text-center text-sm text-muted-foreground">
+        Clinic owner, doctor, assistant or staff?{" "}
+        <Link href="/login" className="font-medium text-foreground hover:underline">
+          Use the clinic login
+        </Link>
+      </p>
     </AdminAuthShell>
   );
 }
