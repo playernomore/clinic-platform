@@ -211,7 +211,7 @@ export const DEMO_TENANTS: PublicClinic[] = [
     name: "Bayanihan Pediatrics & Family Clinic",
     plan_tier: "B",
     max_doctors: 5,
-    max_staff: 5,
+    max_staff: 8,
     storage_quota_bytes: 53687091200,
     drive_sync_enabled: true,
     theme_config: DEMO_THEMES.B,
