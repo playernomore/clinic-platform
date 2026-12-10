@@ -38,7 +38,10 @@
       "name": "veltycare-production",
       "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "veltycare-production" }],
       "triggers": { "crons": ["0 19 * * *", "0 10 * * *"] },
-      "routes": [{ "pattern": "veltycare.veltysolutions.com", "custom_domain": true }],
+      "routes": [
+        { "pattern": "veltycare.veltysolutions.com", "custom_domain": true },
+        { "pattern": "controlpanel.veltysolutions.com", "custom_domain": true }
+      ],
       "workers_dev": false,
       "vars": {
         "NEXT_PUBLIC_DEMO_MODE": "false"

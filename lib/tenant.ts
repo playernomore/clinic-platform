@@ -38,14 +38,14 @@ export function isDemoHost(rawHost: string): boolean {
 /**
  * Names a clinic can't take as its web address. Clinic sites live at <slug>.NEXT_PUBLIC_ROOT_DOMAIN
  * (production: veltysolutions.com), which VELTY Solutions also uses for its own products and mail,
- * e.g. veltycare.veltysolutions.com, demo.care..., studios..., send... (Resend).
+ * e.g. veltycare.veltysolutions.com, controlpanel..., demo.care..., studios..., send... (Resend).
  */
 export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   "www", "app", "admin", "api", "auth", "login", "signup", "sites", "status", "help", "support", "docs", "blog",
   "mail", "email", "webmail", "smtp", "imap", "pop", "mx", "send", "rsend", "bounce", "ns1", "ns2", "cdn", "static",
   "assets", "files", "img", "images", "dev", "staging", "test", "preview", "beta", "demo", "care", "studio", "studios",
   "inventory", "ims", "erp", "velty", "veltycare", "veltystudio", "veltysolutions", "billing", "pay", "payments",
-  "portal", "dashboard", "account", "accounts", "shop", "store",
+  "portal", "dashboard", "account", "accounts", "shop", "store", "controlpanel", "control", "panel", "cp",
 ]);
 
 export function isReservedSlug(value: string): boolean {

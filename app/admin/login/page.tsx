@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { AdminAuthShell } from "@/components/auth/admin-auth-shell";
 import { getPlatformAdmin } from "@/lib/admin/auth";
+import { clinicAppHref } from "@/lib/control-panel";
 import { BRAND } from "@/lib/brand";
 import { isDemoStaffEnabled } from "@/lib/staff/session";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
@@ -34,7 +35,7 @@ export default function AdminLoginPage() {
       </Suspense>
       <p className="rounded-md border border-dashed p-3 text-center text-sm text-muted-foreground">
         Clinic owner, doctor, assistant or staff?{" "}
-        <Link href="/login" className="font-medium text-foreground hover:underline">
+        <Link href={clinicAppHref("/login")} className="font-medium text-foreground hover:underline">
           Use the clinic login
         </Link>
       </p>
