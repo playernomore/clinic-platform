@@ -7,8 +7,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 export const metadata: Metadata = { title: "VELTY ERP · VELTY Solutions Control Panel" };
 
 /**
- * VELTY ERP replaces VELTY Inventory (Jefferson, 2026-12-11). It has no app
- * yet. When it ships it should expose the same signed /api/platform/v1 as
+ * VELTY ERP will replace VELTY Inventory (Jefferson, 2026-12-11). Hidden from
+ * the nav until ready (PRODUCTS.erp.shown). It has no app yet. When it ships it should expose the same signed /api/platform/v1 as
  * VELTYStudio (lib/platform/signature.ts) and this page lists its companies
  * like /admin/studios.
  */

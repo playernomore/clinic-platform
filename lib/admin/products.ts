@@ -56,7 +56,8 @@ export const PRODUCTS: Record<ProductKey, ProductInfo> = {
     href: "/admin/erp",
     hasTrials: false,
     launched: false,
-    shown: true,
+    // Hidden until it is ready (Jefferson, 2026-12-11).
+    shown: false,
   },
   inventory: {
     key: "inventory",
@@ -68,7 +69,7 @@ export const PRODUCTS: Record<ProductKey, ProductInfo> = {
     newHref: "/admin/inventory/new",
     hasTrials: false,
     launched: true,
-    // Disabled and replaced by VELTY ERP (Jefferson, 2026-12-11). Its pages
+    // Disabled (Jefferson, 2026-12-11); VELTY ERP will replace it later. Its pages
     // and data stay so it can come back; it is just hidden from the panel.
     shown: false,
   },
@@ -97,15 +98,15 @@ export const PRODUCTS: Record<ProductKey, ProductInfo> = {
 };
 
 /**
- * Products shown in the Control Panel. VELTY ERP shows as coming soon. VELTY
- * Inventory (replaced by ERP), VELTY Dine and VELTY Hotel stay in the registry
+ * Products shown in the Control Panel. VELTY Inventory (disabled), VELTY ERP
+ * (its replacement, not ready), VELTY Dine and VELTY Hotel stay in the registry
  * but are hidden: set `shown` to bring one back.
  */
 export const PRODUCT_ORDER: ProductKey[] = (["care", "studio", "erp", "inventory", "dine", "hotel"] as ProductKey[]).filter(
   (key) => PRODUCTS[key].shown,
 );
 
-/** VELTY Inventory was disabled and replaced by VELTY ERP. */
+/** VELTY Inventory was disabled (VELTY ERP will replace it later). */
 export const INVENTORY_SHOWN = PRODUCTS.inventory.shown;
 
 export function isProductKey(value: unknown): value is ProductKey {

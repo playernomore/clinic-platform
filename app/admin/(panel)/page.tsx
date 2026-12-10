@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Building2, Camera, FileText, Hourglass, Inbox, Layers, Wallet } from "lucide-react";
+import { ArrowRight, Building2, Camera, FileText, Hourglass, Inbox, Wallet } from "lucide-react";
 
 import { StatCard } from "@/components/admin/stat-card";
 import { Badge } from "@/components/ui/badge";
@@ -25,7 +25,7 @@ export default function AdminOverviewPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Overview</h1>
-        <p className="mt-1 text-muted-foreground">VELTYCare, VELTYStudio and VELTY ERP at a glance.</p>
+        <p className="mt-1 text-muted-foreground">VELTYCare and VELTYStudio at a glance.</p>
       </div>
       <Suspense fallback={<p className="text-muted-foreground">Loading overview…</p>}>
         <Overview />
@@ -88,7 +88,7 @@ async function Overview() {
         />
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2">
         <ProductCard
           icon={<Building2 className="size-5" aria-hidden />}
           name="VELTYCare"
@@ -112,14 +112,6 @@ async function Overview() {
                 ]
               : [studioNote === "not connected yet" ? "Not connected yet" : "Could not load studios", "Open VELTYStudio for setup steps"]
           }
-        />
-        <ProductCard
-          icon={<Layers className="size-5" aria-hidden />}
-          name="VELTY ERP"
-          tagline="Business operations in one system"
-          href="/admin/erp"
-          lines={["Coming soon", "Replaces VELTY Inventory"]}
-          soon
         />
       </div>
 

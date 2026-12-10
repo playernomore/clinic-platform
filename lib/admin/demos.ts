@@ -40,7 +40,7 @@ export const DEMO_SITES: DemoSite[] = [
     hookEnv: "DEMO_RESET_HOOK_STUDIO",
   },
   // VELTY Inventory demo (demo.inventory.veltysolutions.com) removed from the
-  // list: Inventory was replaced by VELTY ERP, which has no demo yet.
+  // list: Inventory is disabled (Jefferson, 2026-12-11).
 ];
 
 const HOOK_PREFIX = "https://api.cloudflare.com/client/v4/workers/builds/deploy_hooks/";
