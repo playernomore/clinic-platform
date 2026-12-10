@@ -1,9 +1,8 @@
 import type { ClinicStatus, MemberRole, PlanTier } from "@/types/database";
-import { isValidSlug } from "@/lib/tenant";
+import { isReservedSlug, isValidSlug } from "@/lib/tenant";
 
 /** Pure input checks for the platform admin panel and staff invites. */
 
-const RESERVED_SLUGS = new Set(["www", "app", "admin", "api", "login", "signup", "auth", "sites", "mail", "status", "help", "demo", "care", "studio", "inventory"]);
 const EMAIL = /^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i;
 const DOMAIN = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/;
 const GIB = 1024 ** 3;
@@ -17,7 +16,7 @@ export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
 export function parseSlug(raw: unknown): Parsed<string> {
   const slug = String(raw ?? "").trim().toLowerCase();
   if (!isValidSlug(slug)) return { ok: false, error: "Use 1–63 lowercase letters, numbers or dashes for the web address." };
-  if (RESERVED_SLUGS.has(slug)) return { ok: false, error: `“${slug}” is reserved. Pick another web address.` };
+  if (isReservedSlug(slug)) return { ok: false, error: `“${slug}” is reserved. Pick another web address.` };
   return { ok: true, value: slug };
 }
 

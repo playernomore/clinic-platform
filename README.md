@@ -222,8 +222,16 @@ Cloudflare is the only host; there is no Vercel deployment.
 | Worker | `veltycare` | `veltycare-production` (`env.production` in `wrangler.jsonc`) |
 | Deploy command | `npx opennextjs-cloudflare deploy` | `npx opennextjs-cloudflare deploy --env production` |
 | Database | none (in-memory demo; proxy.ts returns 503 if Supabase keys are set) | hosted Supabase |
-| Build variables | `NEXT_PUBLIC_DEMO_MODE=true`, `NEXT_PUBLIC_ROOT_DOMAIN`, `NEXT_PUBLIC_SITE_URL` | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_ROOT_DOMAIN=veltycare.veltysolutions.com`, `NEXT_PUBLIC_SITE_URL=https://veltycare.veltysolutions.com` (no demo mode) |
-| Secrets | none needed | `SUPABASE_SERVICE_ROLE_KEY`, later `CRON_SECRET` and email/SMS keys |
+| Build variables | `NEXT_PUBLIC_DEMO_MODE=true`, `NEXT_PUBLIC_ROOT_DOMAIN`, `NEXT_PUBLIC_SITE_URL` | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_ROOT_DOMAIN=veltysolutions.com`, `NEXT_PUBLIC_SITE_URL=https://veltycare.veltysolutions.com` (no demo mode) |
+| Secrets | none needed | `SUPABASE_SERVICE_ROLE_KEY`, `CLOUDFLARE_ROUTES_TOKEN`, later `CRON_SECRET` and email/SMS keys |
+
+**Clinic web addresses** are `<slug>.veltysolutions.com` (e.g. dr-reyes.veltysolutions.com). The zone's
+wildcard DNS record and free Universal SSL certificate cover them. VELTYStudio uses the same zone, so each clinic
+gets its own Worker route (`<slug>.veltysolutions.com/*` -> `veltycare-production`), added automatically on
+trial sign-up and admin "New clinic" by `lib/cloudflare/routes.ts` when `CLOUDFLARE_ROUTES_TOKEN` (API token with
+Zone > Workers Routes > Edit on veltysolutions.com only) is set. Admin can retry with "Switch on web address".
+Names in `RESERVED_SLUGS` (`lib/tenant.ts`) and anything starting with `velty` can't be used by clinics, and an
+address already routed to another Worker is refused. The app's own host (`NEXT_PUBLIC_SITE_URL`) is never a clinic.
 
 Both build `main` with `npm run cf:build`. Supabase Auth needs Site URL `https://veltycare.veltysolutions.com`
 and redirect URL `https://veltycare.veltysolutions.com/**` (every email link goes through `/auth/confirm?next=...`).

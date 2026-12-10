@@ -1,6 +1,7 @@
 import "server-only";
 
 import { newClinicRow } from "@/lib/admin/data";
+import { ensureClinicRoute, isClinicAddressTaken } from "@/lib/cloudflare/routes";
 import { DemoRegistryError, demoClinicBySlug, demoCreateClinic } from "@/lib/demo/clinic-registry";
 import { demoLeads } from "@/lib/demo/lead-store";
 import { demoLogAudit } from "@/lib/demo/staff-store";
@@ -91,6 +92,8 @@ export async function createTrial(input: TrialSignup, now: Date, siteUrl: string
 
   const admin = createAdminClient();
   if (!(await isSlugAvailable(input.slug))) return { ok: false, field: "slug", message: SLUG_TAKEN };
+  // Another VELTY product (e.g. a VELTYStudio studio) may already use <slug>.veltysolutions.com.
+  if (await isClinicAddressTaken(input.slug)) return { ok: false, field: "slug", message: SLUG_TAKEN };
 
   const { data: auth, error: signUpError } = await supabase.auth.signUp({
     email: input.email,
@@ -148,6 +151,10 @@ export async function createTrial(input: TrialSignup, now: Date, siteUrl: string
 
   const { error: leadError } = await admin.from("sales_leads").insert(leadFields(input, clinic.id));
   if (leadError) console.error("trial lead failed:", leadError.code);
+
+  // Switch on <slug>.veltysolutions.com. A failure doesn't undo the sign-up: admin can retry it.
+  const route = await ensureClinicRoute(input.slug);
+  if (route.status === "error" || route.status === "taken") console.error("trial route failed:", route.status);
 
   return { ok: true, mode: "supabase", needsConfirmation: !auth.session };
 }

@@ -2,7 +2,7 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { BadgeCheck, BarChart3, BellRing, CalendarPlus, Loader2, Mail, MessageSquareText, PauseCircle, PlayCircle, Receipt, TriangleAlert } from "lucide-react";
+import { BadgeCheck, Globe, BarChart3, BellRing, CalendarPlus, Loader2, Mail, MessageSquareText, PauseCircle, PlayCircle, Receipt, TriangleAlert } from "lucide-react";
 
 import {
   adminInviteAction,
@@ -15,6 +15,7 @@ import {
   setBillingAddonAction,
   setReportsAddonAction,
   setStatusAction,
+  switchOnAddressAction,
   updateDetailsAction,
   type AdminFormState,
 } from "@/app/admin/(panel)/actions";
@@ -427,6 +428,33 @@ export function StatusControl({ clinicId, status }: { clinicId: string; status: 
           Reactivate clinic
         </Button>
       )}
+      <Feedback state={state} />
+    </div>
+  );
+}
+
+/** Adds the Cloudflare route for <slug>.veltysolutions.com if sign-up or creation could not. */
+export function WebAddressControl({ clinicId }: { clinicId: string }) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [state, setState] = useState<AdminFormState>(initial);
+
+  return (
+    <div className="space-y-2">
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={pending}
+        onClick={() =>
+          startTransition(async () => {
+            setState(await switchOnAddressAction(clinicId));
+            router.refresh();
+          })
+        }
+      >
+        {pending ? <Loader2 className="animate-spin" aria-hidden /> : <Globe aria-hidden />}
+        Switch on web address
+      </Button>
       <Feedback state={state} />
     </div>
   );

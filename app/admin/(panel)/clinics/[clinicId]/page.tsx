@@ -14,6 +14,7 @@ import {
   BillingAddonControl,
   StatusControl,
   TrialControl,
+  WebAddressControl,
 } from "@/components/admin/clinic-controls";
 import { TrialStatusBadge } from "@/components/trial/trial-status-badge";
 import { BookingLinks, type BookingLink } from "@/components/admin/booking-links";
@@ -149,6 +150,11 @@ async function ClinicDetail({
             </CardHeader>
             <CardContent>
               <DetailsForm clinicId={clinic.id} name={clinic.name} customDomain={clinic.custom_domain} tier={clinic.plan_tier} />
+              {!clinic.custom_domain && !demo ? (
+                <div className="mt-4 border-t pt-4">
+                  <WebAddressControl clinicId={clinic.id} />
+                </div>
+              ) : null}
             </CardContent>
           </Card>
           <Card>
