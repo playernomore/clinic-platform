@@ -51,7 +51,7 @@ export default function PricingPage() {
           <SectionHeading
             eyebrow="Packages"
             title="Pick the package that fits your clinic today"
-            text="Launch prices for early clinics. ₱0 setup on every package, and you can upgrade any time."
+            text="Monthly or yearly (save 15%). 14-day free trial, ₱0 setup, and you can upgrade any time."
           />
           <div className="mt-12 grid gap-6 lg:grid-cols-3">
             {PLAN_LIST.map((plan) => {
@@ -76,7 +76,7 @@ export default function PricingPage() {
                     <span className="text-base font-normal text-slate-500">/mo</span>
                   </p>
                   <p className="mt-1 text-xs text-slate-500">
-                    Launch price · regular <span className="line-through">{formatPeso(plan.regularPricePhp)}</span>/mo
+                    or {formatPeso(plan.annualPricePhp)}/mo billed yearly (save 15%)
                   </p>
                   <p className="mt-1 text-xs text-slate-500">
                     {formatPeso(plan.setupFeePhp)} setup · {plan.term}

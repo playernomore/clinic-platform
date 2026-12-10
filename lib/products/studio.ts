@@ -19,9 +19,9 @@ export type StudioTier = "A" | "B" | "C";
 
 /** Mirrors velty-studio/lib/plans.ts (names and launch prices). */
 export const STUDIO_PLANS: Record<StudioTier, { name: string; launchPricePhp: number }> = {
-  A: { name: "Solo Photographer", launchPricePhp: 2490 },
-  B: { name: "Studio", launchPricePhp: 4990 },
-  C: { name: "Multi-Location Studio", launchPricePhp: 9990 },
+  A: { name: "Solo Photographer", launchPricePhp: 590 },
+  B: { name: "Studio", launchPricePhp: 1290 },
+  C: { name: "Multi-Location Studio", launchPricePhp: 2490 },
 };
 
 /** Keep in step with velty-studio/lib/platform/api.ts (PlatformStudio). */
