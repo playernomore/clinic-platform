@@ -71,6 +71,7 @@ async function Overview() {
           label="Monthly fees (launch prices)"
           value={formatPeso(careMonthly + studioMonthly + inventoryMonthly)}
           note={`Care ${formatPeso(careMonthly)} · Studio ${formatPeso(studioMonthly)} · Inventory ${formatPeso(inventoryMonthly)}`}
+          href="/admin/billing"
         />
         <StatCard
           icon={<Hourglass className="size-4" aria-hidden />}
