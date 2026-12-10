@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Boxes, Building2, Camera, Hourglass, List, Plus, UtensilsCrossed } from "lucide-react";
+import { BedDouble, Boxes, Building2, Camera, Hourglass, List, Plus, UtensilsCrossed } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ const ICONS: Record<ProductKey, typeof Building2> = {
   studio: Camera,
   inventory: Boxes,
   dine: UtensilsCrossed,
+  hotel: BedDouble,
 };
 
 export function ProductIcon({ product, className }: { product: ProductKey; className?: string }) {
