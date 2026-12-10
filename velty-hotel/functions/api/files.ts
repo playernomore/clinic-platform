@@ -14,7 +14,8 @@ export const onRequestGet: PagesHandler = async ({ request, env }) => {
   const match = KEY.exec(key);
   if (!match) return error("not_found", 404);
   const staff = await staffForProperty(request, env, match[1]);
-  if (!staff) return error("forbidden", 403);
+  // Deposit screenshots and guest IDs are front desk material, not housekeeping's.
+  if (!staff || staff.role === "housekeeping") return error("forbidden", 403);
   // Only files a booking actually points at.
   const { data } = await serviceClient(env)
     .from("bookings")

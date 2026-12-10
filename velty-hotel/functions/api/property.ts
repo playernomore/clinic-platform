@@ -19,5 +19,6 @@ export const onRequestGet: PagesHandler = async ({ request, env }) => {
     property,
     roomTypes: roomTypes ?? [],
     supabase: { url: env.SUPABASE_URL, anonKey: env.SUPABASE_ANON_KEY },
+    turnstileSiteKey: env.TURNSTILE_SITE_KEY ?? null,
   });
 };

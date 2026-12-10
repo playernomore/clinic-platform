@@ -1,6 +1,7 @@
 import type { PagesHandler } from "../../server/env";
 import { PUBLIC_RPC_ERRORS, error, intParam, isIsoDate, json, sniffImage } from "../../server/http";
 import { loadPropertyForRequest, serviceClient } from "../../server/supabase";
+import { verifyTurnstile } from "../../server/turnstile";
 
 const MAX_RECEIPT_BYTES = 8 * 1024 * 1024;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -26,6 +27,15 @@ export const onRequestPost: PagesHandler = async ({ request, env }) => {
   } catch {
     return error("Please send the booking form again.", 400);
   }
+  // Bot check first, before any upload or room hold.
+  const check = await verifyTurnstile({
+    token: text(form, "cf-turnstile-response", 2048) || null,
+    secret: env.TURNSTILE_SECRET_KEY,
+    host: request.headers.get("host") ?? new URL(request.url).host,
+    remoteIp: request.headers.get("cf-connecting-ip"),
+  });
+  if (!check.ok) return error(check.message, check.status);
+
   const roomTypeId = text(form, "room_type_id", 40);
   const checkIn = text(form, "check_in", 10);
   const checkOut = text(form, "check_out", 10);

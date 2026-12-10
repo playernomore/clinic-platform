@@ -36,8 +36,14 @@ export async function loadPropertyForRequest(request: Request, env: Env): Promis
   return (data as PublicProperty | null) ?? null;
 }
 
+export type StaffRole = "owner" | "manager" | "frontdesk" | "housekeeping";
+
 /** The signed-in staff member behind a `Authorization: Bearer <jwt>` header, if they belong to the property. */
-export async function staffForProperty(request: Request, env: Env, propertyId: string): Promise<string | null> {
+export async function staffForProperty(
+  request: Request,
+  env: Env,
+  propertyId: string,
+): Promise<{ userId: string; role: StaffRole } | null> {
   const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   if (!token) return null;
   const admin = serviceClient(env);
@@ -45,10 +51,10 @@ export async function staffForProperty(request: Request, env: Env, propertyId: s
   if (!user.user) return null;
   const { data } = await admin
     .from("property_members")
-    .select("user_id")
+    .select("user_id, role")
     .eq("property_id", propertyId)
     .eq("user_id", user.user.id)
     .eq("is_active", true)
     .maybeSingle();
-  return data ? user.user.id : null;
+  return data ? { userId: user.user.id, role: data.role as StaffRole } : null;
 }

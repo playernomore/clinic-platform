@@ -16,6 +16,7 @@ export type R2BucketLike = {
     options?: { httpMetadata?: { contentType?: string }; customMetadata?: Record<string, string> },
   ): Promise<unknown>;
   get(key: string): Promise<R2ObjectBodyLike | null>;
+  head(key: string): Promise<{ size: number } | null>;
   delete(key: string): Promise<void>;
 };
 
@@ -28,6 +29,9 @@ export type Env = {
   ROOT_DOMAIN?: string;
   /** Shared with cron-worker/ to authorise POST /api/cron/ical-sync. */
   CRON_SECRET?: string;
+  /** Cloudflare Turnstile for the public booking form. */
+  TURNSTILE_SITE_KEY?: string;
+  TURNSTILE_SECRET_KEY?: string;
 };
 
 export type PagesContext<P extends string = never> = {

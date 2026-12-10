@@ -11,6 +11,8 @@ export type StaffContext = {
   property: Property;
   roomTypes: RoomType[];
   role: StaffRole;
+  /** Re-reads /api/property after setup changes (room types, rates). */
+  refreshPayload: () => Promise<void>;
 };
 
 type GateState =
@@ -23,10 +25,12 @@ type GateState =
 export function StaffGate({
   payload,
   title,
+  onRefresh,
   children,
 }: {
   payload: PropertyPayload;
   title: string;
+  onRefresh: () => Promise<void>;
   children: (ctx: StaffContext) => ReactNode;
 }) {
   const supabase = getSupabase(payload.supabase);
@@ -81,6 +85,7 @@ export function StaffGate({
         property: payload.property,
         roomTypes: payload.roomTypes,
         role: state.role,
+        refreshPayload: onRefresh,
       })}
     </>
   );
