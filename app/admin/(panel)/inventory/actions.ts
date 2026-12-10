@@ -4,8 +4,8 @@ import { revalidatePath } from "next/cache";
 
 import { getPlatformAdmin } from "@/lib/admin/auth";
 import { parseEmail, parseName, parseQuotaGb, parseSlug } from "@/lib/admin/validate";
-import { createStore, decideUpgradeRequest, setStoreMemberActive, updateStorePackage } from "@/lib/inventory/data";
-import { isInventoryTier } from "@/lib/inventory/plans";
+import { createStore, decideUpgradeRequest, setStoreMemberActive, updateStoreBusinessType, updateStorePackage } from "@/lib/inventory/data";
+import { isInventoryBusinessType, isInventoryTier, UNLIMITED_BRANCHES } from "@/lib/inventory/plans";
 
 export type InventoryFormState = {
   status: "idle" | "ok" | "error";
@@ -38,15 +38,18 @@ export async function createStoreAction(_prev: InventoryFormState, form: FormDat
   const slug = parseSlug(form.get("slug"));
   const email = parseEmail(form.get("ownerEmail"));
   const tier = String(form.get("tier") ?? "");
+  const businessType = String(form.get("businessType") ?? "");
   if (!name.ok) return error(name.error);
   if (!slug.ok) return error(slug.error);
   if (!email.ok) return error(email.error);
   if (!isInventoryTier(tier)) return error("Pick a package.");
+  if (!isInventoryBusinessType(businessType)) return error("Pick the business type.");
 
   const result = await createStore(admin, {
     name: name.value,
     slug: slug.value,
     tier,
+    businessType,
     address: optionalText(form.get("address"), 200),
     ownerEmail: email.value,
     ownerName: optionalText(form.get("ownerName"), 120),
@@ -64,7 +67,8 @@ export async function updateStorePackageAction(_prev: InventoryFormState, form: 
   const tier = String(form.get("tier") ?? "");
   if (!isInventoryTier(tier)) return error("Pick a package.");
   const counters = wholeNumber(form.get("maxCounters"), "Counters", 99);
-  const branches = wholeNumber(form.get("maxBranches"), "Branches", 99);
+  // 999 = unlimited, as in the store app (Package C).
+  const branches = wholeNumber(form.get("maxBranches"), "Branches", UNLIMITED_BRANCHES);
   const storage = parseQuotaGb(form.get("storageGb"));
   if (typeof counters === "string") return error(counters);
   if (typeof branches === "string") return error(branches);
@@ -79,6 +83,19 @@ export async function updateStorePackageAction(_prev: InventoryFormState, form: 
     logbookAddon: form.get("logbookAddon") === "on",
     googleDrive: form.get("googleDrive") === "on",
   });
+  if (!result.ok) return error(result.message);
+  revalidatePath("/admin/inventory");
+  revalidatePath(`/admin/inventory/${storeId}`);
+  return { status: "ok", message: result.message, at: Date.now() };
+}
+
+export async function updateBusinessTypeAction(_prev: InventoryFormState, form: FormData): Promise<InventoryFormState> {
+  const admin = await getPlatformAdmin();
+  if (!admin) return error(DENIED);
+  const storeId = String(form.get("storeId") ?? "");
+  const businessType = String(form.get("businessType") ?? "");
+  if (!isInventoryBusinessType(businessType)) return error("Pick the business type.");
+  const result = await updateStoreBusinessType(admin, storeId, businessType);
   if (!result.ok) return error(result.message);
   revalidatePath("/admin/inventory");
   revalidatePath(`/admin/inventory/${storeId}`);

@@ -24,7 +24,7 @@ export default function NewStorePage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">New VELTY Inventory store</h1>
         <p className="mt-1 text-muted-foreground">
-          Sets up the pharmacy, its package limits and the owner&apos;s sign-in at its own web address.
+          Sets up the pharmacy or retail store, its package limits and the owner&apos;s sign-in at its own web address.
         </p>
       </div>
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>

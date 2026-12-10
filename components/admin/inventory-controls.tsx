@@ -8,6 +8,7 @@ import {
   createStoreAction,
   decideUpgradeAction,
   storeMemberActiveAction,
+  updateBusinessTypeAction,
   updateStorePackageAction,
   type InventoryFormState,
 } from "@/app/admin/(panel)/inventory/actions";
@@ -16,10 +17,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  INVENTORY_BUSINESS_NAMES,
+  INVENTORY_BUSINESS_TYPES,
   INVENTORY_PLANS,
   INVENTORY_TIERS,
   LOGBOOK_ADDON_PRICE_PHP,
   storeUrl,
+  UNLIMITED_BRANCHES,
+  type InventoryBusinessType,
   type InventoryTier,
 } from "@/lib/inventory/plans";
 import { cn, formatPeso } from "@/lib/utils";
@@ -64,6 +69,44 @@ function TierPicker({ tier, current, onPick }: { tier: InventoryTier; current?: 
   );
 }
 
+function BusinessTypePicker({
+  value,
+  current,
+  onPick,
+}: {
+  value: InventoryBusinessType;
+  current?: InventoryBusinessType;
+  onPick: (t: InventoryBusinessType) => void;
+}) {
+  return (
+    <fieldset className="space-y-1.5">
+      <legend className="text-sm font-medium">Business type</legend>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {INVENTORY_BUSINESS_TYPES.map((item) => (
+          <label
+            key={item}
+            className={cn(
+              "cursor-pointer rounded-xl border p-3 text-sm has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50",
+              value === item && "border-primary ring-1 ring-primary",
+            )}
+          >
+            <input type="radio" name="businessType" value={item} checked={value === item} onChange={() => onPick(item)} className="sr-only" />
+            <span className="flex items-center justify-between gap-2 font-semibold">
+              {INVENTORY_BUSINESS_NAMES[item].name}
+              {current === item && <Badge variant="outline">Current</Badge>}
+            </span>
+            <span className="block text-muted-foreground">{INVENTORY_BUSINESS_NAMES[item].hint}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+function branchesText(n: number): string {
+  return n >= UNLIMITED_BRANCHES ? "unlimited branches" : `${n} branch${n === 1 ? "" : "es"}`;
+}
+
 // -----------------------------------------------------------------------------
 // New store
 // -----------------------------------------------------------------------------
@@ -71,6 +114,7 @@ function TierPicker({ tier, current, onPick }: { tier: InventoryTier; current?: 
 export function NewStoreForm({ rootDomain }: { rootDomain: string }) {
   const [state, action, pending] = useActionState(createStoreAction, initial);
   const [tier, setTier] = useState<InventoryTier>("starter");
+  const [businessType, setBusinessType] = useState<InventoryBusinessType>("pharmacy");
   const [slug, setSlug] = useState("");
 
   if (state.status === "ok" && state.storeId) {
@@ -110,9 +154,10 @@ export function NewStoreForm({ rootDomain }: { rootDomain: string }) {
           <Input id="ownerEmail" name="ownerEmail" type="email" required />
         </div>
       </div>
+      <BusinessTypePicker value={businessType} onPick={setBusinessType} />
       <TierPicker tier={tier} onPick={setTier} />
       <p className="text-sm text-muted-foreground">
-        Starts with {INVENTORY_PLANS[tier].maxCounters} counter(s), {INVENTORY_PLANS[tier].maxBranches} branch(es) and 10 GB
+        Starts with {INVENTORY_PLANS[tier].maxCounters} counter(s), {branchesText(INVENTORY_PLANS[tier].maxBranches)} and 10 GB
         storage. You can change these on the store&apos;s page.
       </p>
       <Feedback state={state} />
@@ -169,6 +214,7 @@ type PackageProps = {
   storageLimitBytes: number;
   logbookAddon: boolean;
   googleDrive: boolean;
+  businessType: InventoryBusinessType;
 };
 
 export function StorePackageForm(props: PackageProps) {
@@ -198,7 +244,19 @@ export function StorePackageForm(props: PackageProps) {
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="maxBranches">Branches</Label>
-          <Input id="maxBranches" name="maxBranches" type="number" min={1} max={99} value={branches} onChange={(e) => setBranches(Number(e.target.value))} />
+          <Input
+            id="maxBranches"
+            name="maxBranches"
+            type="number"
+            min={1}
+            max={UNLIMITED_BRANCHES}
+            value={branches}
+            onChange={(e) => setBranches(Number(e.target.value))}
+            aria-describedby="maxBranchesHint"
+          />
+          <p id="maxBranchesHint" className="text-xs text-muted-foreground">
+            {branches >= UNLIMITED_BRANCHES ? "Unlimited" : `${UNLIMITED_BRANCHES} = unlimited`}
+          </p>
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="storageGb">Storage (GB)</Label>
@@ -214,7 +272,7 @@ export function StorePackageForm(props: PackageProps) {
             disabled={plan.logbookIncluded}
             key={tier}
           />
-          Senior/PWD and Rx logbook export{" "}
+          {props.businessType === "retail" ? "Sales report CSV export" : "Senior/PWD and Rx logbook export"}{" "}
           {plan.logbookIncluded ? "(included in this package)" : `(add-on, ${formatPeso(LOGBOOK_ADDON_PRICE_PHP)}/mo)`}
         </label>
         <label className="flex items-center gap-2">
@@ -225,6 +283,33 @@ export function StorePackageForm(props: PackageProps) {
       <Feedback state={state} />
       <Button type="submit" disabled={pending}>
         {pending && <Loader2 className="animate-spin" aria-hidden />} Save package
+      </Button>
+    </form>
+  );
+}
+
+// -----------------------------------------------------------------------------
+// Business type
+// -----------------------------------------------------------------------------
+
+export function StoreBusinessTypeForm({ storeId, businessType }: { storeId: string; businessType: InventoryBusinessType }) {
+  const [state, action, pending] = useActionState(updateBusinessTypeAction, initial);
+  const [value, setValue] = useState(businessType);
+  return (
+    <form action={action} className="space-y-4">
+      <input type="hidden" name="storeId" value={storeId} />
+      <BusinessTypePicker value={value} current={businessType} onPick={setValue} />
+      {value !== businessType && (
+        <p className="text-sm text-muted-foreground">
+          {value === "retail"
+            ? "The store will stop showing Senior/PWD checkout, Rx capture, logbooks and FDA LTO. Nothing is deleted."
+            : "The store will show Senior/PWD checkout, Rx capture, logbooks and FDA LTO again."}{" "}
+          Stock, batches and sales are not changed.
+        </p>
+      )}
+      <Feedback state={state} />
+      <Button type="submit" disabled={pending || value === businessType}>
+        {pending && <Loader2 className="animate-spin" aria-hidden />} Save business type
       </Button>
     </form>
   );
