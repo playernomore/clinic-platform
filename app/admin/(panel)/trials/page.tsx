@@ -2,9 +2,11 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { ProductHeader } from "@/components/admin/product-header";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { requirePlatformAdmin } from "@/lib/admin/auth";
+import { PRODUCTS, PRODUCT_ORDER, isProductKey, type ProductKey } from "@/lib/admin/products";
 import { listAllTrials, type TrialRow } from "@/lib/admin/trials";
 import { currentTime } from "@/lib/time";
 import { formatTrialDate } from "@/lib/trial";
@@ -12,27 +14,69 @@ import { formatPeso } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Free trials · VELTY Solutions Control Panel" };
 
-export default function AdminTrialsPage() {
+export default function AdminTrialsPage({ searchParams }: PageProps<"/admin/trials">) {
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Free trials</h1>
-        <p className="mt-1 text-muted-foreground">
-          Every free trial on VELTYCare and VELTYStudio: 14 days free, then 7 days of grace, then locked. Accounts in grace
-          and trials about to end come first: call them before they lapse.
-        </p>
-      </div>
       <Suspense fallback={<p className="text-muted-foreground">Loading trials…</p>}>
-        <TrialsTable />
+        <TrialsView searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function TrialsTable() {
+async function TrialsView({ searchParams }: { searchParams: PageProps<"/admin/trials">["searchParams"] }) {
+  const raw = (await searchParams).product;
+  const product = isProductKey(raw) && PRODUCTS[raw].hasTrials ? raw : null;
+  return (
+    <>
+      {product ? (
+        <ProductHeader
+          product={product}
+          active="trials"
+          description={`Free trials on ${PRODUCTS[product].name}: 14 days free, then 7 days of grace, then locked. Call grace accounts first.`}
+        />
+      ) : (
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Free trials</h1>
+          <p className="mt-1 text-muted-foreground">
+            Every free trial across VELTY apps: 14 days free, then 7 days of grace, then locked. Accounts in grace and
+            trials about to end come first: call them before they lapse.
+          </p>
+        </div>
+      )}
+      <nav aria-label="Filter by app" className="flex flex-wrap gap-2">
+        <FilterChip href="/admin/trials" label="All apps" on={!product} />
+        {PRODUCT_ORDER.filter((key) => PRODUCTS[key].hasTrials).map((key) => (
+          <FilterChip key={key} href={`/admin/trials?product=${key}`} label={PRODUCTS[key].name} on={product === key} />
+        ))}
+      </nav>
+      <TrialsTable product={product} />
+    </>
+  );
+}
+
+function FilterChip({ href, label, on }: { href: string; label: string; on: boolean }) {
+  return (
+    <Link
+      href={href}
+      aria-current={on ? "page" : undefined}
+      className={
+        on
+          ? "rounded-full border border-foreground bg-foreground px-3 py-1 text-xs font-medium text-background"
+          : "rounded-full border px-3 py-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+      }
+    >
+      {label}
+    </Link>
+  );
+}
+
+async function TrialsTable({ product }: { product: ProductKey | null }) {
   const admin = await requirePlatformAdmin();
   const now = currentTime();
-  const { rows, studioError } = await listAllTrials(admin, now);
+  const all = await listAllTrials(admin, now);
+  const studioError = product === "care" ? null : all.studioError;
+  const rows = product ? all.rows.filter((row) => row.product === PRODUCTS[product].name) : all.rows;
   return (
     <>
       {studioError && (

@@ -1,10 +1,10 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Building2, HardDrive, Hourglass, PauseCircle, Plus, Wallet } from "lucide-react";
+import { Building2, HardDrive, Hourglass, PauseCircle, Wallet } from "lucide-react";
 
+import { ProductHeader } from "@/components/admin/product-header";
 import { TrialStatusBadge } from "@/components/trial/trial-status-badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requirePlatformAdmin } from "@/lib/admin/auth";
 import { listClinics } from "@/lib/admin/data";
@@ -12,24 +12,17 @@ import { ADDONS, PLANS, formatLimit } from "@/lib/plans";
 import { currentTime } from "@/lib/time";
 import { cn, formatGigabytes, formatPeso } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Clinics · VELTY Solutions Control Panel" };
+export const metadata: Metadata = { title: "VELTYCare · VELTY Solutions Control Panel" };
 
 export default function AdminClinicsPage() {
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Clinics</h1>
-          <p className="mt-1 text-muted-foreground">
-            Every clinic on VELTYCare: package, seats, storage and status. Clinics can&apos;t change these themselves.
-          </p>
-        </div>
-        <Button asChild>
-          <Link href="/admin/clinics/new">
-            <Plus aria-hidden /> New clinic
-          </Link>
-        </Button>
-      </div>
+      <ProductHeader
+        product="care"
+        active="list"
+        description="Every clinic on VELTYCare: package, seats, storage and status. Clinics can't change these themselves."
+        status={{ label: "Live", tone: "ok" }}
+      />
       <Suspense fallback={<p className="text-muted-foreground">Loading clinics…</p>}>
         <ClinicTable />
       </Suspense>

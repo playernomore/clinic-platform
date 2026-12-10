@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Boxes, Building2, Camera, FileText, Hourglass, Inbox, Wallet } from "lucide-react";
+import { ArrowRight, Boxes, Building2, Camera, FileText, Hourglass, Inbox, UtensilsCrossed, Wallet } from "lucide-react";
 
 import { StatCard } from "@/components/admin/stat-card";
 import { Badge } from "@/components/ui/badge";
@@ -27,7 +27,7 @@ export default function AdminOverviewPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Overview</h1>
-        <p className="mt-1 text-muted-foreground">VELTYCare, VELTYStudio and VELTY Inventory at a glance.</p>
+        <p className="mt-1 text-muted-foreground">VELTYCare, VELTYStudio, VELTY Inventory and VELTY Dine at a glance.</p>
       </div>
       <Suspense fallback={<p className="text-muted-foreground">Loading overview…</p>}>
         <Overview />
@@ -93,7 +93,7 @@ async function Overview() {
         />
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <ProductCard
           icon={<Building2 className="size-5" aria-hidden />}
           name="VELTYCare"
@@ -115,7 +115,7 @@ async function Overview() {
                   `${studioRows.length} studio${studioRows.length === 1 ? "" : "s"}`,
                   `${payingStudios.length} paying · ${studioRows.filter((s) => s.trial_ends_at).length} on trial · ${studioRows.filter((s) => s.status === "suspended").length} suspended`,
                 ]
-              : [studioNote === "not connected yet" ? "Not connected yet" : "Could not load studios", "Open Studios for setup steps"]
+              : [studioNote === "not connected yet" ? "Not connected yet" : "Could not load studios", "Open VELTYStudio for setup steps"]
           }
         />
         <ProductCard
@@ -129,15 +129,23 @@ async function Overview() {
                   `${storeRows.length} store${storeRows.length === 1 ? "" : "s"}`,
                   `${storeRows.reduce((sum, store) => sum + store.pendingUpgrades, 0)} upgrade request(s) waiting`,
                 ]
-              : [inventoryOn ? "Could not load stores" : "Not connected yet", "Open Inventory for setup steps"]
+              : [inventoryOn ? "Could not load stores" : "Not connected yet", "Open VELTY Inventory for setup steps"]
           }
+        />
+        <ProductCard
+          icon={<UtensilsCrossed className="size-5" aria-hidden />}
+          name="VELTY Dine"
+          tagline="Cafés and restaurants"
+          href="/admin/dine"
+          lines={["Not launched yet", "Its section is ready for when it ships"]}
+          soon
         />
       </div>
 
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Trials to call now</CardTitle>
-          <CardDescription>In grace, or ending within 3 days, across both apps.</CardDescription>
+          <CardDescription>In grace, or ending within 3 days, across all apps.</CardDescription>
         </CardHeader>
         <CardContent>
           {urgent.length === 0 ? (

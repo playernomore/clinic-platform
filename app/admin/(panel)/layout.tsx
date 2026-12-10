@@ -1,18 +1,20 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Activity, Boxes, Building2, Camera, FileText, Hourglass, Inbox, LayoutDashboard } from "lucide-react";
+import { Activity, FileText, Hourglass, Inbox, LayoutDashboard } from "lucide-react";
 
+import { ProductIcon } from "@/components/admin/product-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getPlatformAdmin, requirePlatformAdmin } from "@/lib/admin/auth";
 import { countNewLeads } from "@/lib/admin/leads";
+import { PRODUCTS, PRODUCT_ORDER } from "@/lib/admin/products";
 import { BRAND } from "@/lib/brand";
 
 /**
  * VELTY Solutions Control Panel (controlpanel.veltysolutions.com): every VELTYCare clinic (this app's own
  * data), every VELTYStudio studio (read through its signed platform API,
  * lib/products/studio.ts) and every VELTY Inventory store
- * (its own Supabase project, lib/inventory/). Staff sign in at /admin/login, never the clinic /login.
+ * (its own Supabase project, lib/inventory/), plus a VELTY Dine placeholder. Staff sign in at /admin/login, never the clinic /login.
  */
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
@@ -24,11 +26,16 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
           </Link>
           <nav aria-label="Control panel" className="flex flex-wrap gap-1">
             <NavLink href="/admin" icon={<LayoutDashboard aria-hidden />} label="Overview" />
-            <NavLink href="/admin/clinics" icon={<Building2 aria-hidden />} label="Clinics" />
-            <NavLink href="/admin/studios" icon={<Camera aria-hidden />} label="Studios" />
-            <NavLink href="/admin/inventory" icon={<Boxes aria-hidden />} label="Inventory" />
+            {PRODUCT_ORDER.map((key) => (
+              <NavLink
+                key={key}
+                href={PRODUCTS[key].href}
+                icon={<ProductIcon product={key} />}
+                label={PRODUCTS[key].name}
+              />
+            ))}
             <span aria-hidden className="mx-1 my-1.5 w-px bg-border" />
-            <NavLink href="/admin/trials" icon={<Hourglass aria-hidden />} label="Trials" />
+            <NavLink href="/admin/trials" icon={<Hourglass aria-hidden />} label="Free trials" />
             <Button asChild variant="ghost" size="sm">
               <Link href="/admin/leads">
                 <Inbox aria-hidden /> Leads
