@@ -230,6 +230,13 @@ Cloudflare is the only host; there is no Vercel deployment.
 address redirect to `/admin`. Supabase Auth needs `https://controlpanel.veltysolutions.com/**` in its redirect URLs for
 staff password resets. Local dev and demo deployments keep `/admin` everywhere.
 
+**VELTYStudio and VELTY Inventory in the control panel.** `/admin/studios` lists every VELTYStudio studio and can
+extend a trial, mark it paid, suspend or reactivate it. It calls VELTYStudio's signed platform API
+(`lib/products/studio.ts`, `lib/platform/signature.ts`); set the same secret `VELTY_PLATFORM_SECRET` (32+ random
+characters) on `veltycare-production` and on VELTYStudio's production Worker, and optionally
+`VELTYSTUDIO_PLATFORM_URL` (default `https://veltystudio.veltysolutions.com`). Without the secret the page says
+"not connected". `/admin/inventory` is a placeholder until VELTY Inventory exists.
+
 **Clinic web addresses** are `<slug>.veltysolutions.com` (e.g. dr-reyes.veltysolutions.com). The zone's
 wildcard DNS record and free Universal SSL certificate cover them. VELTYStudio uses the same zone, so each clinic
 gets its own Worker route (`<slug>.veltysolutions.com/*` -> `veltycare-production`), added automatically on
