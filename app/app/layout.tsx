@@ -33,6 +33,9 @@ export default function ClinicAppLayout({ children }: LayoutProps<"/app">) {
             <Suspense fallback={null}>
               <ActiveClinic />
             </Suspense>
+            <Suspense fallback={null}>
+              <HelpLink />
+            </Suspense>
             <form action="/auth/signout" method="post">
               <Button type="submit" variant="ghost" size="sm">
                 Sign out
@@ -120,5 +123,18 @@ async function LowSmsCreditsBanner() {
         Top up
       </Link>
     </div>
+  );
+}
+
+/** Opens the owner or staff guide on veltysolutions.com/help in a new tab. */
+async function HelpLink() {
+  const ctx = await getStaffContext();
+  const guide = ctx?.role === "owner" ? "clinic-owner" : "clinic-staff";
+  return (
+    <Button asChild variant="ghost" size="sm">
+      <a href={`https://veltysolutions.com/help/${guide}/`} target="_blank" rel="noopener">
+        Help
+      </a>
+    </Button>
   );
 }
