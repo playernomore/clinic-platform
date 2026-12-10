@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { FileText, Inbox, LayoutGrid, Plus } from "lucide-react";
+import { FileText, Inbox, LayoutGrid, Pill, Plus } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,8 +9,8 @@ import { countNewLeads } from "@/lib/admin/leads";
 import { BRAND } from "@/lib/brand";
 
 /**
- * VELTY Solutions control center (the agency running VELTYCare): every clinic,
- * package and limit. Staff sign in at /admin/login, never the clinic /login.
+ * VELTY Solutions control center: every VELTYCare clinic and VELTY Inventory
+ * store, package and limit. Staff sign in at /admin/login, never the clinic /login.
  */
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
@@ -24,6 +24,11 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
             <Button asChild variant="ghost" size="sm">
               <Link href="/admin">
                 <LayoutGrid aria-hidden /> Clinics
+              </Link>
+            </Button>
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/admin/inventory">
+                <Pill aria-hidden /> Inventory
               </Link>
             </Button>
             <Button asChild variant="ghost" size="sm">
