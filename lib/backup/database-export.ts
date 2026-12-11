@@ -68,8 +68,11 @@ export async function backupBucket(): Promise<R2Bucket | null> {
 
 function supabaseConfig(product: BackupProduct): { url: string; key: string } | null {
   const erp = product === "erp";
-  const url = (erp ? process.env.ERP_SUPABASE_URL : process.env.NEXT_PUBLIC_SUPABASE_URL)?.trim().replace(/\/+$/, "");
-  const key = (erp ? process.env.ERP_SUPABASE_SERVICE_ROLE_KEY : process.env.SUPABASE_SERVICE_ROLE_KEY)?.trim();
+  // The ERP falls back to the retired Inventory project's settings (lib/erp/client.ts).
+  const erpUrl = process.env.ERP_SUPABASE_URL?.trim() || process.env.INVENTORY_SUPABASE_URL?.trim();
+  const erpKey = process.env.ERP_SUPABASE_SERVICE_ROLE_KEY?.trim() || process.env.INVENTORY_SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const url = (erp ? erpUrl : process.env.NEXT_PUBLIC_SUPABASE_URL)?.trim().replace(/\/+$/, "");
+  const key = (erp ? erpKey : process.env.SUPABASE_SERVICE_ROLE_KEY)?.trim();
   return url && key ? { url, key } : null;
 }
 
