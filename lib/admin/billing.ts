@@ -63,7 +63,7 @@ function addonFees(
   return { names, php };
 }
 
-function careAccount(clinic: AdminClinic, now: Date, invoices: InvoiceWithTotal[]): BillingAccount {
+export function careAccount(clinic: AdminClinic, now: Date, invoices: InvoiceWithTotal[]): BillingAccount {
   const addons = addonFees(clinic.plan_tier, clinic);
   const info = trialInfo(clinic, now);
   let state: BillingState = clinic.status === "suspended" ? "suspended" : "paying";
@@ -94,7 +94,7 @@ function careAccount(clinic: AdminClinic, now: Date, invoices: InvoiceWithTotal[
   };
 }
 
-function studioAccount(studio: ControlStudio, now: Date): BillingAccount {
+export function studioAccount(studio: ControlStudio, now: Date): BillingAccount {
   const addons = addonFees(studio.plan_tier, studio);
   let state: BillingState = studio.status === "suspended" ? "suspended" : "paying";
   let periodEndsAt: Date | null = null;
