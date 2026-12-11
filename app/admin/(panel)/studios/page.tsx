@@ -10,6 +10,7 @@ import { requirePlatformAdmin } from "@/lib/admin/auth";
 import { STUDIO_PLANS, isStudioConnected, listControlStudios } from "@/lib/products/studio";
 import { currentTime } from "@/lib/time";
 import { cn, formatGigabytes, formatPeso } from "@/lib/utils";
+import { getPriceList } from "@/lib/prices";
 
 export const metadata: Metadata = { title: "VELTYStudio · VELTY Solutions Control Panel" };
 
@@ -31,6 +32,7 @@ export default function AdminStudiosPage() {
 
 async function StudioTable() {
   const admin = await requirePlatformAdmin();
+  const prices = await getPriceList();
   if (!isStudioConnected()) return <NotConnected />;
   const result = await listControlStudios(admin);
   if (!result.ok) {
@@ -45,7 +47,7 @@ async function StudioTable() {
   const trials = studios.filter((studio) => studio.trial_ends_at);
   const suspended = studios.filter((studio) => studio.status === "suspended");
   const paying = studios.filter((studio) => studio.status === "active" && !studio.trial_ends_at);
-  const monthly = paying.reduce((sum, studio) => sum + STUDIO_PLANS[studio.plan_tier].launchPricePhp, 0);
+  const monthly = paying.reduce((sum, studio) => sum + prices.studio[studio.plan_tier].monthly, 0);
   const storage = studios.reduce((sum, studio) => sum + studio.storage_used_bytes, 0);
 
   return (
@@ -100,7 +102,7 @@ async function StudioTable() {
                     <td className="px-4 py-3">
                       <span className="font-medium">{studio.plan_tier}</span>{" "}
                       <span className="text-muted-foreground">· {plan.name}</span>
-                      <p className="text-xs text-muted-foreground">{formatPeso(plan.launchPricePhp)}/mo</p>
+                      <p className="text-xs text-muted-foreground">{formatPeso(prices.studio[studio.plan_tier].monthly)}/mo</p>
                     </td>
                     <td className="px-4 py-3 tabular-nums">
                       {studio.seats.owners + studio.seats.photographers} / {limit(studio.max_photographers)}

@@ -13,6 +13,7 @@ import { TRIAL_GRACE_DAYS } from "@/lib/trial";
 import type { LeadSource, LeadStatus } from "@/types/database";
 
 import type { GrowthAccount, GrowthPayment, GrowthProduct, GrowthState } from "./growth-metrics";
+import { getPriceList } from "@/lib/prices";
 
 /**
  * Loads accounts and payments from all three apps for /admin/growth:
@@ -61,6 +62,7 @@ function fromBilling(
 }
 
 async function loadCare(admin: PlatformAdmin, now: Date, out: GrowthData): Promise<void> {
+  const prices = await getPriceList();
   const demo = admin.mode === "demo";
   const db = demo ? null : createAdminClient();
   const [clinics, invoices, leads, payments, suspensions] = await Promise.all([
@@ -108,7 +110,7 @@ async function loadCare(admin: PlatformAdmin, now: Date, out: GrowthData): Promi
   const trialSignups = new Set(leads.filter((l) => l.source === "trial" && l.converted_clinic_id).map((l) => l.converted_clinic_id!));
 
   for (const clinic of clinics) {
-    const billing = careAccount(clinic, now, []);
+    const billing = careAccount(clinic, now, [], prices);
     const fromTrial = trialSignups.has(clinic.id) || clinic.status === "trial";
     // A clinic VELTY set up as active (no trial, no payment yet) counts as paying at list price.
     const hasPaid = paidClinics.has(clinic.id) || Boolean(clinic.paid_until) || (!fromTrial && clinic.status !== "trial");
@@ -145,6 +147,7 @@ async function loadCare(admin: PlatformAdmin, now: Date, out: GrowthData): Promi
 }
 
 async function loadStudio(admin: PlatformAdmin, now: Date, out: GrowthData): Promise<void> {
+  const prices = await getPriceList();
   if (!isStudioConnected()) {
     out.problems.studio = "not connected yet (VELTY_PLATFORM_SECRET is not set).";
     return;
@@ -178,7 +181,7 @@ async function loadStudio(admin: PlatformAdmin, now: Date, out: GrowthData): Pro
     out.problems.studio = "payments and suspensions need the Photo Studio App update (velty-studio platform /analytics). Accounts, trials and MRR at list price still show.";
   }
   for (const studio of studios.data) {
-    const billing = studioAccount(studio, now);
+    const billing = studioAccount(studio, now, prices);
     const fromTrial = studio.signup_source === "self" || Boolean(studio.trial_ends_at);
     // Before 020, "Mark paid" cleared the trial without a payment row: no trial date means it paid.
     const hasPaid = paid.has(studio.id) || Boolean(studio.paid_until) || !studio.trial_ends_at;
@@ -205,6 +208,7 @@ function erpState(b: ErpBusiness, hasPaid: boolean): GrowthState {
 }
 
 async function loadErp(admin: PlatformAdmin, now: Date, out: GrowthData): Promise<void> {
+  const prices = await getPriceList();
   if (admin.mode === "demo") return;
   if (!isErpConnected()) {
     out.problems.erp = "not connected yet (ERP_SUPABASE_* or INVENTORY_SUPABASE_* is not set).";
@@ -239,6 +243,7 @@ async function loadErp(admin: PlatformAdmin, now: Date, out: GrowthData): Promis
     const state = erpState(b, hasPaid);
     const paidUntil = date(b.paidUntil);
     const plan = ERP_PLANS[b.plan];
+    const price = prices.erp[b.plan];
     out.accounts.push({
       product: "erp",
       id: b.id,
@@ -247,7 +252,7 @@ async function loadErp(admin: PlatformAdmin, now: Date, out: GrowthData): Promis
       createdAt: date(b.createdAt) ?? now,
       fromTrial: true,
       source: "website_trial",
-      listMonthlyPhp: plan ? (b.billingCycle === "annual" ? plan.annualMonthlyPhp : plan.monthlyPhp) : 0,
+      listMonthlyPhp: price ? (b.billingCycle === "annual" ? price.annual : price.monthly) : plan ? plan.monthlyPhp : 0,
       state,
       churnedAt: state === "churned" && paidUntil ? new Date(paidUntil.getTime() + GRACE_MS) : null,
     });

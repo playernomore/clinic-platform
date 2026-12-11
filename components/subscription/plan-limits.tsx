@@ -18,7 +18,18 @@ export type PlanUsage = {
 };
 
 /** What the plan includes, how much is used, and the way up when something is full. */
-export function PlanLimits({ tier, usage, canUpgrade }: { tier: PlanTier; usage: PlanUsage; canUpgrade: boolean }) {
+export function PlanLimits({
+  tier,
+  usage,
+  canUpgrade,
+  monthlyPrices,
+}: {
+  tier: PlanTier;
+  usage: PlanUsage;
+  canUpgrade: boolean;
+  /** From the Control Panel price list. */
+  monthlyPrices: Record<PlanTier, number>;
+}) {
   const plan = PLANS[tier];
   const next = nextPlan(tier);
   const rows = [
@@ -66,7 +77,7 @@ export function PlanLimits({ tier, usage, canUpgrade }: { tier: PlanTier; usage:
         {next ? (
           <div className="rounded-lg border bg-muted/40 p-4">
             <p className="font-medium">
-              {next.name} plan · ₱{next.launchPricePhp.toLocaleString("en-PH")}/month
+              {next.name} plan · ₱{monthlyPrices[next.tier].toLocaleString("en-PH")}/month
             </p>
             <ul className="mt-2 list-disc space-y-0.5 pl-5 text-sm text-muted-foreground">
               {next.features.map((feature) => (

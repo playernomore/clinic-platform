@@ -11,6 +11,7 @@ import { listClinics } from "@/lib/admin/data";
 import { ADDONS, PLANS, formatLimit } from "@/lib/plans";
 import { currentTime } from "@/lib/time";
 import { cn, formatGigabytes, formatPeso } from "@/lib/utils";
+import { getPriceList } from "@/lib/prices";
 
 export const metadata: Metadata = { title: "VELTYCare · VELTY Solutions Control Panel" };
 
@@ -32,12 +33,13 @@ export default function AdminClinicsPage() {
 
 async function ClinicTable() {
   const admin = await requirePlatformAdmin();
+  const prices = await getPriceList();
   const now = currentTime();
   const clinics = await listClinics(admin, now);
   const active = clinics.filter((clinic) => clinic.status === "active");
   const suspended = clinics.filter((clinic) => clinic.status === "suspended");
   const trials = clinics.filter((clinic) => clinic.status === "trial");
-  const monthly = active.reduce((sum, clinic) => sum + PLANS[clinic.plan_tier].launchPricePhp, 0);
+  const monthly = active.reduce((sum, clinic) => sum + prices.care[clinic.plan_tier].monthly, 0);
   const storage = clinics.reduce((sum, clinic) => sum + clinic.storage_used_bytes, 0);
 
   return (
@@ -90,7 +92,7 @@ async function ClinicTable() {
                     <td className="px-4 py-3">
                       <span className="font-medium">{plan.tier}</span>{" "}
                       <span className="text-muted-foreground">· {plan.name}</span>
-                      <p className="text-xs text-muted-foreground">{formatPeso(plan.launchPricePhp)}/mo</p>
+                      <p className="text-xs text-muted-foreground">{formatPeso(prices.care[clinic.plan_tier].monthly)}/mo</p>
                     </td>
                     <td className="px-4 py-3 tabular-nums">
                       <Seats used={clinic.seats.doctors} max={clinic.max_doctors} />

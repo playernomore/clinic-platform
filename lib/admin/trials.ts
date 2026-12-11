@@ -8,6 +8,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { TRIAL_GRACE_DAYS, trialInfo } from "@/lib/trial";
 import { isErpConnected } from "@/lib/erp/client";
 import { ERP_PLANS, listErpBusinesses } from "@/lib/erp/data";
+import { getPriceList } from "@/lib/prices";
 
 /**
  * Every free trial across VELTY apps, for the control panel's Trials board and
@@ -64,11 +65,12 @@ function studioState(endsAt: Date, now: Date): Pick<TrialRow, "state" | "daysLef
 const ORDER = { grace: 0, running: 1, ended: 2 } as const;
 
 export async function listAllTrials(admin: PlatformAdmin, now: Date): Promise<TrialsResult> {
-  const [clinics, studios, erp, clinicConversions] = await Promise.all([
+  const [clinics, studios, erp, clinicConversions, prices] = await Promise.all([
     listClinics(admin, now),
     isStudioConnected() ? listControlStudios(admin) : Promise.resolve(null),
     isErpConnected() && admin.mode !== "demo" ? listErpBusinesses(admin) : Promise.resolve(null),
     listClinicConversions(admin, now),
+    getPriceList(),
   ]);
   const rows: TrialRow[] = [];
   for (const clinic of clinics) {
@@ -81,7 +83,7 @@ export async function listAllTrials(admin: PlatformAdmin, now: Date): Promise<Tr
       address: clinic.custom_domain ?? clinic.slug,
       href: `/admin/clinics/${clinic.id}`,
       packageName: `${clinic.plan_tier} · ${PLANS[clinic.plan_tier].name}`,
-      monthlyPhp: PLANS[clinic.plan_tier].launchPricePhp,
+      monthlyPhp: prices.care[clinic.plan_tier].monthly,
       endsAt: info.endsAt,
       state: info.state,
       daysLeft: info.state === "ended" ? 0 : info.daysLeft,
@@ -98,7 +100,7 @@ export async function listAllTrials(admin: PlatformAdmin, now: Date): Promise<Tr
       name: clinic.name,
       href: `/admin/clinics/${clinic.id}`,
       packageName: `${clinic.plan_tier} · ${PLANS[clinic.plan_tier].name}`,
-      monthlyPhp: PLANS[clinic.plan_tier].launchPricePhp,
+      monthlyPhp: prices.care[clinic.plan_tier].monthly,
       convertedAt: conversion.at,
     });
   }
@@ -113,7 +115,7 @@ export async function listAllTrials(admin: PlatformAdmin, now: Date): Promise<Tr
             name: studio.name,
             href: `/admin/studios/${studio.id}`,
             packageName: `${studio.plan_tier} · ${STUDIO_PLANS[studio.plan_tier].name}`,
-            monthlyPhp: STUDIO_PLANS[studio.plan_tier].launchPricePhp,
+            monthlyPhp: prices.studio[studio.plan_tier].monthly,
             convertedAt: null,
           });
         }
@@ -128,7 +130,7 @@ export async function listAllTrials(admin: PlatformAdmin, now: Date): Promise<Tr
         address: studio.custom_domain ?? studio.slug,
         href: `/admin/studios/${studio.id}`,
         packageName: `${studio.plan_tier} · ${STUDIO_PLANS[studio.plan_tier].name}`,
-        monthlyPhp: STUDIO_PLANS[studio.plan_tier].launchPricePhp,
+        monthlyPhp: prices.studio[studio.plan_tier].monthly,
         endsAt,
         // Suspended during a trial means paused: website and booking are off.
         ...(studio.status === "suspended" ? { state: "ended" as const, daysLeft: 0 } : studioState(endsAt, now)),
@@ -149,7 +151,7 @@ export async function listAllTrials(admin: PlatformAdmin, now: Date): Promise<Tr
         address: business.ownerEmail ?? business.slug ?? "",
         href: `/admin/erp/${business.id}`,
         packageName: plan?.name ?? business.plan,
-        monthlyPhp: plan?.monthlyPhp ?? 0,
+        monthlyPhp: prices.erp[business.plan]?.monthly ?? plan?.monthlyPhp ?? 0,
         endsAt,
         ...studioState(endsAt, now),
       });

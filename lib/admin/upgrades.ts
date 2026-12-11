@@ -14,6 +14,7 @@ import { UPGRADE_CATALOG, type UpgradeCode } from "@/lib/plans";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { PlatformAdmin } from "./auth";
 import type { AdminResult } from "./data";
+import { addonPrice } from "@/lib/prices";
 
 /**
  * Add-ons and Done-For-You services for the control center. Supabase: every
@@ -117,6 +118,8 @@ export async function applyUpgrade(
   }
 
   const db = createAdminClient();
+  // The Control Panel price list (028), else the rate card in code.
+  const unitPrice = (await addonPrice(item.code)) ?? item.pricePhp;
   const { data: invoice, error: invoiceError } = await db
     .from("sales_invoices")
     .insert({
@@ -136,7 +139,7 @@ export async function applyUpgrade(
     description: item.name,
     billing_type: item.billingType,
     quantity,
-    unit_price_php: item.pricePhp,
+    unit_price_php: unitPrice,
     apply_on_payment: true,
   });
   if (lineError) {

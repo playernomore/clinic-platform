@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 
 import { PLANS, nextPlan } from "@/lib/plans";
+import { getPriceList } from "@/lib/prices";
 import { careSupportCaller } from "@/lib/support/care-staff";
 import { createTicket } from "@/lib/support/store";
 import { getStaffContext } from "@/lib/staff/context";
@@ -24,6 +25,7 @@ export async function requestPlanUpgradeAction(_prev: UpgradeRequestState, form:
   if (!who) return { status: "error", message: "Sign in again to send the request." };
 
   const current = PLANS[ctx.clinic.plan_tier];
+  const price = (await getPriceList()).care[target.tier].monthly;
   const note = String(form.get("note") ?? "").trim().slice(0, 1000);
   const result = await createTicket(
     who.mode,
@@ -33,7 +35,7 @@ export async function requestPlanUpgradeAction(_prev: UpgradeRequestState, form:
       subject: `Upgrade request: ${current.name} to ${target.name} plan`,
       category: "billing",
       body: [
-        `Please move ${ctx.clinic.name} from the ${current.name} plan to the ${target.name} plan (₱${target.launchPricePhp.toLocaleString("en-PH")}/month).`,
+        `Please move ${ctx.clinic.name} from the ${current.name} plan to the ${target.name} plan (₱${price.toLocaleString("en-PH")}/month).`,
         note ? `\nNote from the owner: ${note}` : "",
       ].join(""),
     },

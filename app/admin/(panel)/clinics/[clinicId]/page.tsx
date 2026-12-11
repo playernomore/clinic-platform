@@ -43,6 +43,7 @@ import { parseThemeConfig } from "@/lib/theme";
 import { currentTime } from "@/lib/time";
 import { formatTrialDate, trialInfo } from "@/lib/trial";
 import { formatGigabytes, formatPeso } from "@/lib/utils";
+import { getPriceList } from "@/lib/prices";
 
 export const metadata: Metadata = { title: "Clinic · VELTY Solutions Control Panel" };
 
@@ -68,7 +69,7 @@ async function ClinicDetail({
   params: Promise<{ clinicId: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [{ clinicId }, query, admin] = await Promise.all([params, searchParams, requirePlatformAdmin()]);
+  const [{ clinicId }, query, admin, prices] = await Promise.all([params, searchParams, requirePlatformAdmin(), getPriceList()]);
   const data = await getClinic(admin, clinicId, currentTime());
   if (!data) notFound();
   const upgrades = await getClinicUpgrades(admin, clinicId);
@@ -97,7 +98,7 @@ async function ClinicDetail({
           </div>
           <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">{clinic.name}</h1>
           <p className="text-sm text-muted-foreground">
-            {clinic.custom_domain ?? clinic.slug} · since {formatManilaDate(clinic.created_at)} · {formatPeso(plan.launchPricePhp)}/mo
+            {clinic.custom_domain ?? clinic.slug} · since {formatManilaDate(clinic.created_at)} · {formatPeso(prices.care[clinic.plan_tier].monthly)}/mo
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

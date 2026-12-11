@@ -12,6 +12,7 @@ import { listPayments, onlinePaymentsReady, quoteFor } from "@/lib/subscription/
 import { formatManilaDay, formatPhp, methodLabel, subscriptionState, type SubscriptionState } from "@/lib/subscription/rules";
 import { currentTime } from "@/lib/time";
 import { PLANS } from "@/lib/plans";
+import { getPriceList } from "@/lib/prices";
 import { listStaff } from "@/lib/settings/data";
 import { seatCounts } from "@/lib/settings/limits";
 import type { StaffContext } from "@/lib/staff/context";
@@ -76,12 +77,13 @@ async function Subscription({ searchParams }: { searchParams: Promise<Record<str
   const line = statusLine(s);
   const plan = PLANS[ctx.clinic.plan_tier];
 
-  const usage = await planUsage(ctx);
+  const [usage, prices] = await Promise.all([planUsage(ctx), getPriceList()]);
+  const monthlyPrices = { A: prices.care.A.monthly, B: prices.care.B.monthly, C: prices.care.C.monthly };
 
   if (ctx.mode === "demo") {
     return (
       <>
-      <PlanLimits tier={ctx.clinic.plan_tier} usage={usage} canUpgrade={false} />
+      <PlanLimits tier={ctx.clinic.plan_tier} usage={usage} canUpgrade={false} monthlyPrices={monthlyPrices} />
       <Card>
         <CardHeader>
           <CardTitle>{plan.name} plan</CardTitle>
@@ -169,7 +171,7 @@ async function Subscription({ searchParams }: { searchParams: Promise<Record<str
         </CardContent>
       </Card>
 
-      <PlanLimits tier={ctx.clinic.plan_tier} usage={usage} canUpgrade />
+      <PlanLimits tier={ctx.clinic.plan_tier} usage={usage} canUpgrade monthlyPrices={monthlyPrices} />
 
       <Card>
         <CardHeader>

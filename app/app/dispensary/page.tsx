@@ -15,6 +15,7 @@ import { requireStaffContext, type StaffContext } from "@/lib/staff/context";
 import { getPatientChart, getRecord } from "@/lib/staff/data";
 import { currentTime } from "@/lib/time";
 import { getClinicUpgradeState } from "@/lib/upgrades/clinic";
+import { upgradePrice } from "@/lib/prices";
 
 export const metadata: Metadata = { title: "Dispensary" };
 
@@ -65,7 +66,7 @@ async function Dispensary({ searchParams }: { searchParams: Promise<Record<strin
             prescription straight to the dispensary.
           </p>
           {ctx.role === "owner" ? (
-            <UpgradeModal code="addon_dispensary" canRequest requested={requested} label={requested ? "Requested" : "Add the Dispensary"} />
+            <UpgradeModal code="addon_dispensary" price={await upgradePrice("addon_dispensary")} canRequest requested={requested} label={requested ? "Requested" : "Add the Dispensary"} />
           ) : (
             <p>Ask the clinic owner to add the In-Clinic Dispensary.</p>
           )}

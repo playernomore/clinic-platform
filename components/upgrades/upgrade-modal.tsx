@@ -13,6 +13,8 @@ import { UPGRADE_CATALOG, type UpgradeCode } from "@/lib/plans";
 
 type Props = {
   code: UpgradeCode;
+  /** Price from the Control Panel price list; the rate card in code when missing. */
+  price?: { php: number; label: string };
   /** Only owners can send the request; others see who to ask. */
   canRequest: boolean;
   /** An open request already exists for this code. */
@@ -27,8 +29,9 @@ type Props = {
  * (templates, dispensary, audit log, SMS top-up). Sends a request; VELTY
  * Solutions applies it after payment.
  */
-export function UpgradeModal({ code, canRequest, requested = false, label, variant = "default", size = "default" }: Props) {
-  const item = UPGRADE_CATALOG[code];
+export function UpgradeModal({ code, price, canRequest, requested = false, label, variant = "default", size = "default" }: Props) {
+  const base = UPGRADE_CATALOG[code];
+  const item = price ? { ...base, pricePhp: price.php, priceLabel: price.label } : base;
   const dialog = useRef<HTMLDialogElement>(null);
   const router = useRouter();
   const [pending, startTransition] = useTransition();
