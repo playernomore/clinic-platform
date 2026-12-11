@@ -7,7 +7,8 @@ import { listLeads } from "@/lib/admin/leads";
 import { listInvoices } from "@/lib/admin/quotes";
 import { createErpAdminClient, isErpConnected } from "@/lib/erp/client";
 import { ERP_PLANS, listErpBusinesses, type ErpBusiness } from "@/lib/erp/data";
-import { getStudioAnalytics, isStudioConnected, listControlStudios } from "@/lib/products/studio";
+import { STUDIO_PLANS, getStudioAnalytics, isStudioConnected, listControlStudios } from "@/lib/products/studio";
+import { PLANS } from "@/lib/plans";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { TRIAL_GRACE_DAYS } from "@/lib/trial";
 import type { LeadSource, LeadStatus } from "@/types/database";
@@ -16,7 +17,7 @@ import type { GrowthAccount, GrowthPayment, GrowthProduct, GrowthState } from ".
 import { getPriceList } from "@/lib/prices";
 
 /**
- * Loads accounts and payments from all three apps for /admin/growth:
+ * Loads accounts and payments from all three apps for /admin/sales:
  *   Clinic App          this app's own database (clinics, subscription_payments 024,
  *                       paid sales_invoices, audit_logs suspensions, sales_leads)
  *   Photo Studio App    velty-studio signed platform API (/studios, /analytics)
@@ -37,6 +38,12 @@ export type GrowthData = {
   /** Per product: why it is missing or partial. */
   problems: Partial<Record<GrowthProduct, string>>;
 };
+
+/** Trial end and lock dates from a trial end timestamp. */
+function trialDates(trialEndsAt: string | null | undefined): Pick<GrowthAccount, "trialEndsAt" | "locksAt"> {
+  const endsAt = date(trialEndsAt);
+  return { trialEndsAt: endsAt, locksAt: endsAt ? new Date(endsAt.getTime() + GRACE_MS) : null };
+}
 
 function date(value: string | null | undefined): Date | null {
   if (!value) return null;
@@ -123,6 +130,8 @@ async function loadCare(admin: PlatformAdmin, now: Date, out: GrowthData): Promi
       fromTrial,
       source: trialSignups.has(clinic.id) ? "website_trial" : "added_by_velty",
       listMonthlyPhp: billing.monthlyPhp,
+      plan: PLANS[clinic.plan_tier]?.name ?? clinic.plan_tier,
+      ...trialDates(clinic.status === "trial" ? clinic.trial_ends_at : null),
       ...fromBilling(billing, hasPaid, date(clinic.paid_until), lastSuspended.get(clinic.id) ?? null),
     });
   }
@@ -194,6 +203,8 @@ async function loadStudio(admin: PlatformAdmin, now: Date, out: GrowthData): Pro
       fromTrial,
       source: studio.signup_source === "self" ? "website_trial" : "added_by_velty",
       listMonthlyPhp: billing.monthlyPhp,
+      plan: STUDIO_PLANS[studio.plan_tier]?.name ?? studio.plan_tier,
+      ...trialDates(studio.trial_ends_at),
       ...fromBilling(billing, hasPaid, date(studio.paid_until), lastSuspended.get(studio.id) ?? null),
     });
   }
@@ -253,6 +264,8 @@ async function loadErp(admin: PlatformAdmin, now: Date, out: GrowthData): Promis
       fromTrial: true,
       source: "website_trial",
       listMonthlyPhp: price ? (b.billingCycle === "annual" ? price.annual : price.monthly) : plan ? plan.monthlyPhp : 0,
+      plan: plan?.name ?? b.plan,
+      ...trialDates(b.trialEndsAt),
       state,
       churnedAt: state === "churned" && paidUntil ? new Date(paidUntil.getTime() + GRACE_MS) : null,
     });
