@@ -17,6 +17,8 @@ VELTY Care Next.js app beyond conventions (tenant slugs, SC/PWD math, idempotent
 | `/frontdesk` | Front desk | Tape chart (rooms × 14 days). Click a booking for its folio: **Verify Deposit**, **Check-In**, **Add Room Charge**, **SC/PWD discount**, **Check-Out** (sets the room to `dirty`). Click an empty cell for a walk-in / Facebook / Viber booking. |
 | `/housekeeping` | Room attendants | Phone-first room cards; **Mark Clean & Ready** updates the front desk live. |
 | `/setup` | Owners, managers | Room types (capacities, Sun–Thu / Fri–Sat and extra-guest rates), rooms (up to the plan's `max_rooms`), OTA import links with last-sync status, each type's export link with **Copy** / **New link**, and up to 8 photos per type (shrunk to 1600 px in the browser). |
+| `/chat` | All staff | Internal chat. Channels **General**, **Front desk** (owner, manager, front desk), **Housekeeping**, **Management** (owner, manager); owners and managers add more and choose which roles see them. One-to-one direct messages. Photos and files in any chat, live via Supabase Realtime, unread badges (also on the front desk and housekeeping headers). Phone-first: list, then conversation. |
+| `/files` | All staff | Shared files for the whole team (SOPs, rosters, price lists) plus "All, incl. chats" for files shared in chats you can see. Upload, search, open, download; the uploader, managers and owners remove. |
 | `/reports` | Owners, managers | DOT monthly occupancy report (needs `has_dot_reports`): room nights, occupancy, arrivals and guest nights by nationality, **Download CSV**. |
 
 ## Cloudflare Pages Functions
@@ -30,6 +32,7 @@ VELTY Care Next.js app beyond conventions (tenant slugs, SC/PWD math, idempotent
 | `GET /api/ical/<token>(.ics)` | Live iCal feed of fully booked dates per room type for Airbnb / Agoda / Booking.com. |
 | `POST /api/guest-id` | Staff (not housekeeping). Photo of the guest's ID or OSCA / PWD card to R2 `properties/<id>/guest-ids/`, linked to the booking; a replacement deletes the old photo. |
 | `POST/DELETE /api/room-photo` | Owners, managers. Room photos to R2 `properties/<id>/photos/`, listed in `room_types.photos_r2_keys`. |
+| `POST/GET/DELETE /api/staff-files` | Staff. Chat and shared files to R2 `properties/<id>/staff-files/` (photos, PDF, Word / Excel / PowerPoint, TXT, CSV; type sniffed from the bytes; ≤ 20 MB; counted against the 15 GB quota). `GET ?id=` serves a file only to people who can see its chat; `DELETE ?id=` (uploader, manager, owner) deletes the object and gives the space back. |
 | `GET /api/photo?key=` | Public, cached. Serves only keys listed on a room type, so private files can't leak through it. |
 | `POST /api/cron/ical-sync` | `Bearer CRON_SECRET` only. Pulls each room's `ical_import_url` (needs `has_ical_sync`) and applies it with `sync_ical_blocks()`. |
 
@@ -57,7 +60,8 @@ Reserved names (`www`, `api`, `velty*`, …) never resolve. On `localhost` and
 ## Database (`supabase/migrations/`, apply in file-name order)
 
 `velty_hotel_init.sql` (core), `velty_hotel_ota_sync_dot.sql` (iCal import, DOT report),
-then `velty_hotel_setup_guest_ids.sql` (room limit, export-link rotation, guest IDs).
+`velty_hotel_setup_guest_ids.sql` (room limit, export-link rotation, guest IDs),
+then `velty_hotel_staff_chat.sql` (staff chat and shared files).
 
 Idempotent (safe to run twice; CI proves it). Highlights:
 

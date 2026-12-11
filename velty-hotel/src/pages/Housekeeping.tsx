@@ -6,6 +6,7 @@ import { navigate } from "../lib/router";
 import { HK_DOT } from "../lib/status";
 import { useLiveProperty } from "../lib/useLiveProperty";
 import type { StaffContext } from "../components/StaffGate";
+import { ChatShortcut } from "../components/StaffNav";
 
 const LABEL: Record<Room["housekeeping_status"], string> = {
   dirty: "Dirty",
@@ -48,7 +49,10 @@ export function Housekeeping(ctx: StaffContext) {
           <p className="text-xs font-semibold uppercase tracking-wide text-brand-700">{property.name}</p>
           <h1 className="text-lg font-bold">Housekeeping · {dirtyCount} to do</h1>
         </div>
-        {role !== "housekeeping" && <button className="btn-secondary" onClick={() => navigate("/frontdesk")}>Front desk</button>}
+        <div className="flex gap-2">
+          <ChatShortcut ctx={ctx} />
+          {role !== "housekeeping" && <button className="btn-secondary" onClick={() => navigate("/frontdesk")}>Front desk</button>}
+        </div>
       </header>
 
       {(error || actionError) && <p className="m-4 rounded-lg bg-red-50 p-3 text-sm text-red-800">{error ?? actionError}</p>}

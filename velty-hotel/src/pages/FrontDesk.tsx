@@ -8,6 +8,7 @@ import { useLiveProperty } from "../lib/useLiveProperty";
 import { BookingPanel } from "../components/BookingPanel";
 import { NewBookingForm } from "../components/NewBookingForm";
 import type { StaffContext } from "../components/StaffGate";
+import { ChatShortcut } from "../components/StaffNav";
 import { HK_DOT, STATUS_STYLE } from "../lib/status";
 
 const DAYS = 14;
@@ -45,6 +46,7 @@ export function FrontDesk(ctx: StaffContext) {
         <Stat label="Arrivals today" value={arrivals} tone="sky" />
         <Stat label="Departures today" value={departures} tone="brand" />
         <button className="btn-secondary" onClick={() => navigate("/housekeeping")}>Housekeeping</button>
+        <ChatShortcut ctx={ctx} />
         {(ctx.role === "owner" || ctx.role === "manager") && (
           <>
             <button className="btn-secondary" onClick={() => navigate("/setup")}>Rooms &amp; rates</button>
