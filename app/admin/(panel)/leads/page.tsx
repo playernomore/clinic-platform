@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarClock, MessageCircle, Phone, Plus } from "lucide-react";
 
+import { InventoryLeads } from "@/components/admin/inventory-leads";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -42,6 +43,9 @@ export default function LeadsPage({ searchParams }: PageProps<"/admin/leads">) {
       </div>
       <Suspense fallback={<p className="text-muted-foreground">Loading leads…</p>}>
         <LeadTable searchParams={searchParams} />
+      </Suspense>
+      <Suspense fallback={<p className="text-muted-foreground">Loading VELTY Inventory requests…</p>}>
+        <InventoryLeads />
       </Suspense>
     </div>
   );

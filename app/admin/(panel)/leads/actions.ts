@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { getPlatformAdmin } from "@/lib/admin/auth";
 import { addLeadNote, createLead, isLeadStatus, updateLead } from "@/lib/admin/leads";
 import { parseName } from "@/lib/admin/validate";
+import { updateInventoryLeadStatus } from "@/lib/inventory/leads";
 import { currentTime } from "@/lib/time";
 import type { PlanTier } from "@/types/database";
 
@@ -112,4 +113,14 @@ export async function addLeadNoteAction(_prev: LeadFormState, form: FormData): P
   if (!result.ok) return error(result.message);
   revalidatePath(`/admin/leads/${id}`);
   return { status: "ok", message: result.message, at: Date.now() };
+}
+
+/** Status change for a VELTY Inventory website request (plain form post, no client state). */
+export async function setInventoryLeadStatusAction(form: FormData): Promise<void> {
+  const admin = await getPlatformAdmin();
+  if (!admin) return;
+  const status = form.get("status");
+  if (!isLeadStatus(status)) return;
+  await updateInventoryLeadStatus(admin, String(form.get("leadId") ?? ""), status);
+  revalidatePath("/admin/leads");
 }
