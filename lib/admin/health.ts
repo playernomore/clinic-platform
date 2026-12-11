@@ -3,7 +3,11 @@ import "server-only";
 import type { PlatformAdmin } from "@/lib/admin/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { inventorySource, listStores } from "@/lib/inventory/data";
+import { isErpConnected } from "@/lib/erp/client";
+import { listErpBusinesses } from "@/lib/erp/data";
+import { INVENTORY_SHOWN } from "@/lib/admin/products";
 import { isStudioConnected, listControlStudios } from "@/lib/products/studio";
+import { backupBucket, readLatestBackup, type BackupManifest, type BackupProduct } from "@/lib/backup/database-export";
 
 /**
  * Live checks for the control panel's Health page, run when the page loads
@@ -13,7 +17,7 @@ import { isStudioConnected, listControlStudios } from "@/lib/products/studio";
 export type HealthState = "ok" | "warn" | "down" | "off";
 
 export type HealthCheck = {
-  group: "Sites" | "Connections" | "Settings";
+  group: "Sites" | "Connections" | "Backups" | "Settings";
   name: string;
   detail: string;
   state: HealthState;
@@ -27,10 +31,15 @@ const TIMEOUT_MS = 8000;
 export const WATCHED_SITES: { name: string; url: string }[] = [
   { name: "VELTYCare app", url: "https://veltycare.veltysolutions.com/login" },
   { name: "VELTYStudio app", url: "https://veltystudio.veltysolutions.com/login" },
+  { name: "VELTY ERP app", url: "https://business.veltysolutions.com/" },
   { name: "VELTYCare demo", url: "https://demo.care.veltysolutions.com/" },
   { name: "VELTYStudio demo", url: "https://demo.studio.veltysolutions.com/" },
   { name: "VELTY Solutions website", url: "https://veltysolutions.com/" },
+  { name: "Status page", url: "https://status.veltysolutions.com/" },
 ];
+
+/** Public status page (velty-website/status, its own Worker). */
+export const STATUS_PAGE_URL = "https://status.veltysolutions.com/";
 
 async function checkSite(site: { name: string; url: string }): Promise<HealthCheck> {
   const started = Date.now();
@@ -84,6 +93,18 @@ async function checkStudioApi(admin: PlatformAdmin): Promise<HealthCheck> {
     : { group: "Connections", name, detail: result.message, state: "down", ms };
 }
 
+async function checkErp(admin: PlatformAdmin): Promise<HealthCheck> {
+  const name = "VELTY ERP database";
+  if (admin.mode === "demo") return { group: "Connections", name, detail: "Demo mode: not checked", state: "off" };
+  if (!isErpConnected()) return { group: "Connections", name, detail: "Not connected: set ERP_SUPABASE_URL and its service key", state: "off" };
+  const started = Date.now();
+  const result = await listErpBusinesses(admin);
+  const ms = Date.now() - started;
+  return result.ok
+    ? { group: "Connections", name, detail: `${result.data.length} businesses`, state: ms > 3000 ? "warn" : "ok", ms }
+    : { group: "Connections", name, detail: result.message, state: "down", ms };
+}
+
 async function checkInventory(admin: PlatformAdmin): Promise<HealthCheck> {
   const name = "VELTY Inventory database";
   const source = inventorySource(admin);
@@ -99,6 +120,47 @@ async function checkInventory(admin: PlatformAdmin): Promise<HealthCheck> {
   } catch {
     return { group: "Connections", name, detail: "Query failed", state: "down", ms: Date.now() - started };
   }
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+function backupRow(name: string, manifest: BackupManifest | null, now: number): HealthCheck {
+  const group = "Backups" as const;
+  if (!manifest) return { group, name, detail: "No backup yet: runs nightly at 2:30 AM (Manila)", state: "warn" };
+  const hours = (now - Date.parse(manifest.finished_at)) / 3_600_000;
+  const when = new Date(manifest.finished_at).toLocaleString("en-PH", {
+    timeZone: "Asia/Manila",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  if (!manifest.ok) return { group, name, detail: `Last run failed (${when}): ${manifest.error ?? "unknown error"}`, state: "down" };
+  const detail = `${when} · ${manifest.tables.length} tables · ${manifest.total_rows.toLocaleString("en-PH")} rows · ${formatBytes(manifest.total_bytes)}`;
+  return { group, name, detail: hours > 50 ? `Stale: ${detail}` : detail, state: hours > 50 ? "down" : hours > 26 ? "warn" : "ok" };
+}
+
+/** Nightly database copies in R2 (lib/backup/database-export.ts), both apps. */
+async function backupChecks(admin: PlatformAdmin): Promise<HealthCheck[]> {
+  if (admin.mode === "demo") return [];
+  if (!(await backupBucket())) {
+    return [{ group: "Backups", name: "Database backups (R2)", detail: "Not set up: create the R2 bucket velty-backups and redeploy", state: "off" }];
+  }
+  const products: [BackupProduct, string][] = [
+    ["care", "VELTYCare database"],
+    ["studio", "VELTYStudio database"],
+    ...(isErpConnected() ? ([["erp", "Business Management App database"]] as [BackupProduct, string][]) : []),
+  ];
+  const now = Date.now();
+  const manifests = await Promise.all(products.map(([product]) => readLatestBackup(product)));
+  return [
+    ...products.map(([, name], i) => backupRow(name, manifests[i], now)),
+    { group: "Backups", name: "Supabase daily backups", detail: "Kept 7 days by Supabase (Pro plan), restore in the Supabase dashboard", state: "ok" },
+  ];
 }
 
 /** Which optional server settings are present. Values are never shown. */
@@ -125,11 +187,21 @@ function settingChecks(): HealthCheck[] {
 }
 
 export async function runHealthChecks(admin: PlatformAdmin): Promise<HealthCheck[]> {
-  const [sites, care, studio, inventory] = await Promise.all([
+  const [sites, care, studio, erp, inventory, backups] = await Promise.all([
     Promise.all(WATCHED_SITES.map(checkSite)),
     checkCareDatabase(admin),
     checkStudioApi(admin),
-    checkInventory(admin),
+    checkErp(admin),
+    INVENTORY_SHOWN ? checkInventory(admin) : Promise.resolve(null),
+    backupChecks(admin),
   ]);
-  return [...sites, care, studio, inventory, ...(admin.mode === "demo" ? [] : settingChecks())];
+  return [
+    ...sites,
+    care,
+    studio,
+    erp,
+    ...(inventory ? [inventory] : []),
+    ...backups,
+    ...(admin.mode === "demo" ? [] : settingChecks()),
+  ];
 }

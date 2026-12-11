@@ -89,10 +89,10 @@ export function SalesDemoBar({ activeSlug }: Props) {
                   </div>
                   <p className="mt-2 text-2xl font-bold">
                     {formatPeso(activePlan.launchPricePhp)}
-                    <span className="text-sm font-normal text-muted-foreground">/mo launch</span>
+                    <span className="text-sm font-normal text-muted-foreground">/mo</span>
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Regular {formatPeso(activePlan.regularPricePhp)}/mo ·{" "}
+                    {formatPeso(activePlan.annualPricePhp)}/mo yearly ·{" "}
                     {formatPeso(activePlan.setupFeePhp)} setup · {activePlan.term}
                   </p>
                   <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">

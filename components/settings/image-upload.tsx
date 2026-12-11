@@ -3,8 +3,8 @@
 import { useId, useRef, useState } from "react";
 import { ImagePlus, Loader2, X } from "lucide-react";
 
-import { requestImageUploadAction } from "@/app/app/settings/site/actions";
 import { Button } from "@/components/ui/button";
+import { useSiteActions } from "./site-actions";
 import { checkImage } from "@/lib/settings/site";
 import { cn } from "@/lib/utils";
 
@@ -23,6 +23,7 @@ type Props = {
  * Next.js). The public URL is saved with the website.
  */
 export function ImageUpload({ value, onChange, label, className, variant = "photo" }: Props) {
+  const { requestImageUpload } = useSiteActions();
   const inputId = useId();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -35,7 +36,7 @@ export function ImageUpload({ value, onChange, label, className, variant = "phot
     if (problem) return setError(problem);
     setBusy(true);
     try {
-      const target = await requestImageUploadAction({ size: file.size, type: file.type });
+      const target = await requestImageUpload({ size: file.size, type: file.type });
       if (!target.ok) return setError(target.message);
       const response = await fetch(target.uploadUrl, { method: "PUT", headers: target.headers, body: file });
       if (!response.ok) return setError("The upload failed. Please try again.");

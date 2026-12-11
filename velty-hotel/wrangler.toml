@@ -1,6 +1,6 @@
 # Cloudflare Pages project for VELTY Hotel (no Vercel anywhere).
 # Secrets (set with `wrangler pages secret put` or the dashboard, never here):
-#   SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
+#   SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, CRON_SECRET, TURNSTILE_SECRET_KEY
 name = "velty-hotel"
 pages_build_output_dir = "dist"
 compatibility_date = "2026-11-01"
@@ -8,6 +8,8 @@ compatibility_flags = ["nodejs_compat"]
 
 [vars]
 ROOT_DOMAIN = "veltysolutions.com"
+# Public Turnstile site key (the secret goes in TURNSTILE_SECRET_KEY).
+TURNSTILE_SITE_KEY = ""
 
 [[r2_buckets]]
 binding = "VELTY_BUCKET"

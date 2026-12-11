@@ -10,7 +10,10 @@ type Env = { CRON_SECRET?: string; WORKER_SELF_REFERENCE: { fetch: typeof fetch 
 
 const CRON_ROUTES: Record<string, string> = {
   "0 19 * * *": "/api/cron/drive-backup",
+  // Production only (wrangler.jsonc): nightly database copy to R2, 2:30 AM Manila.
+  "30 18 * * *": "/api/cron/db-backup",
   "0 10 * * *": "/api/cron/booking-reminders",
+  "0 1 * * *": "/api/cron/billing",
 };
 
 const worker = {

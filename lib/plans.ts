@@ -3,8 +3,10 @@ import type { PlanTier } from "@/types/database";
 export type Plan = {
   tier: PlanTier;
   name: string;
+  /** Monthly price, month-to-month. */
   launchPricePhp: number;
-  regularPricePhp: number;
+  /** Monthly equivalent when billed yearly (about 15% off). */
+  annualPricePhp: number;
   setupFeePhp: number;
   term: string;
   maxDoctors: number;
@@ -24,8 +26,8 @@ export const PLANS: Record<PlanTier, Plan> = {
   A: {
     tier: "A",
     name: "Solo Practice",
-    launchPricePhp: 2490,
-    regularPricePhp: 2990,
+    launchPricePhp: 1490,
+    annualPricePhp: 1265,
     setupFeePhp: 0,
     term: "Month-to-month",
     maxDoctors: 1,
@@ -46,11 +48,11 @@ export const PLANS: Record<PlanTier, Plan> = {
     tier: "B",
     name: "Growth Clinic",
     launchPricePhp: 4990,
-    regularPricePhp: 5990,
+    annualPricePhp: 4240,
     setupFeePhp: 0,
     term: "6-month term",
     maxDoctors: 5,
-    maxStaff: 5,
+    maxStaff: 8,
     branches: "1–2 branches",
     maxBranches: 2,
     maxGalleryPhotos: 24,
@@ -67,13 +69,13 @@ export const PLANS: Record<PlanTier, Plan> = {
     tier: "C",
     name: "Managed Multi-Branch",
     launchPricePhp: 9990,
-    regularPricePhp: 11990,
+    annualPricePhp: 8490,
     setupFeePhp: 0,
     term: "12-month term",
     maxDoctors: 999,
     maxStaff: 999,
-    branches: "3+ branches",
-    maxBranches: 999,
+    branches: "Up to 3 branches",
+    maxBranches: 3,
     maxGalleryPhotos: 60,
     storageQuotaBytes: 161061273600,
     driveSync: "realtime",

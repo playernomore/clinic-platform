@@ -12,8 +12,9 @@
     // Self-reference, used by OpenNext for caching and by the cron handler.
     { "binding": "WORKER_SELF_REFERENCE", "service": "veltycare" }
   ],
-  // Daily schedules (UTC): Drive backup 3 AM Manila, reminders 6 PM Manila.
-  "triggers": { "crons": ["0 19 * * *", "0 10 * * *"] },
+  // Daily schedules (UTC): Drive backup 3 AM Manila, reminders 6 PM Manila,
+  // billing emails and lapsed-subscription suspensions 9 AM Manila.
+  "triggers": { "crons": ["0 19 * * *", "0 10 * * *", "0 1 * * *"] },
   // Sales demo at demo.clinic.veltysolutions.com, plus demo.care as a second
   // link (see isDemoHost in lib/tenant.ts).
   // Cloudflare creates the DNS record and its certificate on deploy; the
@@ -41,7 +42,11 @@
     "production": {
       "name": "veltycare-production",
       "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "veltycare-production" }],
-      "triggers": { "crons": ["0 19 * * *", "0 10 * * *"] },
+      // Plus 2:30 AM Manila: nightly database backup to R2 (lib/backup/database-export.ts).
+      "triggers": { "crons": ["0 19 * * *", "0 10 * * *", "0 1 * * *", "30 18 * * *"] },
+      // Nightly database backups (VELTYCare under care/, VELTYStudio under studio/).
+      // Private bucket: create "velty-backups" in R2 once; it is never public.
+      "r2_buckets": [{ "binding": "BACKUPS", "bucket_name": "velty-backups" }],
       "routes": [
         { "pattern": "veltycare.veltysolutions.com", "custom_domain": true },
         { "pattern": "controlpanel.veltysolutions.com", "custom_domain": true }

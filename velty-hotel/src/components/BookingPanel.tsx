@@ -38,6 +38,7 @@ export function BookingPanel({ ctx, booking, roomNumber, roomTypeName, onClose, 
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [receiptUrl, setReceiptUrl] = useState<string | null>(null);
+  const [idUrl, setIdUrl] = useState<string | null>(null);
 
   const fetchCharges = useCallback(async () => {
     const { data } = await supabase.from("folio_charges").select("*").eq("booking_id", booking.id).order("created_at");
@@ -52,6 +53,9 @@ export function BookingPanel({ ctx, booking, roomNumber, roomTypeName, onClose, 
   useEffect(() => () => {
     if (receiptUrl) URL.revokeObjectURL(receiptUrl);
   }, [receiptUrl]);
+  useEffect(() => () => {
+    if (idUrl) URL.revokeObjectURL(idUrl);
+  }, [idUrl]);
 
   const net = Number(booking.net_total ?? booking.gross_room_total ?? 0);
   const extras = round2(charges.reduce((s, c) => s + Number(c.amount), 0));
@@ -72,17 +76,43 @@ export function BookingPanel({ ctx, booking, roomNumber, roomTypeName, onClose, 
     return true;
   }
 
-  async function viewReceipt() {
-    if (!booking.deposit_receipt_r2_key) return;
+  async function openPrivateFile(key: string | null): Promise<string | null> {
+    if (!key) return null;
     setError(null);
-    const res = await fetch(apiUrl(`/api/files?key=${encodeURIComponent(booking.deposit_receipt_r2_key)}`), {
+    const res = await fetch(apiUrl(`/api/files?key=${encodeURIComponent(key)}`), {
       headers: { authorization: `Bearer ${session.access_token}` },
     });
     if (!res.ok) {
-      setError("Couldn't open the screenshot.");
+      setError("Couldn't open the file.");
+      return null;
+    }
+    return URL.createObjectURL(await res.blob());
+  }
+
+  async function viewReceipt() {
+    const url = await openPrivateFile(booking.deposit_receipt_r2_key);
+    if (url) setReceiptUrl(url);
+  }
+
+  async function uploadGuestId(file: File) {
+    setBusy(true);
+    setError(null);
+    const body = new FormData();
+    body.set("booking_id", booking.id);
+    body.set("file", file);
+    const res = await fetch(apiUrl("/api/guest-id"), {
+      method: "POST",
+      headers: { authorization: `Bearer ${session.access_token}` },
+      body,
+    });
+    setBusy(false);
+    if (!res.ok) {
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      setError(data.error ?? "Couldn't upload the ID.");
       return;
     }
-    setReceiptUrl(URL.createObjectURL(await res.blob()));
+    setIdUrl(null);
+    await onChanged();
   }
 
   const status = STATUS_STYLE[booking.status];
@@ -129,6 +159,11 @@ export function BookingPanel({ ctx, booking, roomNumber, roomTypeName, onClose, 
           {/* eslint-disable-next-line @next/next/no-img-element -- root repo lint; this is a Vite app */}
           <img src={receiptUrl} alt="Deposit screenshot" className="max-h-80 w-full rounded-lg object-contain ring-1 ring-stone-200" />
         </a>
+      )}
+
+      {booking.status !== "cancelled" && ctx.role !== "housekeeping" && (
+        <GuestId busy={busy} hasId={!!booking.guest_id_r2_key} idUrl={idUrl}
+          onView={async () => setIdUrl(await openPrivateFile(booking.guest_id_r2_key))} onUpload={uploadGuestId} />
       )}
 
       {booking.status === "confirmed" && (
@@ -229,6 +264,39 @@ function CheckOut({ busy, balance, onCheckOut }: { busy: boolean; balance: numbe
         onClick={() => onCheckOut(Number(payment || 0))}>
         Check-Out (room goes to housekeeping)
       </button>
+    </div>
+  );
+}
+
+function GuestId({ busy, hasId, idUrl, onView, onUpload }: {
+  busy: boolean;
+  hasId: boolean;
+  idUrl: string | null;
+  onView: () => void;
+  onUpload: (file: File) => void;
+}) {
+  return (
+    <div className="space-y-2 rounded-lg ring-1 ring-stone-200 p-3">
+      <p className="text-sm font-semibold">Guest ID {hasId ? "· on file" : ""}</p>
+      <p className="text-xs text-stone-500">Valid ID, or the OSCA / PWD card for the discount. Stored privately; only the front desk can open it.</p>
+      <div className="flex gap-2">
+        {hasId && <button className="btn-secondary flex-1" onClick={onView} disabled={busy}>View ID</button>}
+        <label className={`btn-secondary flex-1 cursor-pointer ${busy ? "pointer-events-none opacity-50" : ""}`}>
+          {hasId ? "Replace photo" : "Take / upload photo"}
+          <input type="file" accept="image/jpeg,image/png,image/webp,image/heic" capture="environment" className="sr-only"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (file) onUpload(file);
+            }} />
+        </label>
+      </div>
+      {idUrl && (
+        <a href={idUrl} target="_blank" rel="noreferrer">
+          {/* eslint-disable-next-line @next/next/no-img-element -- root repo lint; this is a Vite app */}
+          <img src={idUrl} alt="Guest ID" className="max-h-64 w-full rounded-lg object-contain ring-1 ring-stone-200" />
+        </a>
+      )}
     </div>
   );
 }

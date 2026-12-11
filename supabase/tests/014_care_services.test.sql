@@ -21,7 +21,7 @@ SELECT pg_temp.check((SELECT price_php = 490 AND billing_type = 'recurring' FROM
 SELECT pg_temp.check((SELECT billing_type = 'one_time' FROM upgrade_catalog WHERE code = 'service_setup_branding'), 'services one-time');
 SELECT pg_temp.check((SELECT max_branches FROM clinics WHERE id = :A) = 1, 'A 1 branch');
 SELECT pg_temp.check((SELECT max_branches FROM clinics WHERE id = :B) = 2, 'B 2 branches');
-SELECT pg_temp.check((SELECT max_branches FROM clinics WHERE slug = 'demo-tier-c') = 999, 'C unlimited');
+SELECT pg_temp.check((SELECT max_branches FROM clinics WHERE slug = 'demo-tier-c') = 3, 'C up to 3 branches');
 
 \echo ===== clinic users cannot apply upgrades
 SET ROLE authenticated;

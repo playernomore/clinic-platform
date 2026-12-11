@@ -1,38 +1,86 @@
+import "server-only";
+
+import type { PlatformAdmin } from "@/lib/admin/auth";
+import type { ProductKey } from "@/lib/admin/products";
+
 /**
- * Public sales demos, for the Control Panel's Demos card. Each runs on its own
- * Worker with fictional, in-memory data that resets each Manila day, so there is
- * nothing to reset from here. Their up/down status is on the Health page.
+ * Public demos and how to reset them. Demo data lives in memory inside the
+ * demo Worker, so a reset is a fresh deploy of that Worker: every copy starts
+ * again from the seeded sample data. The deploy is started with a Workers
+ * Builds deploy hook whose URL is kept as a secret on this Worker (the URL is
+ * the credential, so it is never shown on the page).
  */
 
-export type DemoLink = { label: string; href: string };
-export type Demo = { product: string; note: string; links: DemoLink[] };
+export type DemoSite = {
+  key: string;
+  product: ProductKey;
+  name: string;
+  url: string;
+  /** Cloudflare Worker that serves the demo. */
+  worker: string | null;
+  /** Secret holding the Workers Builds deploy hook URL. */
+  hookEnv: string | null;
+};
 
-const STUDIO_DEMO = "https://demo.studio.veltysolutions.com";
-const CARE_DEMO = "https://demo.care.veltysolutions.com";
-
-export const DEMOS: Demo[] = [
+export const DEMO_SITES: DemoSite[] = [
   {
-    product: "VELTYCare",
-    note: "Sample clinic on Package C, every add-on on.",
-    links: [
-      { label: "Clinic website", href: `${CARE_DEMO}/` },
-      { label: "Clinic app sign-in", href: `${CARE_DEMO}/login` },
-    ],
+    key: "care",
+    product: "care",
+    name: "VELTYCare demo",
+    url: "https://demo.clinic.veltysolutions.com/",
+    worker: "veltycare",
+    hookEnv: "DEMO_RESET_HOOK_CARE",
   },
   {
-    product: "VELTYStudio",
-    note: "Three sample studios, one per package.",
-    links: [
-      { label: "Demo hub", href: `${STUDIO_DEMO}/demo` },
-      { label: "Package A website", href: `${STUDIO_DEMO}/?demo=demo-tier-a` },
-      {
-        label: "Studio app (Package C)",
-        href: `${STUDIO_DEMO}/api/demo/enter?tier=C&next=/app`,
-      },
-      {
-        label: "Studio admin",
-        href: `${STUDIO_DEMO}/api/demo/enter?tier=A&next=/admin`,
-      },
-    ],
+    key: "studio",
+    product: "studio",
+    name: "VELTYStudio demo",
+    url: "https://demo.studio.veltysolutions.com/",
+    worker: "velty-studio-demo",
+    hookEnv: "DEMO_RESET_HOOK_STUDIO",
   },
+  // VELTY Inventory demo (demo.inventory.veltysolutions.com) removed from the
+  // list: Inventory is disabled (Jefferson, 2026-12-11).
 ];
+
+const HOOK_PREFIX = "https://api.cloudflare.com/client/v4/workers/builds/deploy_hooks/";
+
+export type DemoState = "ready" | "no_hook" | "no_demo";
+
+export function demoState(demo: DemoSite): DemoState {
+  if (!demo.worker || !demo.hookEnv) return "no_demo";
+  const hook = process.env[demo.hookEnv];
+  return hook && hook.startsWith(HOOK_PREFIX) ? "ready" : "no_hook";
+}
+
+export type ResetResult = { ok: boolean; message: string };
+
+/** Starts a fresh deploy of one demo Worker. Never throws. */
+export async function resetDemo(admin: PlatformAdmin, key: string): Promise<ResetResult> {
+  const demo = DEMO_SITES.find((site) => site.key === key);
+  if (!demo) return { ok: false, message: "Unknown demo." };
+  if (admin.mode === "demo") {
+    return { ok: true, message: `${demo.name}: this is the demo Control Panel, so nothing was reset.` };
+  }
+  const state = demoState(demo);
+  if (state === "no_demo") return { ok: false, message: `${demo.name} is not deployed yet.` };
+  if (state === "no_hook") {
+    return { ok: false, message: `${demo.name}: set the ${demo.hookEnv} secret on this Worker first.` };
+  }
+  try {
+    const res = await fetch(process.env[demo.hookEnv!]!, {
+      method: "POST",
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    });
+    console.info(`[demo-reset] ${demo.key} by ${admin.email ?? admin.userId}: HTTP ${res.status}`);
+    if (res.status === 429) return { ok: false, message: "Too many resets in a minute. Wait a minute and try again." };
+    if (!res.ok) return { ok: false, message: `Cloudflare refused the reset (HTTP ${res.status}). Check the deploy hook.` };
+    return {
+      ok: true,
+      message: `${demo.name} is resetting. It rebuilds in about 2 to 3 minutes, then shows fresh sample data.`,
+    };
+  } catch {
+    return { ok: false, message: "Could not reach Cloudflare. Try again." };
+  }
+}

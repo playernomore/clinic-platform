@@ -3,6 +3,8 @@ import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { apiUrl, type PropertyPayload } from "../lib/api";
 import { addDays, daysBetween, formatDay, manilaToday } from "../lib/dates";
 import { formatPeso, quoteStay } from "../lib/pricing";
+import { Turnstile } from "../components/Turnstile";
+import { photoUrl } from "../lib/photos";
 
 type AvailableType = {
   room_type_id: string;
@@ -14,6 +16,7 @@ type AvailableType = {
   extra_pax_rate: number;
   rooms_free: number;
   gross_total: number | null;
+  photos_r2_keys: string[] | null;
 };
 
 type Search = { checkIn: string; checkOut: string; adults: number; children: number };
@@ -164,7 +167,9 @@ function RoomTypeCard({ rt, search, selected, onSelect }: { rt: AvailableType; s
   const fits = rt.gross_total !== null;
   const soldOut = rt.rooms_free === 0;
   return (
-    <article className={`rounded-2xl bg-white p-5 shadow-sm ring-1 ${selected ? "ring-2 ring-brand-600" : "ring-stone-200"}`}>
+    <article className={`overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ${selected ? "ring-2 ring-brand-600" : "ring-stone-200"}`}>
+      {(rt.photos_r2_keys?.length ?? 0) > 0 && <Gallery keys={rt.photos_r2_keys!} name={rt.name} />}
+      <div className="p-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h3 className="text-lg font-bold">{rt.name}</h3>
@@ -202,7 +207,30 @@ function RoomTypeCard({ rt, search, selected, onSelect }: { rt: AvailableType; s
           ))}
         </ul>
       )}
+      </div>
     </article>
+  );
+}
+
+function Gallery({ keys, name }: { keys: string[]; name: string }) {
+  const [index, setIndex] = useState(0);
+  const current = keys[Math.min(index, keys.length - 1)];
+  return (
+    <div>
+      {/* eslint-disable-next-line @next/next/no-img-element -- root repo lint; this is a Vite app */}
+      <img src={photoUrl(current)} alt={`${name}, photo ${index + 1} of ${keys.length}`} className="aspect-[16/9] max-h-80 w-full bg-stone-100 object-cover sm:aspect-[21/9]" />
+      {keys.length > 1 && (
+        <div className="flex gap-2 overflow-x-auto px-5 pt-3">
+          {keys.map((k, i) => (
+            <button key={k} type="button" onClick={() => setIndex(i)} aria-label={`Show photo ${i + 1}`}
+              className={`h-12 w-16 shrink-0 overflow-hidden rounded-md ring-2 ${i === index ? "ring-brand-600" : "ring-transparent opacity-70 hover:opacity-100"}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- root repo lint; this is a Vite app */}
+              <img src={photoUrl(k)} alt="" className="h-full w-full object-cover" loading="lazy" />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -217,6 +245,9 @@ function GuestForm({ payload, roomType, search, onDone }: {
   const deposit = Math.round(total * property.deposit_percent) / 100;
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const [captchaReset, setCaptchaReset] = useState(0);
+  const needsCaptcha = !!payload.turnstileSiteKey;
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -236,6 +267,13 @@ function GuestForm({ payload, roomType, search, onDone }: {
     data.set("check_out", search.checkOut);
     data.set("adults", String(search.adults));
     data.set("children", String(search.children));
+    if (needsCaptcha) {
+      if (!captcha) {
+        setError("Please complete the security check.");
+        return;
+      }
+      data.set("cf-turnstile-response", captcha);
+    }
     setBusy(true);
     try {
       const res = await fetch(apiUrl("/api/bookings"), { method: "POST", body: data });
@@ -244,6 +282,9 @@ function GuestForm({ payload, roomType, search, onDone }: {
       onDone(body as Confirmation);
     } catch (err) {
       setError((err as Error).message);
+      // Tokens are single-use: get a fresh one for the retry.
+      setCaptcha(null);
+      setCaptchaReset((n) => n + 1);
     } finally {
       setBusy(false);
     }
@@ -291,8 +332,9 @@ function GuestForm({ payload, roomType, search, onDone }: {
         <input id="deposit_receipt" name="deposit_receipt" type="file" accept="image/jpeg,image/png,image/webp,image/heic" className="block w-full text-sm" required />
       </div>
 
+      {payload.turnstileSiteKey && <Turnstile siteKey={payload.turnstileSiteKey} onToken={setCaptcha} resetKey={captchaReset} />}
       {error && <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-      <button className="btn-primary mt-5 w-full sm:w-auto" disabled={busy}>{busy ? "Sending…" : "Send booking"}</button>
+      <button className="btn-primary mt-5 w-full sm:w-auto" disabled={busy || (needsCaptcha && !captcha)}>{busy ? "Sending…" : "Send booking"}</button>
     </form>
   );
 }

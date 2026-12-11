@@ -98,7 +98,7 @@ VALUES
   ),
   (
     'b0000000-0000-4000-8000-00000000000b', 'demo-tier-b', NULL,
-    'Bayanihan Pediatrics & Family Clinic', 'B', 5, 5, 53687091200, 9663676416, TRUE,
+    'Bayanihan Pediatrics & Family Clinic', 'B', 5, 8, 53687091200, 9663676416, TRUE,
     '{
       "specialty": "Pediatrics & Family Medicine",
       "tagline": "Growing healthy Filipino families, one check-up at a time.",

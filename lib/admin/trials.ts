@@ -3,13 +3,11 @@ import "server-only";
 import type { PlatformAdmin } from "@/lib/admin/auth";
 import { listClinics } from "@/lib/admin/data";
 import { PLANS } from "@/lib/plans";
-import {
-  STUDIO_PLANS,
-  isStudioConnected,
-  listControlStudios,
-} from "@/lib/products/studio";
+import { STUDIO_PLANS, isStudioConnected, listControlStudios } from "@/lib/products/studio";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { TRIAL_GRACE_DAYS, trialInfo } from "@/lib/trial";
+import { isErpConnected } from "@/lib/erp/client";
+import { ERP_PLANS, listErpBusinesses } from "@/lib/erp/data";
 
 /**
  * Every free trial across VELTY apps, for the control panel's Trials board and
@@ -18,7 +16,7 @@ import { TRIAL_GRACE_DAYS, trialInfo } from "@/lib/trial";
  */
 
 export type TrialRow = {
-  product: "VELTYCare" | "VELTYStudio";
+  product: "VELTYCare" | "VELTYStudio" | "VELTY ERP";
   id: string;
   name: string;
   address: string;
@@ -26,7 +24,6 @@ export type TrialRow = {
   packageName: string;
   monthlyPhp: number;
   endsAt: Date;
-  /** "ended": VELTYCare locked it, or VELTYStudio paused (suspended) it. */
   state: "running" | "grace" | "ended";
   /** Days left in the current state (trial or grace); 0 when ended. */
   daysLeft: number;
@@ -48,6 +45,7 @@ export type TrialsResult = {
   rows: TrialRow[];
   converted: ConvertedRow[];
   studioError: string | null;
+  erpError?: string | null;
 };
 
 /** How far back the board looks for VELTYCare conversions. */
@@ -55,27 +53,21 @@ export const CONVERTED_LOOKBACK_DAYS = 90;
 
 const DAY_MS = 86_400_000;
 
-function studioState(
-  endsAt: Date,
-  now: Date,
-): Pick<TrialRow, "state" | "daysLeft"> {
+function studioState(endsAt: Date, now: Date): Pick<TrialRow, "state" | "daysLeft"> {
   const left = endsAt.getTime() - now.getTime();
   if (left > 0) return { state: "running", daysLeft: Math.ceil(left / DAY_MS) };
   const graceLeft = left + TRIAL_GRACE_DAYS * DAY_MS;
-  if (graceLeft > 0)
-    return { state: "grace", daysLeft: Math.ceil(graceLeft / DAY_MS) };
+  if (graceLeft > 0) return { state: "grace", daysLeft: Math.ceil(graceLeft / DAY_MS) };
   return { state: "ended", daysLeft: 0 };
 }
 
 const ORDER = { grace: 0, running: 1, ended: 2 } as const;
 
-export async function listAllTrials(
-  admin: PlatformAdmin,
-  now: Date,
-): Promise<TrialsResult> {
-  const [clinics, studios, clinicConversions] = await Promise.all([
+export async function listAllTrials(admin: PlatformAdmin, now: Date): Promise<TrialsResult> {
+  const [clinics, studios, erp, clinicConversions] = await Promise.all([
     listClinics(admin, now),
     isStudioConnected() ? listControlStudios(admin) : Promise.resolve(null),
+    isErpConnected() && admin.mode !== "demo" ? listErpBusinesses(admin) : Promise.resolve(null),
     listClinicConversions(admin, now),
   ]);
   const rows: TrialRow[] = [];
@@ -139,39 +131,46 @@ export async function listAllTrials(
         monthlyPhp: STUDIO_PLANS[studio.plan_tier].launchPricePhp,
         endsAt,
         // Suspended during a trial means paused: website and booking are off.
-        ...(studio.status === "suspended"
-          ? { state: "ended" as const, daysLeft: 0 }
-          : studioState(endsAt, now)),
+        ...(studio.status === "suspended" ? { state: "ended" as const, daysLeft: 0 } : studioState(endsAt, now)),
       });
     }
   }
-  rows.sort(
-    (a, b) =>
-      ORDER[a.state] - ORDER[b.state] ||
-      a.daysLeft - b.daysLeft ||
-      a.name.localeCompare(b.name),
-  );
+  if (erp?.ok) {
+    for (const business of erp.data) {
+      // Trials only: a business that has paid once shows on its own page, not here.
+      if (business.legacy || business.paidUntil || !business.trialEndsAt || business.status !== "trial") continue;
+      const endsAt = new Date(business.trialEndsAt);
+      if (Number.isNaN(endsAt.getTime())) continue;
+      const plan = ERP_PLANS[business.plan];
+      rows.push({
+        product: "VELTY ERP",
+        id: business.id,
+        name: business.name,
+        address: business.ownerEmail ?? business.slug ?? "",
+        href: `/admin/erp/${business.id}`,
+        packageName: plan?.name ?? business.plan,
+        monthlyPhp: plan?.monthlyPhp ?? 0,
+        endsAt,
+        ...studioState(endsAt, now),
+      });
+    }
+  }
+  rows.sort((a, b) => ORDER[a.state] - ORDER[b.state] || a.daysLeft - b.daysLeft || a.name.localeCompare(b.name));
   converted.sort(
-    (a, b) =>
-      (b.convertedAt?.getTime() ?? 0) - (a.convertedAt?.getTime() ?? 0) ||
-      a.name.localeCompare(b.name),
+    (a, b) => (b.convertedAt?.getTime() ?? 0) - (a.convertedAt?.getTime() ?? 0) || a.name.localeCompare(b.name),
   );
   return {
     rows,
     converted,
     studioError: studios && !studios.ok ? studios.message : null,
+    erpError: erp && !erp.ok ? erp.message : null,
   };
 }
 
 /** VELTYCare trials converted to paid (audit action admin.trial_converted, data.ts convertTrial). */
-async function listClinicConversions(
-  admin: PlatformAdmin,
-  now: Date,
-): Promise<{ clinicId: string; at: Date }[]> {
+async function listClinicConversions(admin: PlatformAdmin, now: Date): Promise<{ clinicId: string; at: Date }[]> {
   if (admin.mode === "demo") return [];
-  const since = new Date(
-    now.getTime() - CONVERTED_LOOKBACK_DAYS * DAY_MS,
-  ).toISOString();
+  const since = new Date(now.getTime() - CONVERTED_LOOKBACK_DAYS * DAY_MS).toISOString();
   const { data, error } = await createAdminClient()
     .from("audit_logs")
     .select("clinic_id, created_at")
@@ -185,8 +184,7 @@ async function listClinicConversions(
   }
   const latest = new Map<string, Date>();
   for (const row of data ?? []) {
-    if (!latest.has(row.clinic_id))
-      latest.set(row.clinic_id, new Date(row.created_at));
+    if (!latest.has(row.clinic_id)) latest.set(row.clinic_id, new Date(row.created_at));
   }
   return [...latest].map(([clinicId, at]) => ({ clinicId, at }));
 }

@@ -52,6 +52,40 @@ export type SalesLeadNoteRow = {
   created_at: string;
 };
 
+/** 025: customer support tickets from VELTYCare and VELTYStudio (Control Panel inbox). */
+export type SupportProduct = "care" | "studio" | "erp";
+export type SupportStatus = "open" | "waiting" | "closed";
+export type SupportCategory = "question" | "problem" | "billing" | "feature" | "other";
+
+export type SupportTicketRow = {
+  id: string;
+  number: number;
+  product: SupportProduct;
+  tenant_id: string;
+  tenant_name: string;
+  requester_user_id: string | null;
+  requester_name: string | null;
+  requester_email: string;
+  requester_role: string | null;
+  subject: string;
+  category: SupportCategory;
+  status: SupportStatus;
+  created_at: string;
+  updated_at: string;
+  last_message_at: string;
+  closed_at: string | null;
+};
+
+export type SupportMessageRow = {
+  id: string;
+  ticket_id: string;
+  author: "customer" | "staff";
+  author_name: string | null;
+  author_email: string | null;
+  body: string;
+  created_at: string;
+};
+
 type Table<Row, Required extends keyof Row> = {
   Row: Row;
   Insert: Partial<Row> & Pick<Row, Required>;
@@ -90,7 +124,60 @@ export type ClinicRow = {
   status: ClinicStatus;
   /** 021: end of the free trial; null for paid clinics. */
   trial_ends_at: string | null;
+  /** 024: end of the paid period; null = never paid online or recorded (no lapse). */
+  paid_until: string | null;
+  billing_cycle: BillingCycle | null;
   created_at: string;
+};
+
+/** 024 */
+export type BillingCycle = "monthly" | "annual";
+
+/** 024: one checkout or manual payment of the VELTYCare subscription. */
+export type SubscriptionPaymentRow = {
+  id: string;
+  clinic_id: string;
+  provider: "paymongo" | "manual";
+  status: "pending" | "paid" | "failed" | "cancelled";
+  plan_tier: PlanTier;
+  cycle: BillingCycle;
+  amount_php: number;
+  line_items: Json;
+  checkout_session_id: string | null;
+  checkout_url: string | null;
+  provider_payment_id: string | null;
+  method: string | null;
+  reference: string | null;
+  note: string | null;
+  failure_reason: string | null;
+  receipt_number: string | null;
+  period_start: string | null;
+  period_end: string | null;
+  paid_at: string | null;
+  bill_to_email: string | null;
+  receipt_emailed_at: string | null;
+  recorded_by: string | null;
+  created_at: string;
+};
+
+export type BillingEmailKind =
+  | "welcome"
+  | "trial_ending"
+  | "trial_ended"
+  | "renewal_due"
+  | "payment_overdue"
+  | "payment_failed"
+  | "suspended"
+  | "receipt";
+
+export type BillingEmailLogRow = {
+  id: string;
+  clinic_id: string;
+  kind: BillingEmailKind;
+  period_key: string;
+  status: "sent" | "failed" | "skipped";
+  error_code: string | null;
+  sent_at: string;
 };
 
 export type ClinicMemberRow = {
@@ -465,6 +552,11 @@ export type Database = {
       platform_admins: Table<PlatformAdminRow, "user_id">;
       sales_leads: Table<SalesLeadRow, "name" | "clinic_name">;
       sales_lead_notes: Table<SalesLeadNoteRow, "lead_id" | "body">;
+      support_tickets: Table<
+        SupportTicketRow,
+        "product" | "tenant_id" | "tenant_name" | "requester_email" | "subject"
+      >;
+      support_messages: Table<SupportMessageRow, "ticket_id" | "author" | "body">;
       booking_notifications: Table<
         BookingNotificationRow,
         "clinic_id" | "appointment_id" | "channel" | "status" | "provider"
@@ -473,6 +565,8 @@ export type Database = {
         VisitBillRow,
         "clinic_id" | "appointment_id" | "patient_id" | "gross_php" | "patient_due_php" | "payment_method"
       >;
+      subscription_payments: Table<SubscriptionPaymentRow, "clinic_id" | "provider" | "plan_tier" | "cycle" | "amount_php">;
+      billing_email_log: Table<BillingEmailLogRow, "clinic_id" | "kind" | "period_key" | "status">;
       upgrade_catalog: Table<UpgradeCatalogRow, "code" | "name" | "billing_type" | "price_php">;
       clinic_addons: Table<ClinicAddonRow, "clinic_id" | "code" | "monthly_price_php">;
       clinic_upgrades: Table<ClinicUpgradeRow, "clinic_id" | "code" | "quantity" | "billing_type">;
@@ -490,6 +584,12 @@ export type Database = {
     Functions: {
       is_clinic_member: { Args: { target_clinic_id: string }; Returns: boolean };
       is_clinic_owner: { Args: { target_clinic_id: string }; Returns: boolean };
+      apply_subscription_payment: {
+        Args: { p_payment_id: string; p_paid_at?: string; p_provider_payment_id?: string | null; p_method?: string | null };
+        Returns: SubscriptionPaymentRow;
+      };
+      backup_tables: { Args: Record<string, never>; Returns: { table_name: string; key_columns: string[] | null }[] };
+      suspend_lapsed_subscriptions: { Args: { p_now?: string }; Returns: string[] };
       get_public_clinic: {
         Args: { p_slug?: string | null; p_domain?: string | null };
         Returns: PublicClinic[];

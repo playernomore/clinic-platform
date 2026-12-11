@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { MemberRole } from "@/types/database";
+import type { ClinicRow, MemberRole } from "@/types/database";
 import { dbLimitMessage, inviteUser, registryMessage, type AdminMember } from "@/lib/admin/data";
 import {
   demoCreateImageUpload,
@@ -13,6 +13,7 @@ import {
 } from "@/lib/demo/clinic-registry";
 import { logAudit } from "@/lib/staff/audit";
 import type { StaffContext } from "@/lib/staff/context";
+import type { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getUsage } from "@/lib/staff/data";
 import { DEMO_IMAGE_PREFIX, parseThemeConfig } from "@/lib/theme";
@@ -48,13 +49,25 @@ const RPC_ERRORS: Record<string, string> = {
   gallery_limit: "Your package doesn't include that many gallery photos.",
 };
 
-export async function saveSite(ctx: StaffContext, draft: unknown, now: Date): Promise<SettingsResult> {
-  if (ctx.role !== "owner") return { ok: false, message: RPC_ERRORS.forbidden };
-  const normalized = normalizeSiteDraft(draft, ctx.clinic.plan_tier, ctx.clinic.max_doctors, ctx.clinic.max_branches);
+/** The clinic fields the website editor works with, for the owner and for VELTY staff alike. */
+export type SiteClinic = Pick<
+  ClinicRow,
+  "id" | "plan_tier" | "max_doctors" | "max_branches" | "theme_config" | "storage_used_bytes" | "storage_quota_bytes"
+>;
+
+/** Bucket access for website images: the owner's RLS client, or the service role for the Control Panel. */
+export type SiteStorage = ReturnType<typeof createAdminClient>["storage"];
+
+/**
+ * Validates a website draft for this clinic's package and returns the theme to
+ * save. Shared by the owner's Settings > Site and the Control Panel editor.
+ */
+export function prepareSiteTheme(clinic: SiteClinic, draft: unknown): { ok: true; theme: Json } | { ok: false; message: string } {
+  const normalized = normalizeSiteDraft(draft, clinic.plan_tier, clinic.max_doctors, clinic.max_branches);
   if (!normalized.ok) return { ok: false, message: normalized.error };
 
-  const before = ctx.clinic.theme_config;
-  if (!siteFeatures(ctx.clinic.plan_tier, ctx.clinic.max_doctors, ctx.clinic.max_branches).gallery) {
+  const before = clinic.theme_config;
+  if (!siteFeatures(clinic.plan_tier, clinic.max_doctors, clinic.max_branches).gallery) {
     // No Gallery page on this package (e.g. after a downgrade): keep the saved
     // photos untouched so they come back on an upgrade.
     const previous = before && typeof before === "object" && !Array.isArray(before) ? before.gallery : undefined;
@@ -65,22 +78,35 @@ export async function saveSite(ctx: StaffContext, draft: unknown, now: Date): Pr
   if (privacy && typeof privacy === "object" && !Array.isArray(privacy)) {
     normalized.theme = { ...(normalized.theme as Record<string, Json>), privacy };
   }
+  return { ok: true, theme: normalized.theme };
+}
+
+export async function saveSite(ctx: StaffContext, draft: unknown, now: Date): Promise<SettingsResult> {
+  if (ctx.role !== "owner") return { ok: false, message: RPC_ERRORS.forbidden };
+  const prepared = prepareSiteTheme(ctx.clinic, draft);
+  if (!prepared.ok) return prepared;
+
+  const before = ctx.clinic.theme_config;
   if (ctx.mode === "demo") {
-    demoSetTheme(ctx.clinic.id, normalized.theme);
+    demoSetTheme(ctx.clinic.id, prepared.theme);
     await logAudit(ctx, "clinic.site_updated", "clinics", ctx.clinic.id, {}, now);
-    await removeUnusedImages(ctx, before, normalized.theme, now);
+    await removeUnusedImages("demo", ctx.clinic.id, null, before, prepared.theme, now);
     return { ok: true, message: "Website saved. Changes are live now." };
   }
-  const { error } = await (await db()).rpc("update_clinic_site", {
+  const supabase = await db();
+  const { error } = await supabase.rpc("update_clinic_site", {
     p_clinic_id: ctx.clinic.id,
-    p_theme: normalized.theme,
+    p_theme: prepared.theme,
   });
-  if (error) {
-    const known = Object.keys(RPC_ERRORS).find((code) => error.message.includes(code));
-    return { ok: false, message: known ? RPC_ERRORS[known] : "The website could not be saved. Please try again." };
-  }
-  await removeUnusedImages(ctx, before, normalized.theme, now);
+  if (error) return { ok: false, message: siteSaveError(error.message) };
+  await removeUnusedImages("supabase", ctx.clinic.id, supabase.storage, before, prepared.theme, now);
   return { ok: true, message: "Website saved. Changes are live now." };
+}
+
+/** A friendly message for an update_clinic_site error (or the same codes raised elsewhere). */
+export function siteSaveError(message: string): string {
+  const known = Object.keys(RPC_ERRORS).find((code) => message.includes(code));
+  return known ? RPC_ERRORS[known] : "The website could not be saved. Please try again.";
 }
 
 /** Uploads younger than this are left alone: they may belong to an editor that has not saved yet. */
@@ -99,23 +125,31 @@ function themeImages(theme: Json): Set<string> {
  * (after an hour). Only files under {clinic_id}/site/ are touched. Clean-up
  * failures never fail the save; the storage trigger frees the quota.
  */
-async function removeUnusedImages(ctx: StaffContext, before: Json, after: Json, now: Date) {
+export async function removeUnusedImages(
+  mode: "supabase" | "demo",
+  clinicId: string,
+  storageClient: SiteStorage | null,
+  before: Json,
+  after: Json,
+  now: Date,
+) {
   try {
     const keep = themeImages(after);
     const dropped = [...themeImages(before)].filter((url) => !keep.has(url));
 
-    if (ctx.mode === "demo") {
+    if (mode === "demo") {
       const keepKeys = new Set([...keep].filter((url) => url.startsWith(DEMO_IMAGE_PREFIX)).map((url) => url.slice(DEMO_IMAGE_PREFIX.length)));
       const droppedKeys = new Set(dropped.filter((url) => url.startsWith(DEMO_IMAGE_PREFIX)).map((url) => url.slice(DEMO_IMAGE_PREFIX.length)));
-      const stale = demoListImages(ctx.clinic.id).filter(
+      const stale = demoListImages(clinicId).filter(
         (image) => !keepKeys.has(image.key) && (droppedKeys.has(image.key) || now.getTime() - image.createdAt > UNSAVED_UPLOAD_GRACE_MS),
       );
-      demoDeleteImages(ctx.clinic.id, stale.map((image) => image.key));
+      demoDeleteImages(clinicId, stale.map((image) => image.key));
       return;
     }
 
-    const folder = `${ctx.clinic.id}/site`;
-    const storage = (await db()).storage.from(PUBLIC_BUCKET);
+    if (!storageClient) return;
+    const folder = `${clinicId}/site`;
+    const storage = storageClient.from(PUBLIC_BUCKET);
     const pathOf = (url: string) => {
       const marker = `/storage/v1/object/public/${PUBLIC_BUCKET}/`;
       const at = url.indexOf(marker);
@@ -151,23 +185,35 @@ export async function createImageUpload(
   now: Date,
 ): Promise<ImageUploadTarget> {
   if (ctx.role !== "owner") return { ok: false, message: RPC_ERRORS.forbidden };
+  const usage = await getUsage(ctx, now);
+  return signImageUpload(ctx.mode, ctx.clinic.id, usage, ctx.mode === "demo" ? null : (await db()).storage, file, now);
+}
+
+/** The shared half of an image upload: checks the file and the storage quota, then signs the upload. */
+export async function signImageUpload(
+  mode: "supabase" | "demo",
+  clinicId: string,
+  usage: { used: number; quota: number },
+  storageClient: SiteStorage | null,
+  file: { size: number; type: string },
+  now: Date,
+): Promise<ImageUploadTarget> {
   const problem = checkImage(file);
   if (problem) return { ok: false, message: problem };
-  const usage = await getUsage(ctx, now);
   if (usage.used + file.size > usage.quota) {
     return { ok: false, message: "Your clinic's storage is full. Remove photos or files, or ask VELTYCare about more storage." };
   }
   const headers = { "content-type": file.type, "x-upsert": "false", "cache-control": "max-age=31536000" };
 
-  if (ctx.mode === "demo") {
-    const key = demoCreateImageUpload(ctx.clinic.id, file.type, file.size, now);
+  if (mode === "demo" || !storageClient) {
+    const key = demoCreateImageUpload(clinicId, file.type, file.size, now);
     const url = `${DEMO_IMAGE_PREFIX}${key}`;
     return { ok: true, uploadUrl: url, headers, publicUrl: url };
   }
 
   // Path holds no names: {clinic_id}/site/{uuid}.{ext}
-  const path = `${ctx.clinic.id}/site/${crypto.randomUUID()}.${IMAGE_TYPES[file.type]}`;
-  const storage = (await db()).storage.from(PUBLIC_BUCKET);
+  const path = `${clinicId}/site/${crypto.randomUUID()}.${IMAGE_TYPES[file.type]}`;
+  const storage = storageClient.from(PUBLIC_BUCKET);
   const { data, error } = await storage.createSignedUploadUrl(path);
   if (error || !data) {
     console.error("clinic-public signed upload failed:", error?.message);

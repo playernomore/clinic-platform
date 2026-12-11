@@ -4,7 +4,6 @@ import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, ExternalLink, Loader2, Lock, Plus, Save, Trash2, X } from "lucide-react";
 
-import { saveSiteAction } from "@/app/app/settings/site/actions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -17,6 +16,7 @@ import { cn } from "@/lib/utils";
 import type { PlanTier } from "@/types/database";
 import { GalleryManager } from "./gallery-manager";
 import { ImageUpload } from "./image-upload";
+import { SiteActionsProvider, useSiteActions, type SiteEditorActions } from "./site-actions";
 
 type Features = { gallery: boolean; maxGallery: number; branchPages: boolean; maxBranches: number; maxDoctors: number };
 
@@ -26,6 +26,8 @@ type Props = {
   features: Features;
   siteUrl: string;
   clinicName: string;
+  /** Control Panel: actions bound to one clinic. Omitted = the signed-in owner's own clinic. */
+  actions?: SiteEditorActions;
 };
 
 const SECTIONS = [
@@ -38,7 +40,16 @@ const SECTIONS = [
   ["gallery", "Gallery"],
 ] as const;
 
-export function SiteEditor({ initial, tier, features, siteUrl, clinicName }: Props) {
+export function SiteEditor({ actions, ...props }: Props) {
+  return (
+    <SiteActionsProvider actions={actions}>
+      <SiteEditorForm {...props} />
+    </SiteActionsProvider>
+  );
+}
+
+function SiteEditorForm({ initial, tier, features, siteUrl, clinicName }: Omit<Props, "actions">) {
+  const { save: saveSite } = useSiteActions();
   const router = useRouter();
   const [draft, setDraft] = useState<SiteDraft>(initial);
   const [saved, setSaved] = useState<SiteDraft>(initial);
@@ -54,7 +65,7 @@ export function SiteEditor({ initial, tier, features, siteUrl, clinicName }: Pro
 
   function save() {
     startTransition(async () => {
-      const result = await saveSiteAction(draft);
+      const result = await saveSite(draft);
       setMessage({ ok: result.ok, text: result.message });
       if (result.ok) {
         setSaved(draft);

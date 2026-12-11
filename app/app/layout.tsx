@@ -12,6 +12,7 @@ import { getStaffContext } from "@/lib/staff/context";
 import { TrialBanner } from "@/components/trial/trial-banner";
 import { currentTime } from "@/lib/time";
 import { trialInfo } from "@/lib/trial";
+import { formatManilaDay, subscriptionState } from "@/lib/subscription/rules";
 
 export default function ClinicAppLayout({ children }: LayoutProps<"/app">) {
   return (
@@ -33,6 +34,12 @@ export default function ClinicAppLayout({ children }: LayoutProps<"/app">) {
             <Suspense fallback={null}>
               <ActiveClinic />
             </Suspense>
+            <Suspense fallback={null}>
+              <HelpLink />
+            </Suspense>
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/app/support">Support</Link>
+            </Button>
             <form action="/auth/signout" method="post">
               <Button type="submit" variant="ghost" size="sm">
                 Sign out
@@ -46,6 +53,9 @@ export default function ClinicAppLayout({ children }: LayoutProps<"/app">) {
       </Suspense>
       <Suspense fallback={null}>
         <FreeTrialBanner />
+      </Suspense>
+      <Suspense fallback={null}>
+        <RenewalBanner />
       </Suspense>
       <Suspense fallback={null}>
         <LowSmsCreditsBanner />
@@ -93,8 +103,14 @@ async function SuspendedBanner() {
   if (ctx?.clinic.status !== "suspended") return null;
   return (
     <div role="status" className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-sm text-amber-900">
-      Your clinic website and online booking are paused. The queue, charts and patient exports still work. Contact
-      VELTYCare to reactivate.
+      Your clinic website and online booking are paused. The queue, charts and patient exports still work.{" "}
+      {ctx.role === "owner" ? (
+        <Link href="/app/subscription" className="font-medium underline underline-offset-4">
+          Pay to reactivate
+        </Link>
+      ) : (
+        "Ask the clinic owner to renew the subscription."
+      )}
     </div>
   );
 }
@@ -106,6 +122,40 @@ async function FreeTrialBanner() {
   const info = trialInfo(ctx.clinic, currentTime());
   if (info.state === "none") return null;
   return <TrialBanner info={info} tier={ctx.clinic.plan_tier} />;
+}
+
+/** 024: paid period ending soon (owner) or ended and in its 7-day grace (everyone). */
+async function RenewalBanner() {
+  const ctx = await getStaffContext();
+  if (!ctx) return null;
+  const s = subscriptionState(ctx.clinic, currentTime());
+  const owner = ctx.role === "owner";
+  if (s.state === "overdue") {
+    return (
+      <div role="status" className="border-b border-red-200 bg-red-50 px-4 py-2 text-center text-sm text-red-900">
+        <strong className="font-semibold">Your subscription ended on {formatManilaDay(s.paidUntil)}.</strong> Website and
+        booking pause on {formatManilaDay(s.suspendsAt)} unless it is renewed.{" "}
+        {owner ? (
+          <Link href="/app/subscription" className="font-medium underline underline-offset-4">
+            Renew now
+          </Link>
+        ) : (
+          "Please tell the clinic owner."
+        )}
+      </div>
+    );
+  }
+  if (s.state === "active" && s.renewSoon && owner) {
+    return (
+      <div role="status" className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-sm text-amber-900">
+        Your subscription is paid until {formatManilaDay(s.paidUntil)}.{" "}
+        <Link href="/app/subscription" className="font-medium underline underline-offset-4">
+          Renew now
+        </Link>
+      </div>
+    );
+  }
+  return null;
 }
 
 /** 019: tells the owner before SMS confirmations and reminders stop. */
@@ -120,5 +170,18 @@ async function LowSmsCreditsBanner() {
         Top up
       </Link>
     </div>
+  );
+}
+
+/** Opens the owner or staff guide on veltysolutions.com/help in a new tab. */
+async function HelpLink() {
+  const ctx = await getStaffContext();
+  const guide = ctx?.role === "owner" ? "clinic-owner" : "clinic-staff";
+  return (
+    <Button asChild variant="ghost" size="sm">
+      <a href={`https://veltysolutions.com/help/${guide}/`} target="_blank" rel="noopener">
+        Help
+      </a>
+    </Button>
   );
 }

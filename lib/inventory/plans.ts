@@ -31,9 +31,9 @@ export const UNLIMITED_BRANCHES = 999;
 export const INVENTORY_TIERS: InventoryTier[] = ["starter", "growth", "multibranch"];
 
 export const INVENTORY_PLANS: Record<InventoryTier, InventoryPlan> = {
-  starter: { tier: "starter", pkg: "A", name: "Starter", monthlyPricePhp: 1490, maxCounters: 1, maxBranches: 1, storageLimitBytes: 10 * GIB, logbookIncluded: false, googleDrive: false },
-  growth: { tier: "growth", pkg: "B", name: "Growth", monthlyPricePhp: 2490, maxCounters: 3, maxBranches: 2, storageLimitBytes: 10 * GIB, logbookIncluded: true, googleDrive: true },
-  multibranch: { tier: "multibranch", pkg: "C", name: "Multi-Branch", monthlyPricePhp: 4990, maxCounters: 5, maxBranches: UNLIMITED_BRANCHES, storageLimitBytes: 10 * GIB, logbookIncluded: true, googleDrive: true },
+  starter: { tier: "starter", pkg: "A", name: "Starter", monthlyPricePhp: 1290, maxCounters: 1, maxBranches: 1, storageLimitBytes: 10 * GIB, logbookIncluded: false, googleDrive: false },
+  growth: { tier: "growth", pkg: "B", name: "Growth", monthlyPricePhp: 2990, maxCounters: 3, maxBranches: 2, storageLimitBytes: 10 * GIB, logbookIncluded: true, googleDrive: true },
+  multibranch: { tier: "multibranch", pkg: "C", name: "Multi-Branch", monthlyPricePhp: 6490, maxCounters: 5, maxBranches: UNLIMITED_BRANCHES, storageLimitBytes: 10 * GIB, logbookIncluded: true, googleDrive: true },
 };
 
 /** "Unlimited", or the number of branches. */
