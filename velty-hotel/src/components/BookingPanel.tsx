@@ -5,6 +5,7 @@ import { formatDay, manilaToday } from "../lib/dates";
 import { formatPeso, round2 } from "../lib/pricing";
 import { STATUS_STYLE } from "../lib/status";
 import { ScPwdCalculator } from "./ScPwdCalculator";
+import { WifiCard } from "./WifiCard";
 import type { StaffContext } from "./StaffGate";
 
 const SOURCE_LABEL: Record<Booking["source"], string> = {
@@ -170,6 +171,10 @@ export function BookingPanel({ ctx, booking, roomNumber, roomTypeName, onClose, 
         <button className="btn-primary w-full" disabled={busy || !canCheckIn} onClick={() => run("check_in_booking", { p_booking_id: booking.id })}>
           {canCheckIn ? "Check-In" : `Check-in opens ${formatDay(booking.check_in_date)}`}
         </button>
+      )}
+
+      {booking.status === "checked_in" && ctx.role !== "housekeeping" && (
+        <WifiCard ctx={ctx} booking={booking} roomNumber={roomNumber} />
       )}
 
       {(booking.status === "confirmed" || booking.status === "checked_in") && (
