@@ -17,6 +17,7 @@ VELTY Care Next.js app beyond conventions (tenant slugs, SC/PWD math, idempotent
 | `/frontdesk` | Front desk | Tape chart (rooms × 14 days). Click a booking for its folio: **Verify Deposit**, **Check-In**, **Add Room Charge**, **SC/PWD discount**, **Check-Out** (sets the room to `dirty`). Click an empty cell for a walk-in / Facebook / Viber booking. |
 | `/housekeeping` | Room attendants | Phone-first room cards; **Mark Clean & Ready** updates the front desk live. |
 | `/setup` | Owners, managers | Room types (capacities, Sun–Thu / Fri–Sat and extra-guest rates), rooms (up to the plan's `max_rooms`), OTA import links with last-sync status, each type's export link with **Copy** / **New link**, and up to 8 photos per type (shrunk to 1600 px in the browser). |
+| `/wifi?t=…` | Guests | The stay's own WiFi login (network, surname username, password), with **Show / Copy**, **Save my password** and **Make a new random password**. |
 | `/reports` | Owners, managers | DOT monthly occupancy report (needs `has_dot_reports`): room nights, occupancy, arrivals and guest nights by nationality, **Download CSV**. |
 
 ## Cloudflare Pages Functions
@@ -31,6 +32,8 @@ VELTY Care Next.js app beyond conventions (tenant slugs, SC/PWD math, idempotent
 | `POST /api/guest-id` | Staff (not housekeeping). Photo of the guest's ID or OSCA / PWD card to R2 `properties/<id>/guest-ids/`, linked to the booking; a replacement deletes the old photo. |
 | `POST/DELETE /api/room-photo` | Owners, managers. Room photos to R2 `properties/<id>/photos/`, listed in `room_types.photos_r2_keys`. |
 | `GET /api/photo?key=` | Public, cached. Serves only keys listed on a room type, so private files can't leak through it. |
+| `GET/POST /api/wifi` | Public, by the guest's 48-character link token. Shows the stay's WiFi login; the guest sets or rolls their password (8–32 of `A-Z a-z 0-9 ! @ # $ % * . _ -`, max 20 changes a stay). |
+| `GET /api/wifi/router-feed` | `Bearer <router key>` only. Every login that should work now, as JSON or (`?format=mikrotik`) a RouterOS 7 script. |
 | `POST /api/cron/ical-sync` | `Bearer CRON_SECRET` only. Pulls each room's `ical_import_url` (needs `has_ical_sync`) and applies it with `sync_ical_blocks()`. |
 
 ## OTA calendar import
@@ -48,6 +51,38 @@ Deploy the Worker: `cd cron-worker && npx wrangler deploy -c wrangler.toml`, set
 `SYNC_URL` to any property's `/api/cron/ical-sync`, and
 `npx wrangler secret put CRON_SECRET` with the same value as the Pages secret.
 
+## Guest WiFi
+
+Like city hotel chains that hand you a WiFi username and password at check-in:
+
+* **Check-In** gives the stay its own login: username = the guest's **surname**
+  (`Juan dela Cruz` → `delacruz`, `Santos, Ana` → `santos`; a second Santos at the
+  same time gets `santos102`), password = 8 random characters without look-alikes.
+  The folio shows it with **Copy guest link**, a **QR code** to scan at the desk,
+  **Print slip** (for the key card sleeve: login plus two QR codes, one to join the
+  open guest SSID and one for the guest's page) and **New password & link**.
+* **The guest controls it** from the link (send it by SMS / Viber): see it, set
+  their own password, or roll a new one. Devices on the old password are signed out
+  at the router's next sync. Owners can turn guest changes off.
+* **Check-Out**, cancellation, or check-out time + grace hours ends it. The next
+  guest in the room gets a new login; nothing carries over.
+* Turn it on in `/setup` → **Guest WiFi** (network name, devices per room, grace hours).
+
+**Router.** The router pulls `GET /api/wifi/router-feed` every minute with a router
+key made in `/setup` (stored only as a SHA-256 hash), so nothing has to reach into
+the resort's network through NAT. MikroTik (RouterOS 7, hotspot already set up on
+the guest SSID): `/setup` shows the two commands to paste; the generated script only
+touches hotspot users whose comment starts with `velty`, keeps the `velty-guest`
+profile's `shared-users` at the devices-per-room setting, and signs out removed users
+and changed passwords. **Not yet tried on a real router**: test on the property's
+model before go-live. TP-Link Omada, UniFi or a FreeRADIUS server need a small
+adapter that reads the JSON feed and calls the controller's API (Omada local
+hotspot users / UniFi hotspot / RADIUS `radcheck`); not built yet.
+
+**Storage.** Router and guest both need the password itself, so it isn't hashed.
+`wifi_logins` and `wifi_router_keys` have RLS on, no policies and no grants: only
+role-checked functions read them, and housekeeping never sees a password.
+
 ## Tenancy
 
 `casa-alon.veltysolutions.com` → `properties.slug = 'casa-alon'` (`server/tenant.ts`).
@@ -57,7 +92,8 @@ Reserved names (`www`, `api`, `velty*`, …) never resolve. On `localhost` and
 ## Database (`supabase/migrations/`, apply in file-name order)
 
 `velty_hotel_init.sql` (core), `velty_hotel_ota_sync_dot.sql` (iCal import, DOT report),
-then `velty_hotel_setup_guest_ids.sql` (room limit, export-link rotation, guest IDs).
+`velty_hotel_setup_guest_ids.sql` (room limit, export-link rotation, guest IDs),
+then `velty_hotel_wifi.sql` (per-stay guest WiFi logins).
 
 Idempotent (safe to run twice; CI proves it). Highlights:
 
