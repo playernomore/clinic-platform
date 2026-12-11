@@ -3,6 +3,8 @@ import "server-only";
 import type { PlatformAdmin } from "@/lib/admin/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { inventorySource, listStores } from "@/lib/inventory/data";
+import { isErpConnected } from "@/lib/erp/client";
+import { listErpBusinesses } from "@/lib/erp/data";
 import { INVENTORY_SHOWN } from "@/lib/admin/products";
 import { isStudioConnected, listControlStudios } from "@/lib/products/studio";
 import { backupBucket, readLatestBackup, type BackupManifest, type BackupProduct } from "@/lib/backup/database-export";
@@ -29,6 +31,7 @@ const TIMEOUT_MS = 8000;
 export const WATCHED_SITES: { name: string; url: string }[] = [
   { name: "VELTYCare app", url: "https://veltycare.veltysolutions.com/login" },
   { name: "VELTYStudio app", url: "https://veltystudio.veltysolutions.com/login" },
+  { name: "VELTY ERP app", url: "https://business.veltysolutions.com/" },
   { name: "VELTYCare demo", url: "https://demo.care.veltysolutions.com/" },
   { name: "VELTYStudio demo", url: "https://demo.studio.veltysolutions.com/" },
   { name: "VELTY Solutions website", url: "https://veltysolutions.com/" },
@@ -90,6 +93,18 @@ async function checkStudioApi(admin: PlatformAdmin): Promise<HealthCheck> {
     : { group: "Connections", name, detail: result.message, state: "down", ms };
 }
 
+async function checkErp(admin: PlatformAdmin): Promise<HealthCheck> {
+  const name = "VELTY ERP database";
+  if (admin.mode === "demo") return { group: "Connections", name, detail: "Demo mode: not checked", state: "off" };
+  if (!isErpConnected()) return { group: "Connections", name, detail: "Not connected: set ERP_SUPABASE_URL and its service key", state: "off" };
+  const started = Date.now();
+  const result = await listErpBusinesses(admin);
+  const ms = Date.now() - started;
+  return result.ok
+    ? { group: "Connections", name, detail: `${result.data.length} businesses`, state: ms > 3000 ? "warn" : "ok", ms }
+    : { group: "Connections", name, detail: result.message, state: "down", ms };
+}
+
 async function checkInventory(admin: PlatformAdmin): Promise<HealthCheck> {
   const name = "VELTY Inventory database";
   const source = inventorySource(admin);
@@ -138,6 +153,7 @@ async function backupChecks(admin: PlatformAdmin): Promise<HealthCheck[]> {
   const products: [BackupProduct, string][] = [
     ["care", "VELTYCare database"],
     ["studio", "VELTYStudio database"],
+    ...(isErpConnected() ? ([["erp", "Business Management App database"]] as [BackupProduct, string][]) : []),
   ];
   const now = Date.now();
   const manifests = await Promise.all(products.map(([product]) => readLatestBackup(product)));
@@ -171,10 +187,11 @@ function settingChecks(): HealthCheck[] {
 }
 
 export async function runHealthChecks(admin: PlatformAdmin): Promise<HealthCheck[]> {
-  const [sites, care, studio, inventory, backups] = await Promise.all([
+  const [sites, care, studio, erp, inventory, backups] = await Promise.all([
     Promise.all(WATCHED_SITES.map(checkSite)),
     checkCareDatabase(admin),
     checkStudioApi(admin),
+    checkErp(admin),
     INVENTORY_SHOWN ? checkInventory(admin) : Promise.resolve(null),
     backupChecks(admin),
   ]);
@@ -182,6 +199,7 @@ export async function runHealthChecks(admin: PlatformAdmin): Promise<HealthCheck
     ...sites,
     care,
     studio,
+    erp,
     ...(inventory ? [inventory] : []),
     ...backups,
     ...(admin.mode === "demo" ? [] : settingChecks()),

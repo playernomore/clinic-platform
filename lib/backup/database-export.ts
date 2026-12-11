@@ -17,11 +17,15 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
  * the schema is in supabase/migrations, sign-in accounts (auth.users) and
  * Storage files stay in Supabase's backups.
  *
- * The same file lives in clinic-platform and velty-studio: keep them identical.
- * Needs the backup_tables() function (clinic-platform 025, velty-studio 021).
+ * The same file lives in clinic-platform and velty-studio: keep them identical,
+ * except that this copy also backs up the Business Management App's database
+ * ("erp", ERP_SUPABASE_URL / ERP_SUPABASE_SERVICE_ROLE_KEY), which has no
+ * server of its own.
+ * Needs the backup_tables() function (clinic-platform 025, velty-studio 021,
+ * velty-ims 0102).
  */
 
-export type BackupProduct = "care" | "studio";
+export type BackupProduct = "care" | "studio" | "erp";
 
 export type BackupManifest = {
   product: BackupProduct;
@@ -62,9 +66,13 @@ export async function backupBucket(): Promise<R2Bucket | null> {
   }
 }
 
-function supabaseConfig(): { url: string; key: string } | null {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/+$/, "");
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+function supabaseConfig(product: BackupProduct): { url: string; key: string } | null {
+  const erp = product === "erp";
+  // The ERP falls back to the retired Inventory project's settings (lib/erp/client.ts).
+  const erpUrl = process.env.ERP_SUPABASE_URL?.trim() || process.env.INVENTORY_SUPABASE_URL?.trim();
+  const erpKey = process.env.ERP_SUPABASE_SERVICE_ROLE_KEY?.trim() || process.env.INVENTORY_SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const url = (erp ? erpUrl : process.env.NEXT_PUBLIC_SUPABASE_URL)?.trim().replace(/\/+$/, "");
+  const key = (erp ? erpKey : process.env.SUPABASE_SERVICE_ROLE_KEY)?.trim();
   return url && key ? { url, key } : null;
 }
 
@@ -140,7 +148,7 @@ export type BackupRun =
 export async function runDatabaseBackup(product: BackupProduct, now = new Date()): Promise<BackupRun> {
   const bucket = await backupBucket();
   if (!bucket) return { status: "skipped", reason: "no_bucket" };
-  const cfg = supabaseConfig();
+  const cfg = supabaseConfig(product);
   if (!cfg) return { status: "skipped", reason: "no_database" };
 
   const date = manilaDate(now);

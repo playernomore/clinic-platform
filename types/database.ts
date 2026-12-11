@@ -53,7 +53,7 @@ export type SalesLeadNoteRow = {
 };
 
 /** 025: customer support tickets from VELTYCare and VELTYStudio (Control Panel inbox). */
-export type SupportProduct = "care" | "studio";
+export type SupportProduct = "care" | "studio" | "erp";
 export type SupportStatus = "open" | "waiting" | "closed";
 export type SupportCategory = "question" | "problem" | "billing" | "feature" | "other";
 

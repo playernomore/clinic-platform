@@ -5,6 +5,8 @@ import { listClinics } from "@/lib/admin/data";
 import { PLANS } from "@/lib/plans";
 import { STUDIO_PLANS, isStudioConnected, listControlStudios } from "@/lib/products/studio";
 import { TRIAL_GRACE_DAYS, trialInfo } from "@/lib/trial";
+import { isErpConnected } from "@/lib/erp/client";
+import { ERP_PLANS, listErpBusinesses } from "@/lib/erp/data";
 
 /**
  * Every free trial across VELTY apps, for the control panel's Trials board and
@@ -13,7 +15,7 @@ import { TRIAL_GRACE_DAYS, trialInfo } from "@/lib/trial";
  */
 
 export type TrialRow = {
-  product: "VELTYCare" | "VELTYStudio";
+  product: "VELTYCare" | "VELTYStudio" | "VELTY ERP";
   id: string;
   name: string;
   address: string;
@@ -26,7 +28,7 @@ export type TrialRow = {
   daysLeft: number;
 };
 
-export type TrialsResult = { rows: TrialRow[]; studioError: string | null };
+export type TrialsResult = { rows: TrialRow[]; studioError: string | null; erpError?: string | null };
 
 const DAY_MS = 86_400_000;
 
@@ -41,9 +43,10 @@ function studioState(endsAt: Date, now: Date): Pick<TrialRow, "state" | "daysLef
 const ORDER = { grace: 0, running: 1, ended: 2 } as const;
 
 export async function listAllTrials(admin: PlatformAdmin, now: Date): Promise<TrialsResult> {
-  const [clinics, studios] = await Promise.all([
+  const [clinics, studios, erp] = await Promise.all([
     listClinics(admin, now),
     isStudioConnected() ? listControlStudios(admin) : Promise.resolve(null),
+    isErpConnected() && admin.mode !== "demo" ? listErpBusinesses(admin) : Promise.resolve(null),
   ]);
   const rows: TrialRow[] = [];
   for (const clinic of clinics) {
@@ -80,6 +83,26 @@ export async function listAllTrials(admin: PlatformAdmin, now: Date): Promise<Tr
       });
     }
   }
+  if (erp?.ok) {
+    for (const business of erp.data) {
+      // Trials only: a business that has paid once shows on its own page, not here.
+      if (business.legacy || business.paidUntil || !business.trialEndsAt || business.status !== "trial") continue;
+      const endsAt = new Date(business.trialEndsAt);
+      if (Number.isNaN(endsAt.getTime())) continue;
+      const plan = ERP_PLANS[business.plan];
+      rows.push({
+        product: "VELTY ERP",
+        id: business.id,
+        name: business.name,
+        address: business.ownerEmail ?? business.slug ?? "",
+        href: `/admin/erp/${business.id}`,
+        packageName: plan?.name ?? business.plan,
+        monthlyPhp: plan?.monthlyPhp ?? 0,
+        endsAt,
+        ...studioState(endsAt, now),
+      });
+    }
+  }
   rows.sort((a, b) => ORDER[a.state] - ORDER[b.state] || a.daysLeft - b.daysLeft || a.name.localeCompare(b.name));
-  return { rows, studioError: studios && !studios.ok ? studios.message : null };
+  return { rows, studioError: studios && !studios.ok ? studios.message : null, erpError: erp && !erp.ok ? erp.message : null };
 }
