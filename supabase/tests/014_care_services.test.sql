@@ -66,7 +66,8 @@ SELECT pg_temp.check((SELECT count(*) >= 9 FROM audit_logs WHERE clinic_id = :A 
 
 \echo ===== extra branch survives a package change, and the site check uses it
 UPDATE clinics SET plan_tier = 'B' WHERE id = :A;
-SELECT pg_temp.check((SELECT max_branches = 3 FROM clinics WHERE id = :A), 'B + 1 extra = 3');
+-- B has 1 branch since 027_plan_limits_site.
+SELECT pg_temp.check((SELECT max_branches = 2 FROM clinics WHERE id = :A), 'B + 1 extra = 2');
 UPDATE clinics SET plan_tier = 'A' WHERE id = :A;
 SELECT pg_temp.check((SELECT max_branches = 2 FROM clinics WHERE id = :A), 'A + 1 extra = 2');
 SET ROLE authenticated;
