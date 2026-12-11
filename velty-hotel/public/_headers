@@ -9,3 +9,7 @@
 /wifi*
   X-Robots-Tag: noindex
   Referrer-Policy: no-referrer
+/chat*
+  X-Robots-Tag: noindex
+/files*
+  X-Robots-Tag: noindex

@@ -7,6 +7,8 @@ import { Setup } from "./pages/Setup";
 import { FrontDesk } from "./pages/FrontDesk";
 import { GuestWifi } from "./pages/GuestWifi";
 import { Housekeeping } from "./pages/Housekeeping";
+import { StaffChat } from "./pages/StaffChat";
+import { StaffFiles } from "./pages/StaffFiles";
 import { StaffGate } from "./components/StaffGate";
 
 
@@ -76,6 +78,20 @@ export function App() {
       </StaffGate>
     );
   }
+  if (path === "/chat") {
+    return (
+      <StaffGate payload={data} title="Staff chat" onRefresh={refresh}>
+        {(ctx) => <StaffChat {...ctx} />}
+      </StaffGate>
+    );
+  }
+  if (path === "/files") {
+    return (
+      <StaffGate payload={data} title="Shared files" onRefresh={refresh}>
+        {(ctx) => <StaffFiles {...ctx} />}
+      </StaffGate>
+    );
+  }
   if (path === "/reports") {
     return (
       <StaffGate payload={data} title="Reports" onRefresh={refresh}>
@@ -88,7 +104,7 @@ export function App() {
 }
 
 function setDocumentTitle(name: string, path: string) {
-  const sections: Record<string, string> = { "/frontdesk": "Front desk · ", "/housekeeping": "Housekeeping · ", "/reports": "DOT report · ", "/setup": "Rooms & rates · ", "/wifi": "WiFi · " };
+  const sections: Record<string, string> = { "/frontdesk": "Front desk · ", "/housekeeping": "Housekeeping · ", "/reports": "DOT report · ", "/setup": "Rooms & rates · ", "/wifi": "WiFi · ", "/chat": "Chat · ", "/files": "Files · " };
   const section = sections[path] ?? "";
   document.title = `${section}${name}`;
 }
