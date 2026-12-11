@@ -66,14 +66,17 @@ export function StaffGate({
   }, [supabase, payload.property.id]);
 
   if (state.status === "checking") return <div className="p-6 text-stone-500">Checking your sign-in…</div>;
-  if (state.status === "signed_out") return <LoginForm supabase={supabase} propertyName={payload.property.name} title={title} />;
+  if (state.status === "signed_out") {
+    return <LoginForm supabase={supabase} propertyName={payload.property.name} slug={payload.property.slug} title={title} />;
+  }
   if (state.status === "not_staff") {
     return (
       <div className="mx-auto max-w-md p-6">
         <p className="font-semibold">{state.email} isn&apos;t staff at {payload.property.name}.</p>
-        <button className="btn-secondary mt-4" onClick={() => supabase.auth.signOut()}>
-          Sign out
-        </button>
+        <div className="mt-4 flex gap-2">
+          <button className="btn-secondary" onClick={() => navigate("/login")}>Choose another property</button>
+          <button className="btn-secondary" onClick={() => supabase.auth.signOut()}>Sign out</button>
+        </div>
       </div>
     );
   }
@@ -91,7 +94,7 @@ export function StaffGate({
   );
 }
 
-function LoginForm({ supabase, propertyName, title }: { supabase: SupabaseClient; propertyName: string; title: string }) {
+function LoginForm({ supabase, propertyName, slug, title }: { supabase: SupabaseClient; propertyName: string; slug: string; title: string }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -117,7 +120,7 @@ function LoginForm({ supabase, propertyName, title }: { supabase: SupabaseClient
         <input id="password" className="input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         {error && <p className="mt-3 text-sm text-red-700">{error}</p>}
         <button className="btn-primary mt-5 w-full" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
-        <button type="button" className="mt-3 w-full text-sm text-stone-500 hover:underline" onClick={() => navigate("/")}>
+        <button type="button" className="mt-3 w-full text-sm text-stone-500 hover:underline" onClick={() => navigate(`/${slug}`)}>
           Back to booking page
         </button>
       </form>

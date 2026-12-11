@@ -46,7 +46,7 @@ export function WifiCard({ ctx, booking, roomNumber }: { ctx: StaffContext; book
     return <p className="rounded-lg bg-stone-50 p-3 text-xs text-stone-500">Guest WiFi is off. Owners can turn it on in Rooms &amp; rates.</p>;
   }
 
-  const link = login.guest_token ? guestWifiLink(login.guest_token) : null;
+  const link = login.guest_token ? guestWifiLink(ctx.property.slug, login.guest_token) : null;
   return (
     <div className="space-y-2 rounded-lg ring-1 ring-stone-200 p-3">
       <p className="text-sm font-semibold">Guest WiFi{login.network_name ? ` · ${login.network_name}` : ""}</p>

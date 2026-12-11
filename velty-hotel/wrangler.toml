@@ -6,11 +6,15 @@ pages_build_output_dir = "dist"
 compatibility_date = "2026-11-01"
 compatibility_flags = ["nodejs_compat"]
 
+# One host for every property: https://hotel.veltysolutions.com (custom domain on
+# this Pages project). Properties live at /<slug>; staff at /frontdesk.
 [vars]
-ROOT_DOMAIN = "veltysolutions.com"
+R2_BUCKET_NAME = "velty-hotel-vault"
 # Public Turnstile site key (the secret goes in TURNSTILE_SECRET_KEY).
 TURNSTILE_SITE_KEY = ""
 
+# Private bucket: no r2.dev public access and no custom domain. Every file is
+# served through a Pages Function that checks who is asking.
 [[r2_buckets]]
 binding = "VELTY_BUCKET"
-bucket_name = "velty-hotel"
+bucket_name = "velty-hotel-vault"

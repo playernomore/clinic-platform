@@ -55,8 +55,8 @@ export function useLiveProperty(supabase: SupabaseClient, propertyId: string, fr
     };
     const channel = supabase
       .channel(`property-${propertyId}-${from}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "rooms", filter: `property_id=eq.${propertyId}` }, refresh)
-      .on("postgres_changes", { event: "*", schema: "public", table: "bookings", filter: `property_id=eq.${propertyId}` }, refresh)
+      .on("postgres_changes", { event: "*", schema: "hotel", table: "rooms", filter: `property_id=eq.${propertyId}` }, refresh)
+      .on("postgres_changes", { event: "*", schema: "hotel", table: "bookings", filter: `property_id=eq.${propertyId}` }, refresh)
       .subscribe();
     return () => {
       if (timer.current) clearTimeout(timer.current);

@@ -1,47 +1,73 @@
 /**
- * Subdomain tenancy: <slug>.veltysolutions.com -> the property with that slug.
- * On localhost and *.pages.dev previews, `?property=<slug>` picks one instead.
+ * Path tenancy on one host, hotel.veltysolutions.com:
+ *   /                      landing page          /login        staff sign-in
+ *   /frontdesk[/section]   staff workspace       /[slug]       0%-commission booking portal
+ *   /[slug]/wifi           a guest's WiFi page
+ * API calls name their property with `?property=<slug>` (or the
+ * `x-velty-property` header); the browser adds it from the page's path, or
+ * from the property a staff member picked at sign-in.
+ *
+ * Shared by the Pages Functions and the browser (src/ imports it), so it has
+ * no runtime dependencies.
  */
 
 const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
-/** Subdomains VELTY Solutions keeps for itself (mirrors clinic-platform's lib/tenant.ts). */
+/** Words a property can't use as its slug: app routes plus names VELTY keeps. */
 export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
-  "www", "app", "admin", "api", "auth", "login", "signup", "status", "help", "support", "docs", "blog",
-  "mail", "email", "webmail", "smtp", "imap", "pop", "mx", "send", "cdn", "static", "assets", "files",
-  "img", "images", "dev", "staging", "test", "preview", "beta", "demo", "care", "studio", "studios",
-  "inventory", "hotel", "hotels", "billing", "pay", "payments", "portal", "dashboard", "account",
-  "controlpanel", "control", "panel", "cp",
+  // App routes on hotel.veltysolutions.com.
+  "for", "demo", "login", "logout", "signup", "frontdesk", "housekeeping", "setup", "chat", "files", "reports",
+  "billing", "wifi", "pricing", "privacy", "terms", "api", "assets", "favicon", "robots", "sitemap",
+  // Kept from the VELTY platform list (mirrors clinic-platform's lib/tenant.ts).
+  "www", "app", "admin", "auth", "status", "help", "support", "docs", "blog",
+  "mail", "email", "webmail", "smtp", "imap", "pop", "mx", "send", "cdn", "static", "img", "images",
+  "dev", "staging", "test", "preview", "beta", "care", "studio", "studios", "inventory", "hotel", "hotels",
+  "pay", "payments", "portal", "dashboard", "account", "controlpanel", "control", "panel", "cp",
 ]);
-
-function stripPort(host: string): string {
-  return host.replace(/:\d+$/, "");
-}
 
 export function isValidSlug(value: string): boolean {
   return SLUG_PATTERN.test(value) && !RESERVED_SLUGS.has(value) && !value.startsWith("velty");
 }
 
-export function slugFromHost(rawHost: string, rootDomain: string): string | null {
-  const host = stripPort(rawHost.trim().toLowerCase());
-  const root = stripPort(rootDomain.trim().toLowerCase());
-  if (!host.endsWith(`.${root}`)) return null;
-  const sub = host.slice(0, -(root.length + 1));
-  if (sub.includes(".")) return null;
-  return isValidSlug(sub) ? sub : null;
+/** The property slug an API request names, or null. */
+export function resolvePropertySlug(request: Request): string | null {
+  const fromHeader = request.headers.get("x-velty-property")?.trim().toLowerCase() ?? "";
+  if (isValidSlug(fromHeader)) return fromHeader;
+  const fromQuery = new URL(request.url).searchParams.get("property")?.trim().toLowerCase() ?? "";
+  return isValidSlug(fromQuery) ? fromQuery : null;
 }
 
-function isDevHost(host: string): boolean {
-  const h = stripPort(host.toLowerCase());
-  return h === "localhost" || h === "127.0.0.1" || h.endsWith(".pages.dev");
+export const STAFF_SECTIONS = ["frontdesk", "housekeeping", "setup", "chat", "files", "reports", "billing"] as const;
+export type StaffSection = (typeof STAFF_SECTIONS)[number];
+
+export type Route =
+  | { kind: "landing" }
+  | { kind: "login" }
+  | { kind: "staff"; section: StaffSection }
+  | { kind: "portal"; slug: string }
+  | { kind: "wifi"; slug: string }
+  | { kind: "not_found" };
+
+/** Which screen a browser path shows. */
+export function parseRoute(pathname: string): Route {
+  const parts = pathname.split("/").filter(Boolean).map((p) => decodeURIComponent(p).toLowerCase());
+  if (parts.length === 0) return { kind: "landing" };
+  if (parts[0] === "login" && parts.length === 1) return { kind: "login" };
+  if (parts[0] === "frontdesk") {
+    if (parts.length === 1) return { kind: "staff", section: "frontdesk" };
+    const section = parts[1] as StaffSection;
+    return parts.length === 2 && section !== "frontdesk" && STAFF_SECTIONS.includes(section)
+      ? { kind: "staff", section }
+      : { kind: "not_found" };
+  }
+  if (isValidSlug(parts[0])) {
+    if (parts.length === 1) return { kind: "portal", slug: parts[0] };
+    if (parts.length === 2 && parts[1] === "wifi") return { kind: "wifi", slug: parts[0] };
+  }
+  return { kind: "not_found" };
 }
 
-/** The property slug a request is for, or null for the bare platform host. */
-export function resolvePropertySlug(request: Request, rootDomain = "veltysolutions.com"): string | null {
-  const url = new URL(request.url);
-  const host = request.headers.get("host") ?? url.host;
-  const fromHost = slugFromHost(host, rootDomain) ?? slugFromHost(host, "localhost");
-  if (fromHost) return fromHost;
-  const param = url.searchParams.get("property")?.toLowerCase() ?? "";
-  return isDevHost(host) && isValidSlug(param) ? param : null;
+/** Browser path for a staff section. */
+export function staffPath(section: StaffSection): string {
+  return section === "frontdesk" ? "/frontdesk" : `/frontdesk/${section}`;
 }

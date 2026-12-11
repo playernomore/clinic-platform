@@ -50,8 +50,8 @@ export function useChatOverview(supabase: SupabaseClient, propertyId: string) {
     fetchRows().then(apply);
     const channel = supabase
       .channel(topic(`chat-overview-${propertyId}`))
-      .on("postgres_changes", { event: "*", schema: "public", table: "chat_messages", filter: `property_id=eq.${propertyId}` }, refresh)
-      .on("postgres_changes", { event: "*", schema: "public", table: "chat_channels", filter: `property_id=eq.${propertyId}` }, refresh)
+      .on("postgres_changes", { event: "*", schema: "hotel", table: "chat_messages", filter: `property_id=eq.${propertyId}` }, refresh)
+      .on("postgres_changes", { event: "*", schema: "hotel", table: "chat_channels", filter: `property_id=eq.${propertyId}` }, refresh)
       .subscribe();
     return () => {
       void supabase.removeChannel(channel);
@@ -122,7 +122,7 @@ export function useChatMessages(supabase: SupabaseClient, channelId: string, onR
     fetchPage().then(apply);
     const channel = supabase
       .channel(topic(`chat-${channelId}`))
-      .on("postgres_changes", { event: "*", schema: "public", table: "chat_messages", filter: `channel_id=eq.${channelId}` }, refresh)
+      .on("postgres_changes", { event: "*", schema: "hotel", table: "chat_messages", filter: `channel_id=eq.${channelId}` }, refresh)
       .subscribe();
     return () => {
       void supabase.removeChannel(channel);

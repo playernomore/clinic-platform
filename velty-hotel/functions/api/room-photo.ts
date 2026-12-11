@@ -38,7 +38,7 @@ export const onRequestPost: PagesHandler = async ({ request, env }) => {
 
   const db = serviceClient(env);
   const { data: reserved } = await db.rpc("reserve_storage", { p_property_id: property.id, p_bytes: bytes.byteLength });
-  if (reserved !== true) return error("This property's storage is full.", 507);
+  if (reserved !== true) return error("Your package's storage is full. Delete old files or upgrade your package.", 507);
 
   const key = `properties/${property.id}/photos/${crypto.randomUUID()}.${kind.ext}`;
   const release = async () => {

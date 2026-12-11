@@ -140,7 +140,12 @@ function Shell({ payload, children }: { payload: PropertyPayload; children: Reac
         </div>
       </header>
       <main className="mx-auto -mt-10 max-w-4xl px-4 pb-16">{children}</main>
-      <footer className="pb-8 text-center text-xs text-stone-400">Powered by VELTY Hotel</footer>
+      <footer className="pb-8 text-center text-xs text-stone-400">
+        Powered by{" "}
+        <a href="https://veltysolutions.com" className="hover:underline" rel="noopener">
+          VELTY Solutions
+        </a>
+      </footer>
     </div>
   );
 }

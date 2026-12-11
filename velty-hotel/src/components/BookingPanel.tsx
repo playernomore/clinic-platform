@@ -4,6 +4,8 @@ import { apiUrl, rpcMessage, type Booking, type FolioCharge } from "../lib/api";
 import { formatDay, manilaToday } from "../lib/dates";
 import { formatPeso, round2 } from "../lib/pricing";
 import { STATUS_STYLE } from "../lib/status";
+import { bookingAckLines, folioSlipLines, type FolioSummary, type SlipWidth } from "../print/folioText";
+import { printSlip } from "../print/printSlip";
 import { ScPwdCalculator } from "./ScPwdCalculator";
 import { WifiCard } from "./WifiCard";
 import type { StaffContext } from "./StaffGate";
@@ -23,6 +25,7 @@ const CHARGE_TYPES: Array<{ value: FolioCharge["charge_type"]; label: string }> 
   { value: "minibar", label: "Minibar" },
   { value: "restaurant", label: "Restaurant" },
   { value: "damage_deposit", label: "Damage deposit" },
+  { value: "other", label: "Other" },
 ];
 
 /** Folio for one booking: Verify Deposit, Check-In, Add Room Charge, SC/PWD, Check-Out. */
@@ -39,7 +42,6 @@ export function BookingPanel({ ctx, booking, roomNumber, roomTypeName, onClose, 
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [receiptUrl, setReceiptUrl] = useState<string | null>(null);
-  const [idUrl, setIdUrl] = useState<string | null>(null);
 
   const fetchCharges = useCallback(async () => {
     const { data } = await supabase.from("folio_charges").select("*").eq("booking_id", booking.id).order("created_at");
@@ -54,9 +56,6 @@ export function BookingPanel({ ctx, booking, roomNumber, roomTypeName, onClose, 
   useEffect(() => () => {
     if (receiptUrl) URL.revokeObjectURL(receiptUrl);
   }, [receiptUrl]);
-  useEffect(() => () => {
-    if (idUrl) URL.revokeObjectURL(idUrl);
-  }, [idUrl]);
 
   const net = Number(booking.net_total ?? booking.gross_room_total ?? 0);
   const extras = round2(charges.reduce((s, c) => s + Number(c.amount), 0));
@@ -93,27 +92,6 @@ export function BookingPanel({ ctx, booking, roomNumber, roomTypeName, onClose, 
   async function viewReceipt() {
     const url = await openPrivateFile(booking.deposit_receipt_r2_key);
     if (url) setReceiptUrl(url);
-  }
-
-  async function uploadGuestId(file: File) {
-    setBusy(true);
-    setError(null);
-    const body = new FormData();
-    body.set("booking_id", booking.id);
-    body.set("file", file);
-    const res = await fetch(apiUrl("/api/guest-id"), {
-      method: "POST",
-      headers: { authorization: `Bearer ${session.access_token}` },
-      body,
-    });
-    setBusy(false);
-    if (!res.ok) {
-      const data = (await res.json().catch(() => ({}))) as { error?: string };
-      setError(data.error ?? "Couldn't upload the ID.");
-      return;
-    }
-    setIdUrl(null);
-    await onChanged();
   }
 
   const status = STATUS_STYLE[booking.status];
@@ -162,11 +140,6 @@ export function BookingPanel({ ctx, booking, roomNumber, roomTypeName, onClose, 
         </a>
       )}
 
-      {booking.status !== "cancelled" && ctx.role !== "housekeeping" && (
-        <GuestId busy={busy} hasId={!!booking.guest_id_r2_key} idUrl={idUrl}
-          onView={async () => setIdUrl(await openPrivateFile(booking.guest_id_r2_key))} onUpload={uploadGuestId} />
-      )}
-
       {booking.status === "confirmed" && (
         <button className="btn-primary w-full" disabled={busy || !canCheckIn} onClick={() => run("check_in_booking", { p_booking_id: booking.id })}>
           {canCheckIn ? "Check-In" : `Check-in opens ${formatDay(booking.check_in_date)}`}
@@ -184,11 +157,18 @@ export function BookingPanel({ ctx, booking, roomNumber, roomTypeName, onClose, 
 
       {["pending_deposit", "confirmed", "checked_in"].includes(booking.status) && Number(booking.gross_room_total) > 0 && (
         <ScPwdCalculator booking={booking} vatRegistered={property.is_vat_registered} busy={busy}
-          onApply={(count, ids) => run("apply_sc_pwd_discount", { p_booking_id: booking.id, p_sc_pwd_count: count, p_ids: ids })} />
+          supabase={supabase}
+          onApply={(count, entries) => run("apply_sc_pwd_discount", { p_booking_id: booking.id, p_sc_pwd_count: count, p_ids: entries })} />
       )}
 
       {booking.status === "checked_in" && (
-        <CheckOut busy={busy} balance={balance} onCheckOut={(payment) => run("check_out_booking", { p_booking_id: booking.id, p_payment: payment })} />
+        <CheckOut busy={busy} balance={balance} onCheckOut={(payment, method, reference, birRef) => run("check_out_booking", {
+          p_booking_id: booking.id, p_payment: payment, p_method: method, p_reference: reference || null, p_bir_invoice_ref: birRef,
+        })} />
+      )}
+
+      {booking.status !== "cancelled" && ctx.role !== "housekeeping" && (
+        <PrintSlips supabase={supabase} bookingId={booking.id} settled={booking.status === "checked_out"} onError={setError} />
       )}
 
       {(booking.status === "pending_deposit" || booking.status === "confirmed") && (
@@ -257,51 +237,87 @@ function AddCharge({ busy, onAdd }: { busy: boolean; onAdd: (description: string
   );
 }
 
-function CheckOut({ busy, balance, onCheckOut }: { busy: boolean; balance: number; onCheckOut: (payment: number) => void }) {
+const PAY_METHODS = [
+  { value: "cash", label: "Cash" }, { value: "gcash", label: "GCash" }, { value: "qr_ph", label: "QR Ph" },
+  { value: "maya", label: "Maya" }, { value: "card", label: "Card" }, { value: "bank", label: "Bank transfer" },
+];
+
+/**
+ * Check-out settles the folio: the balance must be fully paid and the
+ * hotel's Manual BIR Sales Invoice number entered (VELTY does not issue it).
+ */
+function CheckOut({ busy, balance, onCheckOut }: {
+  busy: boolean; balance: number; onCheckOut: (payment: number, method: string, reference: string, birRef: string) => void;
+}) {
   const [payment, setPayment] = useState(String(Math.max(balance, 0)));
+  const [method, setMethod] = useState("cash");
+  const [reference, setReference] = useState("");
+  const [birRef, setBirRef] = useState("");
   const remaining = round2(balance - Number(payment || 0));
+  const amountOk = !Number.isNaN(Number(payment)) && Number(payment) >= 0;
   return (
     <div className="space-y-2 rounded-lg bg-brand-50 p-3">
-      <label className="label" htmlFor="co-pay">Payment collected at check-out</label>
-      <input id="co-pay" className="input" inputMode="decimal" value={payment} onChange={(e) => setPayment(e.target.value)} />
-      {remaining > 0 && <p className="text-xs text-red-700">{formatPeso(remaining)} will remain unpaid.</p>}
-      <button className="btn-primary w-full" disabled={busy || Number(payment) < 0 || Number.isNaN(Number(payment))}
-        onClick={() => onCheckOut(Number(payment || 0))}>
-        Check-Out (room goes to housekeeping)
+      <p className="text-sm font-semibold">Check-Out</p>
+      <label className="label" htmlFor="co-pay">Payment collected now</label>
+      <div className="grid grid-cols-2 gap-2">
+        <input id="co-pay" className="input" inputMode="decimal" value={payment} onChange={(e) => setPayment(e.target.value)} />
+        <select className="input" value={method} onChange={(e) => setMethod(e.target.value)} aria-label="Payment method">
+          {PAY_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+        </select>
+      </div>
+      {method !== "cash" && Number(payment) > 0 && (
+        <input className="input" placeholder="Reference number (optional)" maxLength={80} value={reference} onChange={(e) => setReference(e.target.value)} aria-label="Payment reference" />
+      )}
+      {remaining > 0 && <p className="text-xs text-red-700">{formatPeso(remaining)} still due: collect it all to check out.</p>}
+      <label className="label" htmlFor="co-bir">Manual BIR Sales Invoice Ref #</label>
+      <input id="co-bir" className="input font-mono uppercase" placeholder="e.g. 0001234" maxLength={40} value={birRef} onChange={(e) => setBirRef(e.target.value)} />
+      <p className="text-xs text-stone-500">Write the BIR Sales Invoice from your booklet first, then type its number here.</p>
+      <button className="btn-primary w-full" disabled={busy || !amountOk || remaining > 0 || birRef.trim().length === 0}
+        onClick={() => onCheckOut(Number(payment || 0), method, reference.trim(), birRef.trim())}>
+        Settle folio &amp; check out (room goes to housekeeping)
       </button>
     </div>
   );
 }
 
-function GuestId({ busy, hasId, idUrl, onView, onUpload }: {
-  busy: boolean;
-  hasId: boolean;
-  idUrl: string | null;
-  onView: () => void;
-  onUpload: (file: File) => void;
+/** Guest Folio Summary and booking slip on 58mm / 80mm thermal paper or A4. */
+function PrintSlips({ supabase, bookingId, settled, onError }: {
+  supabase: StaffContext["supabase"]; bookingId: string; settled: boolean; onError: (message: string | null) => void;
 }) {
+  const [width, setWidth] = useState<SlipWidth>(() => (localStorage.getItem("velty.hotel.slip") as SlipWidth | null) ?? "80");
+  const [busy, setBusy] = useState(false);
+
+  async function print(kind: "folio" | "ack") {
+    setBusy(true);
+    onError(null);
+    const { data, error } = await supabase.rpc("folio_summary", { p_booking_id: bookingId });
+    setBusy(false);
+    if (error || !data) {
+      onError(rpcMessage(error));
+      return;
+    }
+    const summary = data as FolioSummary;
+    const lines = kind === "folio" ? folioSlipLines(summary, width) : bookingAckLines(summary, width);
+    const title = `${kind === "folio" ? "Folio" : "Booking"} ${summary.booking.code ?? ""}`;
+    if (!printSlip(title, lines, width)) onError("Allow pop-ups for this site to print.");
+  }
+
   return (
     <div className="space-y-2 rounded-lg ring-1 ring-stone-200 p-3">
-      <p className="text-sm font-semibold">Guest ID {hasId ? "· on file" : ""}</p>
-      <p className="text-xs text-stone-500">Valid ID, or the OSCA / PWD card for the discount. Stored privately; only the front desk can open it.</p>
-      <div className="flex gap-2">
-        {hasId && <button className="btn-secondary flex-1" onClick={onView} disabled={busy}>View ID</button>}
-        <label className={`btn-secondary flex-1 cursor-pointer ${busy ? "pointer-events-none opacity-50" : ""}`}>
-          {hasId ? "Replace photo" : "Take / upload photo"}
-          <input type="file" accept="image/jpeg,image/png,image/webp,image/heic" capture="environment" className="sr-only"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              e.target.value = "";
-              if (file) onUpload(file);
-            }} />
-        </label>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-sm font-semibold">Print</p>
+        <select className="input w-auto py-1 text-sm" value={width} aria-label="Paper size"
+          onChange={(e) => { setWidth(e.target.value as SlipWidth); localStorage.setItem("velty.hotel.slip", e.target.value); }}>
+          <option value="58">58mm slip</option>
+          <option value="80">80mm slip</option>
+          <option value="a4">A4</option>
+        </select>
       </div>
-      {idUrl && (
-        <a href={idUrl} target="_blank" rel="noreferrer">
-          {/* eslint-disable-next-line @next/next/no-img-element -- root repo lint; this is a Vite app */}
-          <img src={idUrl} alt="Guest ID" className="max-h-64 w-full rounded-lg object-contain ring-1 ring-stone-200" />
-        </a>
-      )}
+      <div className="flex gap-2">
+        <button className="btn-secondary flex-1" disabled={busy} onClick={() => print("folio")}>Guest folio summary</button>
+        {!settled && <button className="btn-secondary flex-1" disabled={busy} onClick={() => print("ack")}>Booking slip</button>}
+      </div>
+      <p className="text-xs text-stone-500">Slips are marked &quot;Not an official receipt&quot;. Issue the BIR Sales Invoice from your own booklet.</p>
     </div>
   );
 }

@@ -1,5 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
+import { currentPropertySlug } from "./tenancy";
+
 export type PropertyType = "hotel" | "resort" | "transient";
 export type HousekeepingStatus = "clean" | "dirty" | "inspecting" | "maintenance";
 export type BookingStatus = "pending_deposit" | "confirmed" | "checked_in" | "checked_out" | "cancelled";
@@ -24,8 +26,24 @@ export type Property = {
   deposit_percent: number;
   payment_instructions: string | null;
   is_vat_registered: boolean;
+  /** From the tenant's package; same values as entitlements.ical_sync / dot_reports. */
   has_ical_sync: boolean;
   has_dot_reports: boolean;
+  entitlements: Entitlements;
+};
+
+/** Package limits and features (VELTY Admin core, via hotel.property_entitlements). */
+export type Entitlements = {
+  tier: "A" | "B" | "C";
+  status: "trial" | "active" | "grace" | "suspended";
+  can_write: boolean;
+  max_rooms: number;
+  max_desk_seats: number | null;
+  ical_sync: boolean;
+  dot_reports: boolean;
+  lgu_reports: boolean;
+  folio_dine_sync: boolean;
+  drive_backup: "none" | "daily" | "realtime";
 };
 
 export type RoomType = {
@@ -65,11 +83,9 @@ export type Booking = {
   adults: number;
   children: number;
   sc_pwd_count: number;
-  osca_pwd_ids: string[] | null;
   source: BookingSource;
   status: BookingStatus;
   deposit_receipt_r2_key: string | null;
-  guest_id_r2_key: string | null;
   gross_room_total: number | null;
   vat_exempt_deduction: number | null;
   sc_pwd_discount: number | null;
@@ -83,7 +99,7 @@ export type FolioCharge = {
   booking_id: string;
   description: string;
   amount: number;
-  charge_type: "extra_pax" | "minibar" | "restaurant" | "damage_deposit";
+  charge_type: "extra_pax" | "minibar" | "restaurant" | "damage_deposit" | "dine" | "other";
   created_at: string;
 };
 
@@ -95,23 +111,34 @@ export type PropertyPayload = {
   turnstileSiteKey: string | null;
 };
 
-/** Keeps `?property=` (local dev / previews) on API calls. */
-export function apiUrl(path: string): string {
-  const property = new URLSearchParams(window.location.search).get("property");
-  if (!property) return path;
-  return `${path}${path.includes("?") ? "&" : "?"}property=${encodeURIComponent(property)}`;
+export type PublicConfig = Pick<PropertyPayload, "supabase" | "turnstileSiteKey">;
+
+/** API path with the current property (from the page path or the staff pick). */
+export function apiUrl(path: string, slug: string | null = currentPropertySlug()): string {
+  if (!slug) return path;
+  return `${path}${path.includes("?") ? "&" : "?"}property=${encodeURIComponent(slug)}`;
 }
 
-export async function fetchProperty(): Promise<PropertyPayload | null> {
-  const res = await fetch(apiUrl("/api/property"));
+export async function fetchProperty(slug: string): Promise<PropertyPayload | null> {
+  const res = await fetch(apiUrl("/api/property", slug));
   if (res.status === 404) return null;
   if (!res.ok) throw new Error("Could not load this property.");
   return (await res.json()) as PropertyPayload;
 }
 
+export async function fetchConfig(): Promise<PublicConfig> {
+  const res = await fetch("/api/config");
+  if (!res.ok) throw new Error("Could not reach VELTY Hotel.");
+  return (await res.json()) as PublicConfig;
+}
+
 let client: SupabaseClient | null = null;
+/** Browser client on the `hotel` schema (RLS applies). */
 export function getSupabase(config: PropertyPayload["supabase"]): SupabaseClient {
-  client ??= createClient(config.url, config.anonKey, { auth: { persistSession: true } });
+  client ??= createClient(config.url, config.anonKey, {
+    auth: { persistSession: true },
+    db: { schema: "hotel" },
+  }) as unknown as SupabaseClient;
   return client;
 }
 
@@ -122,12 +149,20 @@ const RPC_MESSAGES: Record<string, string> = {
   room_unavailable: "That room is already taken for some of these dates.",
   too_early: "Check-in opens on the arrival date.",
   invalid_amount: "Enter a valid amount.",
-  ids_required: "Enter one OSCA / PWD ID number per discounted guest.",
+  ids_required: "Enter the name, ID type and OSCA / PWD ID number of each discounted guest.",
+  bir_invoice_ref_required: "Enter the Manual BIR Sales Invoice number you issued.",
+  bir_invoice_ref_used: "That BIR Sales Invoice number is already on another folio.",
+  balance_due: "The folio still has a balance. Collect the full amount before check-out.",
+  folio_closed: "This folio is already settled.",
+  invalid_method: "Choose how the guest paid.",
+  subscription_suspended: "Your VELTY Hotel subscription is suspended. The owner can renew it under Billing.",
+  room_limit_reached: "Your package's room limit is reached. Upgrade or add +10 Extra Rooms under Billing.",
+  seat_limit_reached: "Package A includes 2 front-desk seats. Upgrade to add more staff.",
   invalid_guest_count: "Senior Citizen / PWD guests can't exceed total guests.",
   over_capacity: "Too many guests for this room.",
   invalid_name: "Enter the guest's name.",
   invalid_dates: "Check the dates.",
-  addon_required: "DOT reports are not switched on for this property.",
+  addon_required: "DOT reports are not in your package. Add DOT Tourism Reports (+₱290/mo) or move to Package C under Billing.",
 };
 export function rpcMessage(error: { message?: string } | null | undefined): string {
   return (error?.message && RPC_MESSAGES[error.message]) || error?.message || "Something went wrong.";
