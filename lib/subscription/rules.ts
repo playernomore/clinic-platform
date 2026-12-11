@@ -88,6 +88,32 @@ export function manilaDateKey(date: Date): string {
   return date.toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
 }
 
+/**
+ * Trial reminder emails: day 7, day 12 and the last day of the 14-day trial.
+ * Counted in Manila calendar days, with the sign-up day as day 1, so the end
+ * date is day 15: day 7 = 8 days left, day 12 = 3, the last day = 1 (or 0
+ * when the trial ends later today). Only the latest reminder that is due is
+ * sent, each once per trial end date, so a missed run never sends two at once
+ * and an extended trial gets its reminders again.
+ */
+export type TrialReminderStage = "day7" | "day12" | "last";
+
+export const TRIAL_REMINDER_DAYS_LEFT: Record<TrialReminderStage, number> = { day7: 8, day12: 3, last: 1 };
+
+/** Whole Manila calendar days from today to the date of `date` (0 = today). */
+export function manilaDaysUntil(date: Date, now: Date): number {
+  return Math.round((Date.parse(manilaDateKey(date)) - Date.parse(manilaDateKey(now))) / DAY_MS);
+}
+
+export function trialReminderDue(endsAt: Date, now: Date): { stage: TrialReminderStage; daysLeft: number } | null {
+  if (!(endsAt.getTime() > now.getTime())) return null;
+  const daysLeft = Math.max(0, manilaDaysUntil(endsAt, now));
+  if (daysLeft <= TRIAL_REMINDER_DAYS_LEFT.last) return { stage: "last", daysLeft };
+  if (daysLeft <= TRIAL_REMINDER_DAYS_LEFT.day12) return { stage: "day12", daysLeft };
+  if (daysLeft <= TRIAL_REMINDER_DAYS_LEFT.day7) return { stage: "day7", daysLeft };
+  return null;
+}
+
 export function formatPhp(amount: number): string {
   return `₱${amount.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }

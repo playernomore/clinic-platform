@@ -1,7 +1,7 @@
 import { PLANS } from "@/lib/plans";
 import type { BillingCycle, PlanTier } from "@/types/database";
 import { LETTERHEAD, type EmailContent } from "./email-template";
-import { formatManilaDay, formatPhp, methodLabel, type LineItem } from "./rules";
+import { formatManilaDay, formatPhp, methodLabel, type LineItem, type TrialReminderStage } from "./rules";
 
 /**
  * The words of each billing email (024). Pure: lib/subscription/notify.ts
@@ -28,15 +28,64 @@ export function welcomeEmail(clinic: Clinic, trialEndsAt: Date, appUrl: string):
   };
 }
 
-export function trialEndingEmail(clinic: Clinic, endsAt: Date, daysLeft: number, appUrl: string): EmailContent {
+/** How to pay, in one line: online checkout once PayMongo is on, otherwise VELTY records the payment by hand. */
+export function howToPay(online: boolean): string {
+  return online
+    ? "Pay in a minute by GCash, Maya, card, QR Ph or online banking."
+    : "Open Subscription to see your price, then email billing@veltysolutions.com and we send GCash and bank transfer details. Your plan switches on as soon as we record your payment.";
+}
+
+function daysText(days: number): string {
+  return `${days} day${days === 1 ? "" : "s"}`;
+}
+
+/** Day 7, day 12 and last-day trial reminders (lifecycle.ts, trialReminderDue). */
+export function trialEndingEmail(
+  clinic: Clinic,
+  stage: TrialReminderStage,
+  daysLeft: number,
+  endsAt: Date,
+  appUrl: string,
+  online: boolean,
+): EmailContent {
+  const end = formatManilaDay(endsAt);
+  const button = { kind: "button" as const, label: "Subscribe now", href: `${appUrl}/app/subscription` };
+  const note = { kind: "note" as const, text: "Paying early never costs you trial days: your paid period starts when the trial ends." };
+  if (stage === "day7") {
+    return {
+      subject: `${daysText(daysLeft)} left on your VELTYCare free trial`,
+      heading: "How is your first week going?",
+      blocks: [
+        { kind: "p", text: `${clinic.name} is one week into the free trial of ${packageName(clinic.plan_tier)}. You have ${daysText(daysLeft)} left, until ${end}.` },
+        { kind: "p", text: "To get the most from the rest of it: share your booking link with patients, turn on appointment reminders, and have your staff run the queue from their own logins." },
+        { kind: "p", text: `Ready to keep it? ${howToPay(online)}` },
+        button,
+        note,
+      ],
+    };
+  }
+  if (stage === "day12") {
+    return {
+      subject: `Your VELTYCare free trial ends in ${daysText(daysLeft)}`,
+      heading: `${daysText(daysLeft)} left on your free trial`,
+      blocks: [
+        { kind: "p", text: `${clinic.name}'s free trial of ${packageName(clinic.plan_tier)} ends on ${end}.` },
+        { kind: "p", text: "Subscribe now to keep your website, online booking and patient records running without a break." },
+        { kind: "p", text: howToPay(online) },
+        button,
+        note,
+      ],
+    };
+  }
+  const when = daysLeft <= 0 ? "today" : "tomorrow";
   return {
-    subject: `Your VELTYCare trial ends in ${daysLeft} day${daysLeft === 1 ? "" : "s"}`,
-    heading: `${daysLeft} day${daysLeft === 1 ? "" : "s"} left on your free trial`,
+    subject: daysLeft <= 0 ? "Your VELTYCare free trial ends today" : "Last day of your VELTYCare free trial",
+    heading: daysLeft <= 0 ? "Your free trial ends today" : "Last day of your free trial",
     blocks: [
-      { kind: "p", text: `${clinic.name}'s free trial of ${packageName(clinic.plan_tier)} ends on ${formatManilaDay(endsAt)}.` },
-      { kind: "p", text: "Subscribe now to keep your website, online booking and patient records running without a break. Pay by GCash, Maya, card, QR Ph or online banking." },
-      { kind: "button", label: "Subscribe now", href: `${appUrl}/app/subscription` },
-      { kind: "note", text: "Paying early never costs you trial days: your paid period starts when the trial ends." },
+      { kind: "p", text: `${clinic.name}'s free trial ends ${when}, ${end}.` },
+      { kind: "p", text: "After that you get 7 days of grace, then your website and online booking turn off and new patients or records can't be added. Subscribe today and nothing changes for your clinic or your patients." },
+      { kind: "p", text: howToPay(online) },
+      button,
     ],
   };
 }
