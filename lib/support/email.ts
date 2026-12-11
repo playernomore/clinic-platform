@@ -37,7 +37,7 @@ export function customerTicketUrl(ticket: Pick<SupportTicketRow, "id" | "product
   if (ticket.product === "erp") {
     // A single-page app with hash routes.
     const erp = process.env.VELTY_ERP_APP_URL || "https://business.veltysolutions.com";
-    return `${erp.replace(/\/+$/, "")}/#/settings/support/${ticket.id}`;
+    return `${erp.replace(/\/+$/, "")}/#/support/${ticket.id}`;
   }
   const base =
     ticket.product === "studio"
