@@ -1,6 +1,6 @@
 /**
  * The look of every VELTY billing email and the emailed receipt (024).
- * Matches the VELTY stationery set (letterhead, receipts): navy ink, one blue, Inter.
+ * Matches the VELTY stationery set (letterhead, receipts): black and white with Geist, like the apps.
  * Restyle here only: colours, font, logo text and footer are the tokens
  * below, and every email goes through renderEmail(). Email clients need
  * inline styles and tables, so this is plain HTML, not React.
@@ -15,13 +15,13 @@ export const LETTERHEAD = {
   website: "veltysolutions.com",
   /** Same logo file as the email signature and stationery (website /brand/). */
   logoUrl: "https://veltysolutions.com/brand/velty-email-logo.png",
-  font: "Inter, 'Segoe UI', Helvetica, Arial, sans-serif",
-  blue: "#1d4ed8",
-  blueDark: "#0b3a9e",
-  blueSoft: "#f6f8fc",
-  ink: "#0b1b3f",
-  muted: "#4b5b7c",
-  line: "#dde5f3",
+  font: "Geist, Inter, 'Segoe UI', Helvetica, Arial, sans-serif",
+  blue: "#171717",
+  blueDark: "#000000",
+  blueSoft: "#fafafa",
+  ink: "#0a0a0a",
+  muted: "#737373",
+  line: "#e5e5e5",
   white: "#ffffff",
   /** Not a BIR official receipt until VELTY Solutions is BIR-registered and has an ATP. */
   receiptTitle: "Acknowledgement Receipt",
