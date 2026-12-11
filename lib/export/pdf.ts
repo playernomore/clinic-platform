@@ -39,8 +39,8 @@ class Writer {
   static async create(title: string, footer: string) {
     const doc = await PDFDocument.create();
     doc.setTitle(title);
-    doc.setProducer("VELTYCare");
-    doc.setCreator("VELTYCare");
+    doc.setProducer("VELTY Care");
+    doc.setCreator("VELTY Care");
     const writer = new Writer(doc, footer);
     writer.font = await doc.embedFont(StandardFonts.Helvetica);
     writer.bold = await doc.embedFont(StandardFonts.HelveticaBold);

@@ -60,4 +60,4 @@ export function formatTrialDate(date: Date): string {
 
 export const TRIAL_ENDED_ERROR = "trial_ended";
 export const TRIAL_ENDED_MESSAGE =
-  "Your free trial has ended, so new patients, visits and records can't be added. Contact VELTYCare to subscribe.";
+  "Your free trial has ended, so new patients, visits and records can't be added. Contact VELTY Care to subscribe.";

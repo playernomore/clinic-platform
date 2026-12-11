@@ -21,7 +21,7 @@ export default function ClinicAppLayout({ children }: LayoutProps<"/app">) {
       <header className="border-b">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-1 px-4 py-2 sm:px-6 sm:py-3">
           <Link href="/app" className="order-1 font-bold">
-            VELTYCare
+            VELTY Care
           </Link>
           <div className="order-3 w-full sm:order-2 sm:w-auto">
             <Suspense fallback={<AppNavFallback />}>

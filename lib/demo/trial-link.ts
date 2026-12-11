@@ -7,7 +7,7 @@ import type { PlanTier } from "@/types/database";
  * NEXT_PUBLIC_TRIAL_SIGNUP_URL overrides it (e.g. for a staging app).
  */
 export const TRIAL_SIGNUP_URL =
-  process.env.NEXT_PUBLIC_TRIAL_SIGNUP_URL || "https://veltycare.veltysolutions.com/signup";
+  process.env.NEXT_PUBLIC_TRIAL_SIGNUP_URL || "https://care.veltysolutions.com/signup";
 
 /** Sign-up link with the package preselected (the signup page reads ?package=A|B|C). */
 export function trialSignupHref(tier?: PlanTier | null): string {

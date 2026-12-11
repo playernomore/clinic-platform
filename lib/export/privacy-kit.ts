@@ -202,7 +202,7 @@ export async function renderPrivacyNotice(input: PrivacyKitInput): Promise<Uint8
     "Our doctors and staff, only as their work needs. Every time a record is opened, edited, printed or downloaded, it is logged.",
     "Laboratories, specialists, HMOs and PhilHealth, when needed for your care or a claim you ask for.",
     "Government agencies, when the law requires it.",
-    "VELTY Solutions, which runs our clinic system (VELTYCare) for us under a Data Processing Agreement and may not use your data for anything else.",
+    "VELTY Solutions, which runs our clinic system (VELTY Care) for us under a Data Processing Agreement and may not use your data for anything else.",
   ]);
   w.para("We do not sell your personal information.");
 
@@ -238,7 +238,7 @@ export async function renderDataProcessingAgreement(input: PrivacyKitInput): Pro
 
   w.heading("1. Subject matter and duration");
   w.para(
-    "The Processor provides the VELTYCare clinic system (website and online booking, queue, patient charts, documents, billing and related add-ons) to the Clinic. This Agreement lasts for as long as the Clinic subscribes, and the confidentiality and return-or-deletion terms survive its end.",
+    "The Processor provides the VELTY Care clinic system (website and online booking, queue, patient charts, documents, billing and related add-ons) to the Clinic. This Agreement lasts for as long as the Clinic subscribes, and the confidentiality and return-or-deletion terms survive its end.",
   );
 
   w.heading("2. Data and data subjects");

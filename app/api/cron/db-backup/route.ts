@@ -5,7 +5,7 @@ import { runDatabaseBackup } from "@/lib/backup/database-export";
 export const maxDuration = 300;
 
 /**
- * Nightly VELTYCare database backup to Cloudflare R2 (lib/backup/database-export.ts),
+ * Nightly VELTY Care database backup to Cloudflare R2 (lib/backup/database-export.ts),
  * called by the Worker's cron trigger (worker.ts) with `Authorization: Bearer $CRON_SECRET`.
  * Then the Business Management App's database (erp/), when ERP_SUPABASE_* are set.
  */

@@ -206,7 +206,7 @@ function LockedPreview() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2 text-sm text-muted-foreground">
-            <p>Ask your VELTYCare account manager to turn it on.</p>
+            <p>Ask your VELTY Care account manager to turn it on.</p>
             <p className="text-xs">The numbers behind this card are a sample, not your clinic&apos;s data.</p>
           </CardContent>
         </Card>

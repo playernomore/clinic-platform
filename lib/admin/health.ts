@@ -29,10 +29,10 @@ const TIMEOUT_MS = 8000;
 
 /** Public addresses watched on the Health page. */
 export const WATCHED_SITES: { name: string; url: string }[] = [
-  { name: "VELTYCare app", url: "https://veltycare.veltysolutions.com/login" },
+  { name: "VELTY Care app", url: "https://care.veltysolutions.com/login" },
   { name: "VELTYStudio app", url: "https://veltystudio.veltysolutions.com/login" },
   { name: "VELTY ERP app", url: "https://business.veltysolutions.com/" },
-  { name: "VELTYCare demo", url: "https://demo.care.veltysolutions.com/" },
+  { name: "VELTY Care demo", url: "https://demo.care.veltysolutions.com/" },
   { name: "VELTYStudio demo", url: "https://demo.studio.veltysolutions.com/" },
   { name: "VELTY Solutions website", url: "https://veltysolutions.com/" },
   { name: "Status page", url: "https://status.veltysolutions.com/" },
@@ -67,7 +67,7 @@ async function checkSite(site: { name: string; url: string }): Promise<HealthChe
 }
 
 async function checkCareDatabase(admin: PlatformAdmin): Promise<HealthCheck> {
-  const name = "VELTYCare database";
+  const name = "VELTY Care database";
   if (admin.mode === "demo") return { group: "Connections", name, detail: "Demo mode: in-memory data", state: "off" };
   const started = Date.now();
   try {
@@ -151,7 +151,7 @@ async function backupChecks(admin: PlatformAdmin): Promise<HealthCheck[]> {
     return [{ group: "Backups", name: "Database backups (R2)", detail: "Not set up: create the R2 bucket velty-backups and redeploy", state: "off" }];
   }
   const products: [BackupProduct, string][] = [
-    ["care", "VELTYCare database"],
+    ["care", "VELTY Care database"],
     ["studio", "VELTYStudio database"],
     ...(isErpConnected() ? ([["erp", "Business Management App database"]] as [BackupProduct, string][]) : []),
   ];

@@ -65,7 +65,7 @@ async function Privacy() {
           <Doc
             href="/api/privacy/dpa"
             title="Data Processing Agreement"
-            text="Between your clinic and VELTY Solutions, which runs VELTYCare for you. Sign two copies; keep one."
+            text="Between your clinic and VELTY Solutions, which runs VELTY Care for you. Sign two copies; keep one."
             ready={!!dpo}
           />
         </CardContent>

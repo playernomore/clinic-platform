@@ -285,7 +285,7 @@ function seedClinic(clinicId: string, now: Date): ClinicState {
     const bytes = placeholderPdf([
       title,
       `${tenant.name} (demo)`,
-      "Fictional sample record for the VELTYCare sales demo.",
+      "Fictional sample record for the VELTY Care sales demo.",
       "No real patient data.",
     ]);
     files.set(path, { bytes, mime: "application/pdf" });

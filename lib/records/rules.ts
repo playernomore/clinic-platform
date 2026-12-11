@@ -103,7 +103,7 @@ export function uploadErrorMessage(reason: UploadErrorReason, maxBytes: number =
     case "over_quota":
       return "Your clinic's record storage is full. Upgrade your package or remove old files.";
     case "trial_ended":
-      return "Your free trial has ended, so new files can't be added. Contact VELTYCare to subscribe.";
+      return "Your free trial has ended, so new files can't be added. Contact VELTY Care to subscribe.";
     case "not_found":
       return "That patient could not be found.";
     case "invalid_title":

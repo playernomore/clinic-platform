@@ -25,14 +25,14 @@ import { subscriptionQuote, type AddonCharge, type LineItem } from "./rules";
 import { addonPrice, getPriceList } from "@/lib/prices";
 
 /**
- * VELTYCare subscription payments (024): quotes, PayMongo checkout, the
+ * VELTY Care subscription payments (024): quotes, PayMongo checkout, the
  * webhook, payments VELTY records by hand, receipts and the email log.
  * Everything here runs with the service role, after the caller has checked
  * who is asking (owner page, Control Panel admin, signed webhook, cron).
  */
 
 export function appUrl(): string {
-  return (process.env.NEXT_PUBLIC_SITE_URL ?? "https://veltycare.veltysolutions.com").replace(/\/+$/, "");
+  return (process.env.NEXT_PUBLIC_SITE_URL ?? "https://care.veltysolutions.com").replace(/\/+$/, "");
 }
 
 export function onlinePaymentsReady(): boolean {
@@ -124,7 +124,7 @@ export async function startSubscriptionCheckout(clinicId: string, cycle: Billing
   try {
     const session = await createCheckoutSession(paymongoSecretKey(), {
       amountPhp: quote.total,
-      name: `VELTYCare subscription (${cycle === "annual" ? "12 months" : "1 month"})`,
+      name: `VELTY Care subscription (${cycle === "annual" ? "12 months" : "1 month"})`,
       description: `${clinic.name}: ${quote.items.map((i) => i.label).join("; ")}`.slice(0, 250),
       reference: row.id,
       methods: paymongoMethods(),
@@ -207,7 +207,7 @@ export function lineItems(payment: Pick<SubscriptionPaymentRow, "line_items" | "
     .map((item) => (item && typeof item === "object" && !Array.isArray(item) ? item : null))
     .filter((item): item is Record<string, Json | undefined> => !!item && typeof item.label === "string")
     .map((item) => ({ label: String(item.label), amount_php: Number(item.amount_php) || 0 }));
-  return items.length ? items : [{ label: "VELTYCare subscription", amount_php: Number(payment.amount_php) }];
+  return items.length ? items : [{ label: "VELTY Care subscription", amount_php: Number(payment.amount_php) }];
 }
 
 // -----------------------------------------------------------------------------

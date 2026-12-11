@@ -8,7 +8,7 @@
 
 export const LETTERHEAD = {
   company: "VELTY Solutions",
-  product: "VELTYCare",
+  product: "VELTY Care",
   /** Shown under the company name on receipts. */
   address: "Philippines",
   email: "billing@veltysolutions.com",

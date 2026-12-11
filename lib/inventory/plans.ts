@@ -1,7 +1,7 @@
 /**
  * VELTY Inventory (pharmacy and retail POS, its own app and Supabase project) as the
  * control panel sees it. Mirrors velty-inventory/src/lib/plans.ts: the same
- * Package A/B/C ladder as VELTYCare, stored as starter / growth / multibranch.
+ * Package A/B/C ladder as VELTY Care, stored as starter / growth / multibranch.
  * Pure: no server imports, so client forms can use it too.
  */
 

@@ -10,7 +10,7 @@ import { ERP_APP_URL, ERP_PLANS, isErpPlan, type ErpBusiness } from "./data";
 import { erpPausedEmail, erpTrialEndedEmail, erpTrialReminderEmail } from "./trial-emails";
 
 /**
- * Business Management App trial emails, from VELTYCare's daily billing run
+ * Business Management App trial emails, from VELTY Care's daily billing run
  * (9 AM Manila): day 7, day 12 and the last day of the trial, grace starts and
  * grace ends (read-only). Same rule as Clinic and Photo Studio.
  *

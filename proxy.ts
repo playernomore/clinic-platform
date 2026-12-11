@@ -23,6 +23,7 @@ import {
   isDemoModeEnabled,
   isDemoSlug,
   isValidSlug,
+  legacyHostRedirect,
   resolveTenantFromHost,
 } from "@/lib/tenant";
 
@@ -65,6 +66,16 @@ export async function proxy(request: NextRequest) {
 async function route(request: NextRequest): Promise<NextResponse> {
   const { pathname, searchParams } = request.nextUrl;
   const demoHost = isDemoHost(getRequestHost(request.headers));
+
+  // Old app address (veltycare.veltysolutions.com) → care.veltysolutions.com, same path.
+  const legacyTarget = legacyHostRedirect(getRequestHost(request.headers), pathname);
+  if (legacyTarget) {
+    const url = request.nextUrl.clone();
+    url.protocol = "https:";
+    url.host = legacyTarget;
+    url.port = "";
+    return NextResponse.redirect(url, 301);
+  }
 
   // 0. Demo host (demo.care.veltysolutions.com): fail closed unless this
   //    deployment cannot reach real data.

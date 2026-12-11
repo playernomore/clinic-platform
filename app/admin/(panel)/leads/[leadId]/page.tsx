@@ -135,7 +135,7 @@ async function LeadDetail({ params }: { params: Promise<{ leadId: string }> }) {
             <CardTitle>Convert to clinic</CardTitle>
             <CardDescription>
               {lead.converted_clinic_id
-                ? "This lead is already a VELTYCare clinic."
+                ? "This lead is already a VELTY Care clinic."
                 : "Signed up? Create their clinic with these details filled in. The lead is marked Won."}
             </CardDescription>
           </CardHeader>

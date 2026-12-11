@@ -48,6 +48,9 @@
       // Private bucket: create "velty-backups" in R2 once; it is never public.
       "r2_buckets": [{ "binding": "BACKUPS", "bucket_name": "velty-backups" }],
       "routes": [
+        // App address. The old veltycare. address stays attached and redirects here
+        // (proxy.ts) once NEXT_PUBLIC_SITE_URL is https://care.veltysolutions.com.
+        { "pattern": "care.veltysolutions.com", "custom_domain": true },
         { "pattern": "veltycare.veltysolutions.com", "custom_domain": true },
         { "pattern": "controlpanel.veltysolutions.com", "custom_domain": true }
       ],

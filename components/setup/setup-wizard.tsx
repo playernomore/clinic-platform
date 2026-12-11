@@ -56,7 +56,7 @@ export function SetupWizard(props: Props) {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-          {props.welcome ? `Welcome to VELTYCare` : `Set up ${props.clinicName}`}
+          {props.welcome ? `Welcome to VELTY Care` : `Set up ${props.clinicName}`}
         </h1>
         <p className="mt-1 text-muted-foreground">
           Three quick steps, about 5 minutes. You can skip any step and come back from your dashboard.

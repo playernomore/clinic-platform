@@ -26,7 +26,7 @@ export const DEMO_SITES: DemoSite[] = [
   {
     key: "care",
     product: "care",
-    name: "VELTYCare demo",
+    name: "VELTY Care demo",
     url: "https://demo.clinic.veltysolutions.com/",
     worker: "veltycare",
     hookEnv: "DEMO_RESET_HOOK_CARE",

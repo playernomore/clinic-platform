@@ -7,7 +7,7 @@ import { runDatabaseBackup } from "@/lib/backup/database-export";
 
 export type BackupNowState = { ok: boolean; message: string } | null;
 
-/** "Back up now" on the Health page: runs tonight's VELTYCare database backup immediately. */
+/** "Back up now" on the Health page: runs tonight's VELTY Care database backup immediately. */
 export async function backupCareNowAction(): Promise<BackupNowState> {
   const admin = await getPlatformAdmin();
   if (!admin || admin.mode !== "supabase") return { ok: false, message: "Sign in with your VELTY staff account." };

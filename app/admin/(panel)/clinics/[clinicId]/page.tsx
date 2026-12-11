@@ -136,7 +136,7 @@ async function ClinicDetail({
           <CardHeader>
             <CardTitle>Package & limits</CardTitle>
             <CardDescription>
-              Only VELTYCare can change these. Downgrades are blocked while seats or storage are over the new limits.
+              Only VELTY Care can change these. Downgrades are blocked while seats or storage are over the new limits.
             </CardDescription>
           </CardHeader>
           <CardContent>

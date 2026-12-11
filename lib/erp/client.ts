@@ -4,7 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 
 /**
  * Service-role client for the VELTY ERP (Business Management App) Supabase
- * project, a different project from VELTYCare's. BYPASSES Row-Level Security:
+ * project, a different project from VELTY Care's. BYPASSES Row-Level Security:
  * only call it after requirePlatformAdmin(). Server only.
  *
  * Env (server only):

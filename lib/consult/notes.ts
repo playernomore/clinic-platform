@@ -114,7 +114,7 @@ export function noteErrorMessage(reason: string): string {
     case "not_found":
       return "That visit could not be found.";
     case "trial_ended":
-      return "Your free trial has ended, so new notes can't be saved. Contact VELTYCare to subscribe.";
+      return "Your free trial has ended, so new notes can't be saved. Contact VELTY Care to subscribe.";
     default:
       return "The note was not saved. Please try again.";
   }
