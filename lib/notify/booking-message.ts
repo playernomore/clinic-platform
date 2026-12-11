@@ -16,11 +16,7 @@ export type BookingMessageInput = {
   clinicPhone: string | null;
   /** 012: patient's cancel/reschedule link, when one was issued. */
   manageUrl?: string | null;
-  /** 019: SMS wording. Email stays in English. */
-  language?: SmsLanguage;
 };
-
-export type SmsLanguage = "en" | "taglish";
 
 function clip(value: string, max: number): string {
   const clean = value.replace(/\s+/g, " ").trim();
@@ -51,14 +47,6 @@ const WORDS = {
     change: "Change/cancel:",
     call: (phone: string) => ` To change, call ${phone}.`,
   },
-  taglish: {
-    booked: (when: string) => `booked ka na sa ${when}.`,
-    remind: (when: string) => `paalala, bukas na ang visit mo ${when}.`,
-    remindShort: (when: string) => `visit mo bukas ${when}.`,
-    early: " Pumunta 15 min bago ang oras.",
-    change: "Palit/cancel:",
-    call: (phone: string) => ` Para magpalit, tumawag sa ${phone}.`,
-  },
 } as const;
 
 /**
@@ -67,7 +55,7 @@ const WORDS = {
  * branch are shortened first.
  */
 export function bookingSms(input: BookingMessageInput, kind: MessageKind = "confirmation"): string {
-  const words = WORDS[input.language ?? "en"];
+  const words = WORDS.en;
   const build = (nameMax: number, branchMax: number, withTail: boolean, compact: boolean) => {
     const where = input.branch && branchMax > 0 ? ` (${clip(input.branch, branchMax)})` : "";
     const when = `${input.dateLabel}, ${input.timeLabel}${where}`;

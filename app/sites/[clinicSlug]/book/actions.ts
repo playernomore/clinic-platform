@@ -199,7 +199,6 @@ export async function submitBooking(_prev: BookingState, formData: FormData): Pr
       doctor: doctor?.name ?? null,
       clinicPhone: branch?.phone ?? site.theme.phone,
       manageUrl: manageCode ? manageUrl(site.clinic, manageCode) : null,
-      language: site.theme.smsLanguage,
     },
   };
   const plan = planConfirmations(job, result.demo, (await smsCreditBalance(site.clinic.id)) > 0);

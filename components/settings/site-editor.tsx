@@ -238,20 +238,6 @@ function SiteEditorForm({ initial, tier, features, siteUrl, clinicName }: Omit<P
             </span>
           </span>
         </label>
-        <div className="space-y-1.5 border-t pt-4">
-          <Label htmlFor="sms-language">SMS language</Label>
-          <NativeSelect
-            id="sms-language"
-            value={draft.smsLanguage ?? "en"}
-            onChange={(e) => update("smsLanguage", e.target.value === "taglish" ? "taglish" : "en")}
-          >
-            <option value="en">English</option>
-            <option value="taglish">Taglish</option>
-          </NativeSelect>
-          <p className="text-xs text-muted-foreground">
-            For SMS confirmations and day-before reminders (prepaid SMS credits). Emails stay in English.
-          </p>
-        </div>
       </Section>
 
       <Section id="services" title="Services & HMOs">

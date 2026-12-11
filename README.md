@@ -370,7 +370,7 @@ scheduled → Demo done → Won/Lost), follow-up dates, notes, and **Convert to 
   team can correct a balance with `adjust_sms_credits()` and a note.
 - `/app/settings/addons` (owners) shows the balance, a low-balance warning under 50, the Top Up button and the
   credit history. Owners also see a banner across `/app` while credits are low.
-- **SMS language**: English or Taglish, under Website > Clinic hours (`theme_config.smsLanguage`). SMS text is
+- **SMS language**: English only, like all app text and email. SMS text is
   kept to plain characters (Parañaque → Paranaque) so 160 characters fit one credit.
 - The confirmation badge follows SMS when a confirmation credit was spent for that booking, else email.
 
