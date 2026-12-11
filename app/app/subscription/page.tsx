@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CheckCircle2, Receipt, TriangleAlert } from "lucide-react";
 
 import { PayForm, type CycleOption } from "@/components/subscription/pay-form";
+import { PlanLimits, type PlanUsage } from "@/components/subscription/plan-limits";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireStaffContext } from "@/lib/staff/context";
@@ -11,6 +12,10 @@ import { listPayments, onlinePaymentsReady, quoteFor } from "@/lib/subscription/
 import { formatManilaDay, formatPhp, methodLabel, subscriptionState, type SubscriptionState } from "@/lib/subscription/rules";
 import { currentTime } from "@/lib/time";
 import { PLANS } from "@/lib/plans";
+import { listStaff } from "@/lib/settings/data";
+import { seatCounts } from "@/lib/settings/limits";
+import type { StaffContext } from "@/lib/staff/context";
+import { parseThemeConfig } from "@/lib/theme";
 
 export const metadata: Metadata = { title: "Subscription" };
 
@@ -47,6 +52,20 @@ function statusLine(s: SubscriptionState): { tone: "ok" | "warn" | "bad"; text: 
   }
 }
 
+async function planUsage(ctx: StaffContext): Promise<PlanUsage> {
+  const seats = seatCounts(await listStaff(ctx));
+  return {
+    doctors: seats.doctors,
+    maxDoctors: ctx.clinic.max_doctors,
+    staff: seats.staff,
+    maxStaff: ctx.clinic.max_staff,
+    branches: Math.max(1, parseThemeConfig(ctx.clinic.theme_config).branches.length),
+    maxBranches: ctx.clinic.max_branches,
+    storageUsedBytes: ctx.clinic.storage_used_bytes,
+    storageQuotaBytes: ctx.clinic.storage_quota_bytes,
+  };
+}
+
 async function Subscription({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [ctx, query] = await Promise.all([requireStaffContext(), searchParams]);
   if (ctx.role !== "owner") {
@@ -57,15 +76,20 @@ async function Subscription({ searchParams }: { searchParams: Promise<Record<str
   const line = statusLine(s);
   const plan = PLANS[ctx.clinic.plan_tier];
 
+  const usage = await planUsage(ctx);
+
   if (ctx.mode === "demo") {
     return (
+      <>
+      <PlanLimits tier={ctx.clinic.plan_tier} usage={usage} canUpgrade={false} />
       <Card>
         <CardHeader>
-          <CardTitle>Package {ctx.clinic.plan_tier} · {plan.name}</CardTitle>
+          <CardTitle>{plan.name} plan</CardTitle>
           <CardDescription>{line.text}</CardDescription>
         </CardHeader>
         <CardContent className="text-sm text-muted-foreground">This is the demo, so payments are switched off here.</CardContent>
       </Card>
+      </>
     );
   }
 
@@ -101,7 +125,7 @@ async function Subscription({ searchParams }: { searchParams: Promise<Record<str
       <Card>
         <CardHeader>
           <CardTitle>
-            Package {ctx.clinic.plan_tier} · {plan.name}
+            {plan.name} plan
           </CardTitle>
           <CardDescription
             className={line.tone === "bad" ? "text-red-700" : line.tone === "warn" ? "text-amber-800" : undefined}
@@ -144,6 +168,8 @@ async function Subscription({ searchParams }: { searchParams: Promise<Record<str
           </p>
         </CardContent>
       </Card>
+
+      <PlanLimits tier={ctx.clinic.plan_tier} usage={usage} canUpgrade />
 
       <Card>
         <CardHeader>

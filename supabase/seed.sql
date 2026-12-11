@@ -623,3 +623,12 @@ SELECT id, 500, sms_credits_balance, 'starting_balance', 'Demo starting balance'
 -- 009: Add-ons are paid on top of every package. The Package C demo shows them all.
 UPDATE public.clinics SET reports_addon_enabled = (slug = 'demo-tier-c'), billing_addon_enabled = (slug = 'demo-tier-c')
 WHERE slug IN ('demo-tier-a', 'demo-tier-b', 'demo-tier-c');
+
+-- 027: Growth includes 1 branch. The Growth demo clinic has two, so it pays
+-- for one Extra Branch add-on (the usual way a Growth clinic adds a branch).
+INSERT INTO public.clinic_addons (clinic_id, code, quantity, monthly_price_php)
+SELECT c.id, 'addon_extra_branch', 1, u.price_php
+FROM public.clinics c JOIN public.upgrade_catalog u ON u.code = 'addon_extra_branch'
+WHERE c.slug = 'demo-tier-b'
+ON CONFLICT (clinic_id, code) DO NOTHING;
+UPDATE public.clinics SET max_branches = greatest(max_branches, 2) WHERE slug = 'demo-tier-b';

@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 /** Shown across /app while a clinic is on its free trial, during the 7-day grace, and once it is locked. */
 export function TrialBanner({ info, tier }: { info: Exclude<TrialInfo, { state: "none" }>; tier: PlanTier }) {
-  const plan = `Package ${tier} (${PLANS[tier].name})`;
+  const plan = `the ${PLANS[tier].name} plan`;
   if (info.state === "grace") {
     return (
       <div role="status" className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-sm text-amber-900">

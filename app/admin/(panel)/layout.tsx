@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Activity, FileText, Hourglass, Inbox, LayoutDashboard, LifeBuoy, MonitorPlay, TrendingUp, Wallet } from "lucide-react";
+import { Activity, FileText, Gauge, Hourglass, Inbox, LayoutDashboard, LifeBuoy, MonitorPlay, TrendingUp, Wallet } from "lucide-react";
 
 import { ProductIcon } from "@/components/admin/product-header";
 import { Badge } from "@/components/ui/badge";
@@ -55,6 +55,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
               </Link>
             </Button>
             <NavLink href="/admin/billing" icon={<Wallet aria-hidden />} label="Billing" />
+            <NavLink href="/admin/plans" icon={<Gauge aria-hidden />} label="Plans" />
             <NavLink href="/admin/quotes" icon={<FileText aria-hidden />} label="Quotes" />
             <NavLink href="/admin/demos" icon={<MonitorPlay aria-hidden />} label="Demos" />
             <NavLink href="/admin/health" icon={<Activity aria-hidden />} label="Health" />

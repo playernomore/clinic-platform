@@ -46,8 +46,8 @@ export function ownerGuardError(roster: MemberLike[], current: MemberLike, next:
 }
 
 export const LIMIT_MESSAGES: Record<LimitError, string> = {
-  doctor_limit: "All doctor seats in this package are in use. Deactivate a doctor or upgrade the package.",
-  staff_limit: "All staff seats in this package are in use. Deactivate a staff member or upgrade the package.",
+  doctor_limit: "All doctor seats in your plan are in use. Deactivate a doctor, add a seat in Add-ons, or upgrade in Subscription.",
+  staff_limit: "All staff seats in your plan are in use. Deactivate a staff member or upgrade in Subscription.",
   last_owner: "A clinic needs at least one active owner. Make someone else owner first.",
 };
 

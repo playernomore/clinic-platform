@@ -17,6 +17,7 @@ import type { PlanTier } from "@/types/database";
 import { GalleryManager } from "./gallery-manager";
 import { ImageUpload } from "./image-upload";
 import { SiteActionsProvider, useSiteActions, type SiteEditorActions } from "./site-actions";
+import { planLabel } from "@/lib/plans";
 
 type Features = { gallery: boolean; maxGallery: number; branchPages: boolean; maxBranches: number; maxDoctors: number };
 
@@ -266,13 +267,13 @@ function SiteEditorForm({ initial, tier, features, siteUrl, clinicName }: Omit<P
       <Section
         id="doctors"
         title="Doctors"
-        description={`Shown on your website and in online booking. Package ${tier} includes ${features.maxDoctors >= 50 ? "unlimited" : features.maxDoctors} doctor${features.maxDoctors === 1 ? "" : "s"}.`}
+        description={`Shown on your website and in online booking. The ${planLabel(tier)} includes ${features.maxDoctors >= 50 ? "unlimited" : features.maxDoctors} doctor${features.maxDoctors === 1 ? "" : "s"}.`}
       >
         <ListEditor
           items={draft.doctors}
           max={features.maxDoctors}
           addLabel="Add doctor"
-          limitNote={`Package ${tier} includes ${features.maxDoctors} doctor${features.maxDoctors === 1 ? "" : "s"}. Ask VELTYCare to upgrade for more.`}
+          limitNote={`The ${planLabel(tier)} includes ${features.maxDoctors} doctor${features.maxDoctors === 1 ? "" : "s"}. Upgrade in Subscription for more.`}
           onChange={(items) => update("doctors", items)}
           blank={{ id: "", name: "", title: "", bio: "", branches: [], maxDaily: "" }}
           render={(item, set) => (
@@ -333,8 +334,8 @@ function SiteEditorForm({ initial, tier, features, siteUrl, clinicName }: Omit<P
         title="Branches"
         description={
           features.maxBranches === 1
-            ? `Package ${tier} includes one location.`
-            : `Package ${tier} includes ${features.maxBranches >= 999 ? "unlimited branches, each with its own page" : `up to ${features.maxBranches} branches`}.`
+            ? `The ${planLabel(tier)} includes one location. Need more? Add an Extra Branch in Add-ons, or move to the Scale plan for up to 3.`
+            : `The ${planLabel(tier)} includes ${features.maxBranches >= 999 ? "unlimited branches, each with its own page" : `up to ${features.maxBranches} branches`}.`
         }
       >
         <ListEditor
@@ -388,7 +389,7 @@ function SiteEditorForm({ initial, tier, features, siteUrl, clinicName }: Omit<P
             }}
           />
         ) : (
-          <Locked text="The photo gallery is part of Package B (Growth Clinic) and C. Ask VELTYCare to upgrade your package." />
+          <Locked text="The photo gallery comes with the Growth and Scale plans. Upgrade in Subscription to add one." />
         )}
       </Section>
     </div>

@@ -58,18 +58,18 @@ async function Backup({ searchParams }: { searchParams: Promise<Record<string, s
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <CloudUpload className="size-5" aria-hidden /> Available on Growth Clinic and Managed Multi-Branch
+            <CloudUpload className="size-5" aria-hidden /> Available on the Growth and Scale plans
           </CardTitle>
           <CardDescription>
-            Package {ctx.plan.tier} ({ctx.plan.name}) keeps records in VELTYCare with one-click patient ZIP export.
-            Upgrade to Package B for a daily Google Drive backup, or Package C for real-time sync.
+            The {ctx.plan.name} plan keeps records in VELTYCare with one-click patient ZIP export. Upgrade to Growth for a
+            daily Google Drive backup, or Scale for live sync.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 text-sm sm:grid-cols-2">
           {[PLANS.B, PLANS.C].map((plan) => (
             <div key={plan.tier} className="rounded-lg border p-4">
               <p className="font-medium">
-                Package {plan.tier} · {plan.name}
+                {plan.name} plan
               </p>
               <p className="text-muted-foreground">
                 {plan.driveSync === "realtime" ? "Real-time Drive sync" : "Daily Drive backup"} · from ₱

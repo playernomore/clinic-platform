@@ -37,7 +37,7 @@ async function Dashboard() {
       <div>
         <div className="flex flex-wrap items-center gap-2">
           <Badge>
-            Package {plan.tier} · {plan.name}
+            {plan.name} plan
           </Badge>
           {role && <Badge variant="outline" className="capitalize">{role}</Badge>}
           {clinic.drive_sync_enabled && <Badge variant="secondary">Google Drive backup on</Badge>}
