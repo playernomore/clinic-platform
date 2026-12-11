@@ -5,22 +5,28 @@ import { ChevronDown, ChevronUp, LogOut, Presentation } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { trialSignupHref } from "@/lib/demo/trial-link";
 import { DEMO_SLUGS, PLAN_LIST, formatLimit } from "@/lib/plans";
 import { cn, formatGigabytes, formatPeso } from "@/lib/utils";
 
 type Props = {
   /** The tenant slug currently shown, if any. */
   activeSlug: string | null;
+  /** Length of the free trial, shown under the package details. */
+  trialDays: number;
 };
 
 /**
  * Floating sales bar that switches the live demo between Package A, B and C.
  * It navigates to the current path with ?demo=<slug>; proxy.ts stores the
  * choice in a cookie, so both the public site and /app follow it.
+ * "Start free trial" leaves the demo for the real sign-up page, with the
+ * package being shown preselected; nothing from the demo is carried over.
  */
-export function SalesDemoBar({ activeSlug }: Props) {
+export function SalesDemoBar({ activeSlug, trialDays }: Props) {
   const [expanded, setExpanded] = useState(false);
   const activePlan = PLAN_LIST.find((plan) => DEMO_SLUGS[plan.tier] === activeSlug) ?? null;
+  const trialHref = trialSignupHref(activePlan?.tier);
 
   function switchTo(value: string) {
     const url = new URL(window.location.href);
@@ -76,6 +82,9 @@ export function SalesDemoBar({ activeSlug }: Props) {
               <LogOut />
             </Button>
           )}
+          <Button asChild size="sm" className="w-full sm:w-auto">
+            <a href={trialHref}>Start free trial</a>
+          </Button>
         </div>
 
         {expanded && (
@@ -123,6 +132,12 @@ export function SalesDemoBar({ activeSlug }: Props) {
                 Pick Package A, B or C to load its demo clinic.
               </p>
             )}
+            <p className="mt-4 border-t pt-3 text-xs text-muted-foreground">
+              Every package starts with a {trialDays}-day free trial. No credit card.{" "}
+              <a href={trialHref} className="font-medium text-foreground underline underline-offset-4">
+                {activePlan ? `Start free trial on Package ${activePlan.tier}` : "Start free trial"}
+              </a>
+            </p>
           </div>
         )}
       </div>

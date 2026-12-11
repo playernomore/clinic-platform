@@ -1,6 +1,7 @@
 import { cookies, headers } from "next/headers";
 
 import { DEMO_COOKIE, MARKETING_HEADER, TENANT_HEADER, isDemoModeEnabled } from "@/lib/tenant";
+import { TRIAL_DAYS } from "@/lib/trial";
 import { SalesDemoBar } from "./sales-demo-bar";
 
 /** Server wrapper: works out the active tenant, then renders the bar. */
@@ -13,5 +14,5 @@ export async function DemoBarSlot() {
   const activeSlug =
     headerStore.get(TENANT_HEADER) ?? cookieStore.get(DEMO_COOKIE)?.value ?? null;
 
-  return <SalesDemoBar activeSlug={activeSlug} />;
+  return <SalesDemoBar activeSlug={activeSlug} trialDays={TRIAL_DAYS} />;
 }
