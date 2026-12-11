@@ -51,7 +51,7 @@ async function Staff() {
           <CardContent className="px-4">
             <p className="text-sm text-muted-foreground">Owners</p>
             <p className="text-xl font-semibold tabular-nums">{seats.owners}</p>
-            <p className="text-xs text-muted-foreground">Not counted against your package</p>
+            <p className="text-xs text-muted-foreground">Not counted against your plan</p>
           </CardContent>
         </Card>
       </div>
@@ -60,7 +60,7 @@ async function Staff() {
         <CardHeader>
           <CardTitle>Invite someone</CardTitle>
           <CardDescription>
-            Package {ctx.plan.tier} ({ctx.plan.name}) includes {formatLimit(ctx.clinic.max_doctors)} doctor
+            Your {ctx.plan.name} plan includes {formatLimit(ctx.clinic.max_doctors)} doctor
             {ctx.clinic.max_doctors === 1 ? "" : "s"} and {formatLimit(ctx.clinic.max_staff)} front desk staff. They get an
             email to set a password.
           </CardDescription>

@@ -19,6 +19,7 @@ import { getClinicUpgradeState } from "@/lib/upgrades/clinic";
 import { UpgradeModal } from "@/components/upgrades/upgrade-modal";
 import { requireStaffContext } from "@/lib/staff/context";
 import { currentTime } from "@/lib/time";
+import { upgradePrice } from "@/lib/prices";
 
 export const metadata: Metadata = { title: "Audit log" };
 
@@ -108,6 +109,7 @@ async function Audit({ searchParams }: { searchParams: Promise<Record<string, st
             </p>
             <UpgradeModal
               code="addon_audit_logs"
+              price={await upgradePrice("addon_audit_logs")}
               canRequest
               requested={requested}
               label={requested ? "Requested" : "Unlock full audit log"}

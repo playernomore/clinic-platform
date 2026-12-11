@@ -32,13 +32,19 @@ export function isBillingCycle(value: unknown): value is BillingCycle {
 export type LineItem = { label: string; amount_php: number };
 export type AddonCharge = { name: string; monthly_php: number };
 
-export function subscriptionQuote(tier: PlanTier, cycle: BillingCycle, addons: AddonCharge[]): { items: LineItem[]; total: number } {
+/** `price` comes from the Control Panel price list (lib/prices.ts); without it, the rate card in lib/plans.ts. */
+export function subscriptionQuote(
+  tier: PlanTier,
+  cycle: BillingCycle,
+  addons: AddonCharge[],
+  price?: { monthly: number; annual: number },
+): { items: LineItem[]; total: number } {
   const plan = PLANS[tier];
   const months = cycle === "annual" ? 12 : 1;
-  const packageMonthly = cycle === "annual" ? plan.annualPricePhp : plan.launchPricePhp;
+  const packageMonthly = cycle === "annual" ? (price?.annual ?? plan.annualPricePhp) : (price?.monthly ?? plan.launchPricePhp);
   const items: LineItem[] = [
     {
-      label: `VELTYCare Package ${tier} (${plan.name}), ${cycle === "annual" ? "12 months" : "1 month"}`,
+      label: `VELTYCare ${plan.name} plan, ${cycle === "annual" ? "12 months" : "1 month"}`,
       amount_php: packageMonthly * months,
     },
     ...addons

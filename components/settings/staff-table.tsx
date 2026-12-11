@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { cn } from "@/lib/utils";
 import type { MemberRole } from "@/types/database";
+import Link from "next/link";
 
 export type StaffRow = {
   id: string;
@@ -120,8 +121,15 @@ export function InviteStaffForm({ doctorsFull, staffFull }: { doctorsFull: boole
       </div>
       {full && (
         <p className="text-sm text-amber-700">
-          All {role === "doctor" ? "doctor" : "front desk"} seats in your package are in use. Deactivate someone or ask
-          VELTYCare to upgrade your package.
+          All {role === "doctor" ? "doctor" : "front desk"} seats in your plan are in use. Deactivate someone,{" "}
+          <Link href="/app/settings/addons" className="font-medium underline underline-offset-4">
+            add a seat
+          </Link>
+          , or{" "}
+          <Link href="/app/subscription#plan-limits" className="font-medium underline underline-offset-4">
+            upgrade your plan
+          </Link>
+          .
         </p>
       )}
       {state.status !== "idle" && (

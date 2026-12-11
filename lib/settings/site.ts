@@ -1,5 +1,5 @@
 import type { Json, PlanTier } from "@/types/database";
-import { PLANS } from "@/lib/plans";
+import { PLANS, planLabel } from "@/lib/plans";
 import { hasPage } from "@/lib/site-pages";
 import { isAllowedImageUrl, slugify, type ClinicTheme, type ScheduleWindow } from "@/lib/theme";
 
@@ -200,7 +200,7 @@ export function normalizeSiteDraft(raw: unknown, tier: PlanTier, maxDoctors: num
     });
     if (!branches.length) throw new DraftError("Add at least one branch (your clinic's location).");
     if (branches.length > features.maxBranches) {
-      throw new DraftError(`Package ${tier} includes ${features.maxBranches} branch${features.maxBranches === 1 ? "" : "es"}. Remove the extra, or add an Extra Branch in Add-ons.`);
+      throw new DraftError(`The ${planLabel(tier)} includes ${features.maxBranches} branch${features.maxBranches === 1 ? "" : "es"}. Remove the extra, add an Extra Branch in Add-ons, or upgrade in Subscription.`);
     }
 
     const doctorIds = new Set<string>();
@@ -223,7 +223,7 @@ export function normalizeSiteDraft(raw: unknown, tier: PlanTier, maxDoctors: num
       };
     });
     if (doctors.length > features.maxDoctors) {
-      throw new DraftError(`Package ${tier} includes ${features.maxDoctors} doctor${features.maxDoctors === 1 ? "" : "s"} on the website.`);
+      throw new DraftError(`The ${planLabel(tier)} includes ${features.maxDoctors} doctor${features.maxDoctors === 1 ? "" : "s"} on the website. Upgrade in Subscription for more.`);
     }
 
     const gallery = features.gallery
@@ -238,7 +238,7 @@ export function normalizeSiteDraft(raw: unknown, tier: PlanTier, maxDoctors: num
         })
       : [];
     if (gallery.length > features.maxGallery) {
-      throw new DraftError(`Package ${tier} includes up to ${features.maxGallery} gallery photos. Remove ${gallery.length - features.maxGallery} before saving.`);
+      throw new DraftError(`The ${planLabel(tier)} includes up to ${features.maxGallery} gallery photos. Remove ${gallery.length - features.maxGallery} before saving.`);
     }
 
     const theme: Json = {

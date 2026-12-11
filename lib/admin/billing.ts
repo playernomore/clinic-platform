@@ -10,6 +10,7 @@ import { ADDONS, PLANS } from "@/lib/plans";
 import type { PlanTier } from "@/types/database";
 import { STUDIO_PLANS, isStudioConnected, listControlStudios, type ControlStudio } from "@/lib/products/studio";
 import { TRIAL_GRACE_DAYS, trialInfo } from "@/lib/trial";
+import { getPriceList, type PriceList } from "@/lib/prices";
 
 /**
  * Billing across every VELTY app, for the Control Panel's /admin/billing.
@@ -63,7 +64,7 @@ function addonFees(
   return { names, php };
 }
 
-export function careAccount(clinic: AdminClinic, now: Date, invoices: InvoiceWithTotal[]): BillingAccount {
+export function careAccount(clinic: AdminClinic, now: Date, invoices: InvoiceWithTotal[], prices?: PriceList): BillingAccount {
   const addons = addonFees(clinic.plan_tier, clinic);
   const info = trialInfo(clinic, now);
   let state: BillingState = clinic.status === "suspended" ? "suspended" : "paying";
@@ -85,7 +86,7 @@ export function careAccount(clinic: AdminClinic, now: Date, invoices: InvoiceWit
     href: `/admin/clinics/${clinic.id}`,
     packageName: `${clinic.plan_tier} · ${PLANS[clinic.plan_tier].name}`,
     addons: addons.names,
-    monthlyPhp: PLANS[clinic.plan_tier].launchPricePhp + addons.php,
+    monthlyPhp: (prices?.care[clinic.plan_tier].monthly ?? PLANS[clinic.plan_tier].launchPricePhp) + addons.php,
     state,
     periodEndsAt,
     lastInvoice:
@@ -94,7 +95,7 @@ export function careAccount(clinic: AdminClinic, now: Date, invoices: InvoiceWit
   };
 }
 
-export function studioAccount(studio: ControlStudio, now: Date): BillingAccount {
+export function studioAccount(studio: ControlStudio, now: Date, prices?: PriceList): BillingAccount {
   const addons = addonFees(studio.plan_tier, studio);
   let state: BillingState = studio.status === "suspended" ? "suspended" : "paying";
   let periodEndsAt: Date | null = null;
@@ -115,7 +116,7 @@ export function studioAccount(studio: ControlStudio, now: Date): BillingAccount 
     href: `/admin/studios/${studio.id}`,
     packageName: `${studio.plan_tier} · ${STUDIO_PLANS[studio.plan_tier].name}`,
     addons: addons.names,
-    monthlyPhp: STUDIO_PLANS[studio.plan_tier].launchPricePhp + addons.php,
+    monthlyPhp: (prices?.studio[studio.plan_tier].monthly ?? STUDIO_PLANS[studio.plan_tier].launchPricePhp) + addons.php,
     state,
     periodEndsAt,
     lastInvoice: null,
@@ -132,16 +133,17 @@ export function manilaMonthStart(now: Date): Date {
 
 export async function getBillingOverview(admin: PlatformAdmin, now: Date): Promise<BillingOverview> {
   const inventoryConnected = INVENTORY_SHOWN && inventorySource(admin) !== null;
-  const [clinics, studios, invoices, stores] = await Promise.all([
+  const [clinics, studios, invoices, stores, prices] = await Promise.all([
     listClinics(admin, now),
     isStudioConnected() ? listControlStudios(admin) : Promise.resolve(null),
     listInvoices(admin),
     inventoryConnected ? listStores(admin).catch(() => null) : Promise.resolve(null),
+    getPriceList(),
   ]);
   const sorted = [...invoices].sort((a, b) => b.created_at.localeCompare(a.created_at));
 
-  const accounts: BillingAccount[] = clinics.map((clinic) => careAccount(clinic, now, sorted));
-  if (studios?.ok) accounts.push(...studios.data.map((studio) => studioAccount(studio, now)));
+  const accounts: BillingAccount[] = clinics.map((clinic) => careAccount(clinic, now, sorted, prices));
+  if (studios?.ok) accounts.push(...studios.data.map((studio) => studioAccount(studio, now, prices)));
   for (const store of stores ?? []) {
     accounts.push({
       product: "inventory",

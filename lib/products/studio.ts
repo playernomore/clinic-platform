@@ -18,10 +18,14 @@ import { ACTOR_HEADER, SIGNATURE_HEADER, TIMESTAMP_HEADER, signPlatformRequest }
 export type StudioTier = "A" | "B" | "C";
 
 /** Mirrors velty-studio/lib/plans.ts (names and launch prices). */
-export const STUDIO_PLANS: Record<StudioTier, { name: string; launchPricePhp: number }> = {
-  A: { name: "Solo Photographer", launchPricePhp: 590 },
-  B: { name: "Studio", launchPricePhp: 1290 },
-  C: { name: "Multi-Location Studio", launchPricePhp: 2490 },
+/** Keep in step with velty-studio/lib/plans.ts and veltysolutions.com/pricing. 999 = unlimited. */
+export const STUDIO_PLANS: Record<
+  StudioTier,
+  { name: string; launchPricePhp: number; annualPricePhp: number; maxPhotographers: number; maxStaff: number; storageGb: number }
+> = {
+  A: { name: "Starter", launchPricePhp: 590, annualPricePhp: 500, maxPhotographers: 1, maxStaff: 1, storageGb: 25 },
+  B: { name: "Growth", launchPricePhp: 1290, annualPricePhp: 1095, maxPhotographers: 2, maxStaff: 2, storageGb: 150 },
+  C: { name: "Scale", launchPricePhp: 2490, annualPricePhp: 2115, maxPhotographers: 999, maxStaff: 999, storageGb: 500 },
 };
 
 /** Keep in step with velty-studio/lib/platform/api.ts (PlatformStudio). */

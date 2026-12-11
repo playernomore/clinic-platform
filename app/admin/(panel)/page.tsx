@@ -11,11 +11,11 @@ import { listClinics } from "@/lib/admin/data";
 import { countNewLeads } from "@/lib/admin/leads";
 import { listInvoices } from "@/lib/admin/quotes";
 import { listAllTrials } from "@/lib/admin/trials";
-import { PLANS } from "@/lib/plans";
-import { STUDIO_PLANS, isStudioConnected, listControlStudios } from "@/lib/products/studio";
 import { currentTime } from "@/lib/time";
 import { formatTrialDate } from "@/lib/trial";
 import { formatPeso } from "@/lib/utils";
+import { isStudioConnected, listControlStudios } from "@/lib/products/studio";
+import { getPriceList } from "@/lib/prices";
 
 export const metadata: Metadata = { title: "Overview · VELTY Solutions Control Panel" };
 
@@ -36,6 +36,7 @@ export default function AdminOverviewPage() {
 
 async function Overview() {
   const admin = await requirePlatformAdmin();
+  const prices = await getPriceList();
   const now = currentTime();
   const [clinics, studios, trials, newLeads, invoices] = await Promise.all([
     listClinics(admin, now),
@@ -46,10 +47,10 @@ async function Overview() {
   ]);
 
   const payingClinics = clinics.filter((clinic) => clinic.status === "active");
-  const careMonthly = payingClinics.reduce((sum, clinic) => sum + PLANS[clinic.plan_tier].launchPricePhp, 0);
+  const careMonthly = payingClinics.reduce((sum, clinic) => sum + prices.care[clinic.plan_tier].monthly, 0);
   const studioRows = studios?.ok ? studios.data : [];
   const payingStudios = studioRows.filter((studio) => studio.status === "active" && !studio.trial_ends_at);
-  const studioMonthly = payingStudios.reduce((sum, studio) => sum + STUDIO_PLANS[studio.plan_tier].launchPricePhp, 0);
+  const studioMonthly = payingStudios.reduce((sum, studio) => sum + prices.studio[studio.plan_tier].monthly, 0);
   const unpaid = invoices.filter((invoice) => invoice.kind === "invoice" && invoice.status === "sent");
   const unpaidTotal = unpaid.reduce((sum, invoice) => sum + invoice.total_php, 0);
   const urgent = trials.rows.filter((row) => row.state === "grace" || (row.state === "running" && row.daysLeft <= 3));

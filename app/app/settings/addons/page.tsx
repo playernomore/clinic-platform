@@ -11,6 +11,7 @@ import { SMS_REASON_LABEL, smsCreditState } from "@/lib/notify/sms-credits-rules
 import { getClinicUpgradeState, getSmsLedger, type ClinicUpgradeState } from "@/lib/upgrades/clinic";
 import type { SmsCreditLedgerRow } from "@/types/database";
 import { formatGigabytes } from "@/lib/utils";
+import { addonPriceLabel, getAddonList } from "@/lib/prices";
 
 export const metadata: Metadata = { title: "Add-ons & services" };
 
@@ -58,7 +59,12 @@ function status(item: UpgradeItem, ctx: StaffContext, state: ClinicUpgradeState)
 
 async function Addons() {
   const ctx = await requireStaffContext();
-  const [state, ledger] = await Promise.all([getClinicUpgradeState(ctx), getSmsLedger(ctx)]);
+  const [state, ledger, addonList] = await Promise.all([getClinicUpgradeState(ctx), getSmsLedger(ctx), getAddonList()]);
+  const listed = new Map([...addonList.care, ...addonList.all].map((row) => [row.code, row]));
+  const priceOf = (code: string) => {
+    const row = listed.get(code);
+    return row ? { php: row.price, label: addonPriceLabel(row).replace(/^\+/, "") } : undefined;
+  };
   const owner = ctx.role === "owner";
   const requested = new Set(state.openRequests.map((row) => row.code));
 
@@ -84,7 +90,7 @@ async function Addons() {
                 <div className="flex items-start justify-between gap-2">
                   <p className="font-semibold">{item.name}</p>
                   <Badge variant="outline" className="shrink-0">
-                    {item.priceLabel}
+                    {priceOf(item.code)?.label ?? item.priceLabel}
                   </Badge>
                 </div>
                 <p className="flex-1 text-sm text-muted-foreground">{item.effect}</p>
@@ -100,10 +106,11 @@ async function Addons() {
                 {!isFlagOn && (
                   <UpgradeModal
                     code={item.code}
+                    price={priceOf(item.code)}
                     canRequest={owner}
                     requested={requested.has(item.code)}
                     variant={item.stackable && current.on ? "outline" : "default"}
-                    label={item.code === "addon_sms_500" ? "Top up 500 credits (₱500)" : item.stackable && current.on ? "Add more" : undefined}
+                    label={item.code === "addon_sms_500" ? `Top up 500 credits (₱${(priceOf("addon_sms_500")?.php ?? 500).toLocaleString("en-PH")})` : item.stackable && current.on ? "Add more" : undefined}
                   />
                 )}
               </div>
@@ -123,7 +130,7 @@ async function Addons() {
               <div className="flex items-start justify-between gap-2">
                 <p className="font-semibold">{item.name}</p>
                 <Badge variant="outline" className="shrink-0">
-                  {item.priceLabel}
+                  {priceOf(item.code)?.label ?? item.priceLabel}
                 </Badge>
               </div>
               <p className="flex-1 text-sm text-muted-foreground">{item.effect}</p>
@@ -132,7 +139,7 @@ async function Addons() {
                   <Clock className="size-4" aria-hidden /> Requested
                 </p>
               )}
-              <UpgradeModal code={item.code} canRequest={owner} requested={requested.has(item.code)} variant="outline" />
+              <UpgradeModal code={item.code} price={priceOf(item.code)} canRequest={owner} requested={requested.has(item.code)} variant="outline" />
             </div>
           ))}
         </CardContent>

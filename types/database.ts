@@ -86,6 +86,40 @@ export type SupportMessageRow = {
   created_at: string;
 };
 
+export type AppPriceRow = {
+  product: "care" | "studio" | "erp";
+  tier: string;
+  monthly_php: number;
+  annual_monthly_php: number;
+  updated_at: string;
+  updated_by: string | null;
+};
+
+export type AppAddonPriceRow = {
+  product: "care" | "studio" | "erp" | "all";
+  code: string;
+  name: string;
+  note: string | null;
+  billing: "monthly" | "prepaid" | "one_time";
+  price_php: number;
+  price_max_php: number | null;
+  sort_order: number;
+  updated_at: string;
+  updated_by: string | null;
+};
+
+export type AppPriceChangeRow = {
+  id: number;
+  product: string;
+  tier: string;
+  old_monthly_php: number | null;
+  new_monthly_php: number;
+  old_annual_monthly_php: number | null;
+  new_annual_monthly_php: number;
+  changed_by: string | null;
+  changed_at: string;
+};
+
 type Table<Row, Required extends keyof Row> = {
   Row: Row;
   Insert: Partial<Row> & Pick<Row, Required>;
@@ -557,6 +591,9 @@ export type Database = {
         "product" | "tenant_id" | "tenant_name" | "requester_email" | "subject"
       >;
       support_messages: Table<SupportMessageRow, "ticket_id" | "author" | "body">;
+      app_prices: Table<AppPriceRow, "product" | "tier" | "monthly_php" | "annual_monthly_php">;
+      app_addon_prices: Table<AppAddonPriceRow, "product" | "code" | "name" | "billing" | "price_php">;
+      app_price_changes: Table<AppPriceChangeRow, "product" | "tier" | "new_monthly_php" | "new_annual_monthly_php">;
       booking_notifications: Table<
         BookingNotificationRow,
         "clinic_id" | "appointment_id" | "channel" | "status" | "provider"

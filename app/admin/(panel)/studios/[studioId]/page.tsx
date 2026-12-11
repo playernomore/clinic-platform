@@ -24,6 +24,7 @@ import { formatManilaDay, formatPhp, manilaDateKey, methodLabel, subscriptionSta
 import { currentTime } from "@/lib/time";
 import { formatGigabytes, formatPeso } from "@/lib/utils";
 import { studioAction } from "../actions";
+import { getPriceList } from "@/lib/prices";
 
 export const metadata: Metadata = { title: "Studio · VELTY Solutions Control Panel" };
 
@@ -52,6 +53,7 @@ async function StudioDetail({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const admin = await requirePlatformAdmin();
+  const prices = await getPriceList();
   const [{ studioId }, query] = await Promise.all([params, searchParams]);
   const result = await getControlStudio(admin, studioId);
   if (!result) notFound();
@@ -103,7 +105,7 @@ async function StudioDetail({
             <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
               <dt className="text-muted-foreground">Package</dt>
               <dd>
-                {studio.plan_tier} · {plan.name} ({formatPeso(plan.launchPricePhp)}/mo)
+                {studio.plan_tier} · {plan.name} ({formatPeso(prices.studio[studio.plan_tier].monthly)}/mo)
               </dd>
               <dt className="text-muted-foreground">Photographers</dt>
               <dd className="tabular-nums">

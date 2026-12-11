@@ -131,6 +131,8 @@ function seed(): Registry {
       ...serviceDefaults(tenant.plan_tier),
       // 019: the Package C demo starts with 500 prepaid SMS credits (matches seed.sql).
       sms_credits_balance: tenant.plan_tier === "C" ? DEMO_STARTING_SMS_CREDITS : 0,
+      // 027: Growth includes 1 branch; the Growth demo has two, as if it pays for an Extra Branch (matches seed.sql).
+      ...(tenant.plan_tier === "B" ? { max_branches: 2 } : {}),
       created_at: "2026-08-01T00:00:00.000Z",
     });
     const roster: DemoMember[] = [

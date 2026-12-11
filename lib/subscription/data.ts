@@ -22,6 +22,7 @@ import type { BillingCycle, BillingEmailKind, ClinicRow, Json, SubscriptionPayme
 import { renderEmail, type EmailContent } from "./email-template";
 import { paymentFailedEmail, receiptEmail } from "./emails";
 import { subscriptionQuote, type AddonCharge, type LineItem } from "./rules";
+import { addonPrice, getPriceList } from "@/lib/prices";
 
 /**
  * VELTYCare subscription payments (024): quotes, PayMongo checkout, the
@@ -51,8 +52,9 @@ async function loadClinic(clinicId: string): Promise<ClinicForBilling | null> {
 /** Monthly add-ons the clinic pays on top of its package. */
 export async function clinicAddonCharges(clinic: Pick<ClinicRow, "id" | "reports_addon_enabled" | "billing_addon_enabled">): Promise<AddonCharge[]> {
   const charges: AddonCharge[] = [];
-  if (clinic.reports_addon_enabled) charges.push({ name: ADDONS.reports.name, monthly_php: ADDONS.reports.monthlyPricePhp });
-  if (clinic.billing_addon_enabled) charges.push({ name: ADDONS.billing.name, monthly_php: ADDONS.billing.monthlyPricePhp });
+  const [reportsPrice, billingPrice] = await Promise.all([addonPrice("reports"), addonPrice("billing")]);
+  if (clinic.reports_addon_enabled) charges.push({ name: ADDONS.reports.name, monthly_php: reportsPrice ?? ADDONS.reports.monthlyPricePhp });
+  if (clinic.billing_addon_enabled) charges.push({ name: ADDONS.billing.name, monthly_php: billingPrice ?? ADDONS.billing.monthlyPricePhp });
   const { data } = await createAdminClient().from("clinic_addons").select("code, quantity, monthly_price_php").eq("clinic_id", clinic.id);
   for (const row of data ?? []) {
     const monthly = Number(row.monthly_price_php) * Math.max(1, Number(row.quantity) || 1);
@@ -62,7 +64,8 @@ export async function clinicAddonCharges(clinic: Pick<ClinicRow, "id" | "reports
 }
 
 export async function quoteFor(clinic: ClinicForBilling, cycle: BillingCycle): Promise<{ items: LineItem[]; total: number }> {
-  return subscriptionQuote(clinic.plan_tier, cycle, await clinicAddonCharges(clinic));
+  const [addons, prices] = await Promise.all([clinicAddonCharges(clinic), getPriceList()]);
+  return subscriptionQuote(clinic.plan_tier, cycle, addons, prices.care[clinic.plan_tier]);
 }
 
 /** Active owners' email addresses (bills and lifecycle emails go to them). */

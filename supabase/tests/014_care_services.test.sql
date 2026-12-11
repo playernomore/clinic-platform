@@ -20,7 +20,7 @@ SELECT pg_temp.check((SELECT count(*) = 12 FROM upgrade_catalog), '12 catalog co
 SELECT pg_temp.check((SELECT price_php = 490 AND billing_type = 'recurring' FROM upgrade_catalog WHERE code = 'addon_dispensary'), 'dispensary 490/mo');
 SELECT pg_temp.check((SELECT billing_type = 'one_time' FROM upgrade_catalog WHERE code = 'service_setup_branding'), 'services one-time');
 SELECT pg_temp.check((SELECT max_branches FROM clinics WHERE id = :A) = 1, 'A 1 branch');
-SELECT pg_temp.check((SELECT max_branches FROM clinics WHERE id = :B) = 2, 'B 2 branches');
+SELECT pg_temp.check((SELECT max_branches FROM clinics WHERE id = :B) = 2, 'B 1 branch + 1 Extra Branch add-on (027 seed)');
 SELECT pg_temp.check((SELECT max_branches FROM clinics WHERE slug = 'demo-tier-c') = 3, 'C up to 3 branches');
 
 \echo ===== clinic users cannot apply upgrades

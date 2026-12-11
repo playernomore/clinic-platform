@@ -21,11 +21,15 @@ export type Plan = {
   features: string[];
 };
 
-/** Canonical subscription tiers. Keep limits in sync with supabase/seed.sql. */
+/**
+ * Canonical subscription tiers: Starter (A), Growth (B), Scale (C), as on
+ * veltysolutions.com/pricing. Keep limits in sync with supabase/seed.sql and
+ * plan_max_branches() (027).
+ */
 export const PLANS: Record<PlanTier, Plan> = {
   A: {
     tier: "A",
-    name: "Solo Practice",
+    name: "Starter",
     launchPricePhp: 1490,
     annualPricePhp: 1265,
     setupFeePhp: 0,
@@ -38,36 +42,38 @@ export const PLANS: Record<PlanTier, Plan> = {
     storageQuotaBytes: 16106127360,
     driveSync: "none",
     features: [
-      "Branded booking & doctor profile page",
-      "Live waiting-room queue",
+      "1 doctor and 2 staff",
+      "15 GB secure record storage",
+      "Clinic website and 24/7 booking",
+      "Live patient queue",
       "Digital patient charts",
-      "1-click patient PDF/ZIP export",
     ],
   },
   B: {
     tier: "B",
-    name: "Growth Clinic",
+    name: "Growth",
     launchPricePhp: 4990,
     annualPricePhp: 4240,
     setupFeePhp: 0,
     term: "6-month term",
     maxDoctors: 5,
     maxStaff: 8,
-    branches: "1–2 branches",
-    maxBranches: 2,
+    branches: "1 branch",
+    maxBranches: 1,
     maxGalleryPhotos: 24,
     storageQuotaBytes: 53687091200,
     driveSync: "optional",
     features: [
-      "Everything in Solo Practice",
-      "Custom 5-page clinic website + photoshoot gallery",
-      "Multi-doctor calendar routing",
-      "Optional one-way Google Drive backup",
+      "Everything in Starter",
+      "5 doctors and 8 staff",
+      "50 GB storage",
+      "Daily Google Drive backup",
+      "Multi-doctor scheduling",
     ],
   },
   C: {
     tier: "C",
-    name: "Managed Multi-Branch",
+    name: "Scale",
     launchPricePhp: 9990,
     annualPricePhp: 8490,
     setupFeePhp: 0,
@@ -80,9 +86,11 @@ export const PLANS: Record<PlanTier, Plan> = {
     storageQuotaBytes: 161061273600,
     driveSync: "realtime",
     features: [
-      "Everything in Growth Clinic",
-      "Bespoke multi-branch website",
-      "Real-time Google Drive sync",
+      "Everything in Growth",
+      "Unlimited doctors and staff",
+      "Up to 3 branches",
+      "150 GB storage",
+      "Live Google Drive sync",
     ],
   },
 };
@@ -94,6 +102,16 @@ export const DEMO_SLUGS: Record<PlanTier, string> = {
   B: "demo-tier-b",
   C: "demo-tier-c",
 };
+
+/** "Starter plan", "Growth plan", "Scale plan": the name customers see. */
+export function planLabel(tier: PlanTier): string {
+  return `${PLANS[tier].name} plan`;
+}
+
+/** The next plan up, or null on Scale. */
+export function nextPlan(tier: PlanTier): Plan | null {
+  return tier === "A" ? PLANS.B : tier === "B" ? PLANS.C : null;
+}
 
 /** Displays 999 as "Unlimited". */
 export function formatLimit(value: number): string {
