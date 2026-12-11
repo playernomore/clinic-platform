@@ -20,7 +20,8 @@ export async function GET(request: NextRequest) {
   const signup = searchParams.get("next") === RESET_PATHS.clinic.home;
   const audience = audienceForNext(searchParams.get("next")) ?? "clinic";
   const paths = RESET_PATHS[audience];
-  const onward = new URL(signup ? paths.home : paths.newPassword, request.url);
+  // New trial owners start with the setup wizard.
+  const onward = new URL(signup ? "/app/setup?welcome=trial" : paths.newPassword, request.url);
   const expired = new URL(`${paths.login}?error=${signup ? "signup" : "link"}`, request.url);
 
   const code = searchParams.get("code");
