@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { BRAND } from "@/lib/brand";
+import { trialSignupHref } from "@/lib/demo/trial-link";
 import { turnstileSiteKey } from "@/lib/security/turnstile";
 import { isDemoStaffEnabled } from "@/lib/staff/session";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
@@ -40,7 +41,11 @@ export default function SignupPage({ searchParams }: PageProps<"/signup">) {
           )}
           {!isSupabaseConfigured() && open && (
             <p className="rounded-md bg-muted/60 p-3 text-xs text-muted-foreground">
-              Demo site: your trial clinic is kept in memory only and no email is sent. It resets when the demo restarts.
+              Demo site: your trial clinic is kept in memory only and no email is sent. It resets when the demo restarts.{" "}
+              <a href={trialSignupHref()} className="font-medium text-foreground underline underline-offset-4">
+                Start your real free trial
+              </a>{" "}
+              to keep your clinic.
             </p>
           )}
           <p className="text-center text-sm text-muted-foreground">
