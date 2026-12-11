@@ -16,6 +16,7 @@ import { SUPPORT_PRODUCT_LABEL, categoryLabel } from "./rules";
  *   SUPPORT_EMAIL_FROM   sender, e.g. "VELTY Support <support@veltysolutions.com>"
  *                        (default: that address when the billing/booking sender is on veltysolutions.com)
  *   VELTYSTUDIO_APP_URL  links in Studio customers' emails (default https://veltystudio.veltysolutions.com)
+ *   VELTY_ERP_APP_URL    links in Business Management App emails (default https://business.veltysolutions.com)
  */
 
 export const SUPPORT_ADDRESS = "support@veltysolutions.com";
@@ -33,6 +34,11 @@ function supportFrom(): string | null {
 
 /** Where the customer reads the ticket in their own app. */
 export function customerTicketUrl(ticket: Pick<SupportTicketRow, "id" | "product">): string {
+  if (ticket.product === "erp") {
+    // A single-page app with hash routes.
+    const erp = process.env.VELTY_ERP_APP_URL || "https://business.veltysolutions.com";
+    return `${erp.replace(/\/+$/, "")}/#/settings/support/${ticket.id}`;
+  }
   const base =
     ticket.product === "studio"
       ? process.env.VELTYSTUDIO_APP_URL || "https://veltystudio.veltysolutions.com"

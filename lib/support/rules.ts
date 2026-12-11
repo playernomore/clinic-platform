@@ -3,7 +3,8 @@ import type { SupportCategory, SupportProduct, SupportStatus } from "@/types/dat
 /**
  * Customer support tickets (025): labels and input checks shared by the clinic
  * app (/app/support), the Control Panel inbox (/admin/support) and the signed
- * API that VELTYStudio calls (/api/platform/v1/support). No server imports.
+ * API that VELTYStudio calls (/api/platform/v1/support), and the Business
+ * Management App's endpoint (/api/erp/support). No server imports.
  */
 
 export const SUPPORT_CATEGORIES: { value: SupportCategory; label: string }[] = [
@@ -29,6 +30,7 @@ export const SUPPORT_STATUS_TONE: Record<SupportStatus, string> = {
 export const SUPPORT_PRODUCT_LABEL: Record<SupportProduct, string> = {
   care: "Clinic App",
   studio: "Photo Studio App",
+  erp: "Business Management App",
 };
 
 export const SUBJECT_MAX = 140;
@@ -43,7 +45,7 @@ export function isSupportStatus(value: unknown): value is SupportStatus {
 }
 
 export function isSupportProduct(value: unknown): value is SupportProduct {
-  return value === "care" || value === "studio";
+  return value === "care" || value === "studio" || value === "erp";
 }
 
 export function categoryLabel(category: SupportCategory): string {

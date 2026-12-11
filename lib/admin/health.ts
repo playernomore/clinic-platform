@@ -153,6 +153,7 @@ async function backupChecks(admin: PlatformAdmin): Promise<HealthCheck[]> {
   const products: [BackupProduct, string][] = [
     ["care", "VELTYCare database"],
     ["studio", "VELTYStudio database"],
+    ...(isErpConnected() ? ([["erp", "Business Management App database"]] as [BackupProduct, string][]) : []),
   ];
   const now = Date.now();
   const manifests = await Promise.all(products.map(([product]) => readLatestBackup(product)));
