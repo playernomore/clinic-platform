@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Activity, FileText, Hourglass, Inbox, LayoutDashboard, LifeBuoy, MonitorPlay, Wallet } from "lucide-react";
+import { Activity, FileText, Hourglass, Inbox, LayoutDashboard, LifeBuoy, MonitorPlay, TrendingUp, Wallet } from "lucide-react";
 
 import { ProductIcon } from "@/components/admin/product-header";
 import { Badge } from "@/components/ui/badge";
@@ -27,6 +27,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
           </Link>
           <nav aria-label="Control panel" className="flex flex-wrap gap-1">
             <NavLink href="/admin" icon={<LayoutDashboard aria-hidden />} label="Overview" />
+            <NavLink href="/admin/growth" icon={<TrendingUp aria-hidden />} label="Growth" />
             {PRODUCT_ORDER.map((key) => (
               <NavLink
                 key={key}

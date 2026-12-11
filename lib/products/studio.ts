@@ -182,3 +182,20 @@ export function studioTrialDaysLeft(studio: Pick<ControlStudio, "trial_ends_at">
   if (!studio.trial_ends_at) return null;
   return Math.ceil((Date.parse(studio.trial_ends_at) - now.getTime()) / 86_400_000);
 }
+
+/** velty-studio GET /api/platform/v1/analytics: paid subscription payments and suspensions, all studios. */
+export type ControlStudioAnalytics = {
+  payments: {
+    studio_id: string;
+    provider: "paymongo" | "manual";
+    cycle: "monthly" | "annual";
+    amount_php: number;
+    paid_at: string;
+    period_end: string | null;
+  }[];
+  suspensions: { studio_id: string; action: string; at: string }[];
+};
+
+export async function getStudioAnalytics(admin: PlatformAdmin): Promise<StudioResult<ControlStudioAnalytics>> {
+  return call<ControlStudioAnalytics>(admin, "GET", "/analytics");
+}
