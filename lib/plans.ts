@@ -119,7 +119,7 @@ export function formatLimit(value: number): string {
 }
 
 /**
- * Paid add-ons, switched on per clinic by VELTYCare in /admin and sold on top
+ * Paid add-ons, switched on per clinic by VELTY Care in /admin and sold on top
  * of every package (Package C included) since 2026-12-06. includedIn stays so
  * a package can bundle one again later.
  */
@@ -269,7 +269,7 @@ export const UPGRADE_CATALOG: Record<UpgradeCode, UpgradeItem> = {
     billingType: "one_time",
     pricePhp: 1500,
     priceLabel: "₱1,500 per 100–300 records",
-    effect: "We encode your paper patient records into VELTYCare.",
+    effect: "We encode your paper patient records into VELTY Care.",
     stackable: true,
   },
   service_social_booking: {

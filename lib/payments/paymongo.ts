@@ -3,7 +3,7 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 /**
- * VELTY's own PayMongo account, for clinics paying their VELTYCare
+ * VELTY's own PayMongo account, for clinics paying their VELTY Care
  * subscription (024). Same client as VELTYStudio's lib/payments/paymongo.ts,
  * but the keys are VELTY's, set as Worker secrets by the VELTY team:
  *   PAYMONGO_SECRET_KEY      sk_test_... or sk_live_...

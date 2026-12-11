@@ -10,7 +10,7 @@ export function Logo({ className }: { className?: string }) {
         <ShieldCheck className="size-4" aria-hidden />
       </span>
       <span>
-        VELTY<span className="text-teal-600">Care</span>
+        VELTY <span className="text-teal-600">Care</span>
       </span>
     </span>
   );

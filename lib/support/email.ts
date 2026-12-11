@@ -42,7 +42,7 @@ export function customerTicketUrl(ticket: Pick<SupportTicketRow, "id" | "product
   const base =
     ticket.product === "studio"
       ? process.env.VELTYSTUDIO_APP_URL || "https://veltystudio.veltysolutions.com"
-      : process.env.NEXT_PUBLIC_SITE_URL || "https://veltycare.veltysolutions.com";
+      : process.env.NEXT_PUBLIC_SITE_URL || "https://care.veltysolutions.com";
   return `${base.replace(/\/+$/, "")}/app/support/${ticket.id}`;
 }
 

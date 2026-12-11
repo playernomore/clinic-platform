@@ -19,7 +19,7 @@ import { DemoRequestForm } from "@/components/marketing/demo-request-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Logo, SectionHeading } from "@/components/marketing/shared";
-import { BRAND } from "@/lib/brand";
+import { BRAND, HUB_URL } from "@/lib/brand";
 import { FAQS } from "@/lib/marketing/content";
 import { turnstileSiteKey } from "@/lib/security/turnstile";
 import { cn } from "@/lib/utils";
@@ -238,7 +238,7 @@ export default function SalesPage() {
           <div>
             <Logo />
             <p className="mt-1">
-              © {BRAND.company}. {BRAND.tagline}.
+              © <a href={HUB_URL} target="_blank" rel="noopener" className="hover:text-slate-900">{BRAND.company}</a>. {BRAND.tagline}.
             </p>
           </div>
           <nav className="flex gap-5">

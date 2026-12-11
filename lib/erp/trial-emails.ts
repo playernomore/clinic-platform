@@ -3,7 +3,7 @@ import { formatManilaDay, type TrialReminderStage } from "@/lib/subscription/rul
 
 /**
  * The words of the Business Management App's trial emails (pure). Sent by
- * lib/erp/reminders.ts from VELTYCare's daily billing run, in the same look
+ * lib/erp/reminders.ts from VELTY Care's daily billing run, in the same look
  * as every VELTY billing email (email-template.ts).
  *
  * Payments are recorded by VELTY in the Control Panel for now, so every email

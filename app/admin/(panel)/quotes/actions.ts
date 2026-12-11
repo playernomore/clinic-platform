@@ -7,7 +7,7 @@ import { checkQuote, type QuoteInput } from "@/lib/admin/quote-rules";
 import { createInvoice, payInvoice, updateInvoice, type InvoiceAction } from "@/lib/admin/quotes";
 import { currentTime } from "@/lib/time";
 
-const NOT_ADMIN = "Only VELTYCare platform admins can manage quotes and invoices.";
+const NOT_ADMIN = "Only VELTY Care platform admins can manage quotes and invoices.";
 
 export async function createQuoteAction(
   input: QuoteInput,

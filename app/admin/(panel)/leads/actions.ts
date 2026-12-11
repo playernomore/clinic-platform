@@ -11,7 +11,7 @@ import type { PlanTier } from "@/types/database";
 
 export type LeadFormState = { status: "idle" | "ok" | "error"; message?: string; at?: number };
 
-const NOT_ADMIN = "Only VELTYCare platform admins can manage leads.";
+const NOT_ADMIN = "Only VELTY Care platform admins can manage leads.";
 
 function error(message: string): LeadFormState {
   return { status: "error", message, at: Date.now() };

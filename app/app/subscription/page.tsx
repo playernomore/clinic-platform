@@ -25,7 +25,7 @@ export default function SubscriptionPage({ searchParams }: PageProps<"/app/subsc
     <div className="mx-auto max-w-4xl space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Subscription</h1>
-        <p className="mt-1 text-muted-foreground">Your VELTYCare package, what you pay, and your receipts.</p>
+        <p className="mt-1 text-muted-foreground">Your VELTY Care package, what you pay, and your receipts.</p>
       </div>
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
         <Subscription searchParams={searchParams} />

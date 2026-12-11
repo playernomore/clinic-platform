@@ -42,7 +42,7 @@ export function isDemoHost(rawHost: string): boolean {
 /**
  * Names a clinic can't take as its web address. Clinic sites live at <slug>.NEXT_PUBLIC_ROOT_DOMAIN
  * (production: veltysolutions.com), which VELTY Solutions also uses for its own products and mail,
- * e.g. veltycare.veltysolutions.com, controlpanel..., demo.care..., studios..., send... (Resend).
+ * e.g. care.veltysolutions.com, controlpanel..., demo.care..., studios..., send... (Resend).
  */
 export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   "www", "app", "admin", "api", "auth", "login", "signup", "sites", "status", "help", "support", "docs", "blog",
@@ -56,7 +56,7 @@ export function isReservedSlug(value: string): boolean {
   return RESERVED_SLUGS.has(value) || value.startsWith("velty");
 }
 
-/** The app's own host (from NEXT_PUBLIC_SITE_URL), e.g. veltycare.veltysolutions.com. */
+/** The app's own host (from NEXT_PUBLIC_SITE_URL), e.g. care.veltysolutions.com. */
 export function getPlatformHost(): string | null {
   try {
     const url = process.env.NEXT_PUBLIC_SITE_URL;
@@ -64,6 +64,24 @@ export function getPlatformHost(): string | null {
   } catch {
     return null;
   }
+}
+
+/** Old app addresses that now redirect to the app's own host (NEXT_PUBLIC_SITE_URL). */
+export const LEGACY_APP_HOSTS = ["veltycare.veltysolutions.com"];
+
+/**
+ * Where a request on an old app address should go, or null to serve it here.
+ * Only redirects once NEXT_PUBLIC_SITE_URL points somewhere else, so the old
+ * address keeps working until the new one is set up. /api stays put: webhooks
+ * (PayMongo) and cron calls must not be redirected.
+ */
+export function legacyHostRedirect(rawHost: string, pathname: string): string | null {
+  const host = stripPort(rawHost.toLowerCase());
+  if (!LEGACY_APP_HOSTS.includes(host)) return null;
+  if (pathname === "/api" || pathname.startsWith("/api/")) return null;
+  const target = getPlatformHost();
+  if (!target || stripPort(target) === host) return null;
+  return target;
 }
 
 export function isDemoSlug(value: string | null | undefined): value is string {

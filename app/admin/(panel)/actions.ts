@@ -60,7 +60,7 @@ function optionalText(value: FormDataEntryValue | null, max: number): string | n
 
 export async function createClinicAction(_prev: AdminFormState, form: FormData): Promise<AdminFormState> {
   const admin = await getPlatformAdmin();
-  if (!admin) return error("Only VELTYCare platform admins can create clinics.");
+  if (!admin) return error("Only VELTY Care platform admins can create clinics.");
 
   const name = parseName(form.get("name"));
   const slug = parseSlug(form.get("slug"));
@@ -69,7 +69,7 @@ export async function createClinicAction(_prev: AdminFormState, form: FormData):
   const email = parseEmail(form.get("ownerEmail"));
   for (const parsed of [name, slug, tier, domain, email]) if (!parsed.ok) return error(parsed.error);
   if (!name.ok || !slug.ok || !tier.ok || !domain.ok || !email.ok) return error("Check the form.");
-  if (domain.value && tier.value === "A") return error("Custom domains come with Package B and C. Package A uses the clinic's VELTYCare address.");
+  if (domain.value && tier.value === "A") return error("Custom domains come with Package B and C. Package A uses the clinic's VELTY Care address.");
 
   const result = await createClinic(
     admin,
@@ -97,7 +97,7 @@ export async function createClinicAction(_prev: AdminFormState, form: FormData):
 
 export async function changePackageAction(_prev: AdminFormState, form: FormData): Promise<AdminFormState> {
   const admin = await getPlatformAdmin();
-  if (!admin) return error("Only VELTYCare platform admins can change packages.");
+  if (!admin) return error("Only VELTY Care platform admins can change packages.");
   const clinicId = String(form.get("clinicId") ?? "");
   const tier = parseTier(form.get("tier"));
   if (!tier.ok) return error(tier.error);
@@ -133,7 +133,7 @@ export async function changePackageAction(_prev: AdminFormState, form: FormData)
 
 export async function updateDetailsAction(_prev: AdminFormState, form: FormData): Promise<AdminFormState> {
   const admin = await getPlatformAdmin();
-  if (!admin) return error("Only VELTYCare platform admins can change clinic details.");
+  if (!admin) return error("Only VELTY Care platform admins can change clinic details.");
   const clinicId = String(form.get("clinicId") ?? "");
   const name = parseName(form.get("name"));
   const domain = parseDomain(form.get("customDomain"));
@@ -146,7 +146,7 @@ export async function updateDetailsAction(_prev: AdminFormState, form: FormData)
 
 export async function adjustSmsCreditsAction(_prev: AdminFormState, form: FormData): Promise<AdminFormState> {
   const admin = await getPlatformAdmin();
-  if (!admin) return error("Only VELTYCare platform admins can change SMS credits.");
+  if (!admin) return error("Only VELTY Care platform admins can change SMS credits.");
   const clinicId = String(form.get("clinicId") ?? "");
   const raw = String(form.get("delta") ?? "").replace(/[,\s]/g, "");
   const delta = /^[+-]?\d{1,6}$/.test(raw) ? Number(raw) : NaN;
@@ -159,7 +159,7 @@ export async function adjustSmsCreditsAction(_prev: AdminFormState, form: FormDa
 
 export async function setReportsAddonAction(clinicId: string, enabled: boolean): Promise<AdminFormState> {
   const admin = await getPlatformAdmin();
-  if (!admin) return error("Only VELTYCare platform admins can change add-ons.");
+  if (!admin) return error("Only VELTY Care platform admins can change add-ons.");
   const result = await setReportsAddon(admin, clinicId, enabled === true, currentTime());
   revalidatePath(`/admin/clinics/${clinicId}`);
   revalidatePath("/admin", "layout");
@@ -168,7 +168,7 @@ export async function setReportsAddonAction(clinicId: string, enabled: boolean):
 
 export async function setBillingAddonAction(clinicId: string, enabled: boolean): Promise<AdminFormState> {
   const admin = await getPlatformAdmin();
-  if (!admin) return error("Only VELTYCare platform admins can change add-ons.");
+  if (!admin) return error("Only VELTY Care platform admins can change add-ons.");
   const result = await setBillingAddon(admin, clinicId, enabled === true, currentTime());
   revalidatePath(`/admin/clinics/${clinicId}`);
   revalidatePath("/admin", "layout");
@@ -179,14 +179,14 @@ export async function previewRemindersAction(
   clinicId: string,
 ): Promise<{ ok: true; preview: ReminderPreview } | { ok: false; message: string }> {
   const admin = await getPlatformAdmin();
-  if (!admin) return { ok: false, message: "Only VELTYCare platform admins can preview reminders." };
+  if (!admin) return { ok: false, message: "Only VELTY Care platform admins can preview reminders." };
   const preview = await previewReminders(clinicId, currentTime());
   return preview ? { ok: true, preview } : { ok: false, message: "Clinic not found." };
 }
 
 export async function setStatusAction(clinicId: string, rawStatus: string): Promise<AdminFormState> {
   const admin = await getPlatformAdmin();
-  if (!admin) return error("Only VELTYCare platform admins can suspend clinics.");
+  if (!admin) return error("Only VELTY Care platform admins can suspend clinics.");
   const status = parseStatus(rawStatus);
   if (!status.ok) return error(status.error);
   const result = await setClinicStatus(admin, clinicId, status.value, currentTime());
@@ -197,7 +197,7 @@ export async function setStatusAction(clinicId: string, rawStatus: string): Prom
 
 export async function switchOnAddressAction(clinicId: string): Promise<AdminFormState> {
   const admin = await getPlatformAdmin();
-  if (!admin) return error("Only VELTYCare platform admins can switch on web addresses.");
+  if (!admin) return error("Only VELTY Care platform admins can switch on web addresses.");
   const result = await switchOnClinicAddress(admin, clinicId, currentTime());
   revalidatePath(`/admin/clinics/${clinicId}`);
   return { status: result.ok ? "ok" : "error", message: result.message, at: Date.now() };
@@ -205,7 +205,7 @@ export async function switchOnAddressAction(clinicId: string): Promise<AdminForm
 
 export async function convertTrialAction(clinicId: string, rawTier: string): Promise<AdminFormState> {
   const admin = await getPlatformAdmin();
-  if (!admin) return error("Only VELTYCare platform admins can convert trials.");
+  if (!admin) return error("Only VELTY Care platform admins can convert trials.");
   const tier = parseTier(rawTier);
   if (!tier.ok) return error(tier.error);
   const result = await convertTrial(admin, clinicId, tier.value, currentTime());
@@ -216,7 +216,7 @@ export async function convertTrialAction(clinicId: string, rawTier: string): Pro
 
 export async function extendTrialAction(clinicId: string): Promise<AdminFormState> {
   const admin = await getPlatformAdmin();
-  if (!admin) return error("Only VELTYCare platform admins can extend trials.");
+  if (!admin) return error("Only VELTY Care platform admins can extend trials.");
   const result = await extendTrial(admin, clinicId, currentTime());
   revalidatePath(`/admin/clinics/${clinicId}`);
   revalidatePath("/admin", "layout");
@@ -225,7 +225,7 @@ export async function extendTrialAction(clinicId: string): Promise<AdminFormStat
 
 export async function adminInviteAction(_prev: AdminFormState, form: FormData): Promise<AdminFormState> {
   const admin = await getPlatformAdmin();
-  if (!admin) return error("Only VELTYCare platform admins can add staff here.");
+  if (!admin) return error("Only VELTY Care platform admins can add staff here.");
   const clinicId = String(form.get("clinicId") ?? "");
   const email = parseEmail(form.get("email"));
   const role = parseRole(form.get("role"));
@@ -238,7 +238,7 @@ export async function adminInviteAction(_prev: AdminFormState, form: FormData): 
 
 export async function adminMemberActiveAction(clinicId: string, memberId: string, active: boolean): Promise<AdminFormState> {
   const admin = await getPlatformAdmin();
-  if (!admin) return error("Only VELTYCare platform admins can change staff here.");
+  if (!admin) return error("Only VELTY Care platform admins can change staff here.");
   const result = await adminSetMemberActive(admin, clinicId, memberId, active, currentTime());
   revalidatePath(`/admin/clinics/${clinicId}`);
   return { status: result.ok ? "ok" : "error", message: result.message, at: Date.now() };
@@ -250,7 +250,7 @@ export async function adminMemberActiveAction(clinicId: string, memberId: string
 
 export async function applyUpgradeAction(_prev: AdminFormState, form: FormData): Promise<AdminFormState> {
   const admin = await getPlatformAdmin();
-  if (!admin) return error("Only VELTYCare platform admins can apply add-ons.");
+  if (!admin) return error("Only VELTY Care platform admins can apply add-ons.");
   const clinicId = String(form.get("clinicId") ?? "");
   const code = form.get("code");
   if (!isUpgradeCode(code)) return error("Pick an add-on or service.");
@@ -278,7 +278,7 @@ export async function applyUpgradeAction(_prev: AdminFormState, form: FormData):
 
 export async function removeAddonAction(clinicId: string, code: string): Promise<AdminFormState> {
   const admin = await getPlatformAdmin();
-  if (!admin) return error("Only VELTYCare platform admins can stop add-ons.");
+  if (!admin) return error("Only VELTY Care platform admins can stop add-ons.");
   if (!isUpgradeCode(code)) return error("Unknown add-on.");
   const result = await removeAddon(admin, clinicId, code, 1, currentTime());
   revalidatePath(`/admin/clinics/${clinicId}`);
@@ -288,7 +288,7 @@ export async function removeAddonAction(clinicId: string, code: string): Promise
 
 export async function declineUpgradeRequestAction(clinicId: string, requestId: string): Promise<AdminFormState> {
   const admin = await getPlatformAdmin();
-  if (!admin) return error("Only VELTYCare platform admins can decline requests.");
+  if (!admin) return error("Only VELTY Care platform admins can decline requests.");
   const result = await declineUpgradeRequest(admin, requestId, currentTime());
   revalidatePath(`/admin/clinics/${clinicId}`);
   revalidatePath("/admin", "layout");
@@ -303,7 +303,7 @@ export async function importCsvAction(
   dryRun: boolean,
 ): Promise<ImportResult> {
   const admin = await getPlatformAdmin();
-  if (!admin) return { ok: false, message: "Only VELTYCare platform admins can import." };
+  if (!admin) return { ok: false, message: "Only VELTY Care platform admins can import." };
   if (kind !== "patients" && kind !== "medicines") return { ok: false, message: "Pick what to import." };
   const result = await runImport(admin, clinicId, kind, rows, dryRun !== false, currentTime());
   if (result.ok && !result.report.dryRun) revalidatePath(`/admin/clinics/${clinicId}`);

@@ -218,7 +218,7 @@ async function slugProblem(slug: string): Promise<string | null> {
   // Clinics share the same <name>.veltysolutions.com addresses.
   if (process.env.SUPABASE_SERVICE_ROLE_KEY && process.env.NEXT_PUBLIC_SUPABASE_URL) {
     const { data } = await createAdminClient().from("clinics").select("id").eq("slug", slug).maybeSingle();
-    if (data) return "A VELTYCare clinic already uses that web address.";
+    if (data) return "A VELTY Care clinic already uses that web address.";
   }
   // Any route of its own (a clinic, a VELTYStudio studio) wins over the Inventory wildcard route.
   const route = await checkClinicRoute(slug);

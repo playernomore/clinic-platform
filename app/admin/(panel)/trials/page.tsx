@@ -160,7 +160,7 @@ function ConvertedTable({ rows }: { rows: ConvertedRow[] }) {
       <div>
         <h2 className="text-lg font-semibold">Converted to paid</h2>
         <p className="text-sm text-muted-foreground">
-          VELTYCare trials converted in the last {CONVERTED_LOOKBACK_DAYS} days, and VELTYStudio studios that signed up
+          VELTY Care trials converted in the last {CONVERTED_LOOKBACK_DAYS} days, and VELTYStudio studios that signed up
           for a trial and are now paying. Rates over time are on the Growth page.
         </p>
       </div>

@@ -1,6 +1,6 @@
 /**
  * Signed requests from the VELTY control center (controlpanel.veltysolutions.com,
- * served by VELTYCare) to a product's private platform API (/api/platform/v1).
+ * served by VELTY Care) to a product's private platform API (/api/platform/v1).
  *
  * Both sides hold the same secret, VELTY_PLATFORM_SECRET (a Worker secret, never
  * a build variable). The caller signs

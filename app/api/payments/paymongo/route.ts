@@ -3,9 +3,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { handlePayMongoWebhook } from "@/lib/subscription/data";
 
 /**
- * PayMongo webhook for VELTYCare subscription payments (024).
+ * PayMongo webhook for VELTY Care subscription payments (024).
  * Create it once in PayMongo with the URL
- *   https://veltycare.veltysolutions.com/api/payments/paymongo
+ *   https://care.veltysolutions.com/api/payments/paymongo
  * and the events checkout_session.payment.paid and payment.failed; put its
  * signing secret in PAYMONGO_WEBHOOK_SECRET.
  * The signature is checked on the raw body; then the session is read back

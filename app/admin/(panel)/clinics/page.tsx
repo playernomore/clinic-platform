@@ -13,7 +13,7 @@ import { currentTime } from "@/lib/time";
 import { cn, formatGigabytes, formatPeso } from "@/lib/utils";
 import { getPriceList } from "@/lib/prices";
 
-export const metadata: Metadata = { title: "VELTYCare · VELTY Solutions Control Panel" };
+export const metadata: Metadata = { title: "VELTY Care · VELTY Solutions Control Panel" };
 
 export default function AdminClinicsPage() {
   return (
@@ -21,7 +21,7 @@ export default function AdminClinicsPage() {
       <ProductHeader
         product="care"
         active="list"
-        description="Every clinic on VELTYCare: package, seats, storage and status. Clinics can't change these themselves."
+        description="Every clinic on VELTY Care: package, seats, storage and status. Clinics can't change these themselves."
         status={{ label: "Live", tone: "ok" }}
       />
       <Suspense fallback={<p className="text-muted-foreground">Loading clinics…</p>}>

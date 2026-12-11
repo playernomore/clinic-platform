@@ -201,7 +201,7 @@ export async function signImageUpload(
   const problem = checkImage(file);
   if (problem) return { ok: false, message: problem };
   if (usage.used + file.size > usage.quota) {
-    return { ok: false, message: "Your clinic's storage is full. Remove photos or files, or ask VELTYCare about more storage." };
+    return { ok: false, message: "Your clinic's storage is full. Remove photos or files, or ask VELTY Care about more storage." };
   }
   const headers = { "content-type": file.type, "x-upsert": "false", "cache-control": "max-age=31536000" };
 

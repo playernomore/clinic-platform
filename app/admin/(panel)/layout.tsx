@@ -12,7 +12,7 @@ import { BRAND } from "@/lib/brand";
 import { countOpenTickets } from "@/lib/support/store";
 
 /**
- * VELTY Solutions Control Panel (controlpanel.veltysolutions.com): every VELTYCare clinic (this app's own
+ * VELTY Solutions Control Panel (controlpanel.veltysolutions.com): every VELTY Care clinic (this app's own
  * data), every VELTYStudio studio (read through its signed platform API,
  * lib/products/studio.ts). VELTY Inventory (its own Supabase project, lib/inventory/)
  * is disabled and hidden, like VELTY ERP, VELTY Dine and VELTY Hotel. Staff sign in at /admin/login, never the clinic /login.

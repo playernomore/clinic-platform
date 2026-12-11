@@ -83,6 +83,6 @@ export async function renderCheckInPoster(input: {
   centered(page, input.url.replace(/^https?:\/\//, ""), 160, bold, 14);
 
   centered(page, "Your details are used only to call you in. Data Privacy Act of 2012 (RA 10173).", 60, regular, 10, MUTED);
-  centered(page, "Powered by VELTYCare", 42, regular, 9, MUTED);
+  centered(page, "Powered by VELTY Care", 42, regular, 9, MUTED);
   return doc.save();
 }

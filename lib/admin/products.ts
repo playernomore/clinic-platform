@@ -26,7 +26,7 @@ export type ProductInfo = {
 export const PRODUCTS: Record<ProductKey, ProductInfo> = {
   care: {
     key: "care",
-    name: "VELTYCare",
+    name: "VELTY Care",
     tagline: "Clinics and doctors",
     customers: "Clinics",
     customer: "clinic",

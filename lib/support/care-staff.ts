@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { SupportMode, SupportRequester, SupportTenant } from "./store";
 
 /**
- * Who is asking for support from VELTYCare: the clinic (tenant) and the signed-in
+ * Who is asking for support from VELTY Care: the clinic (tenant) and the signed-in
  * staff member. The owner sees every ticket of the clinic; other staff see their own.
  */
 export type CareSupportCaller = {

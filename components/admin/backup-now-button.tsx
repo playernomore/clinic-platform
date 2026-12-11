@@ -6,7 +6,7 @@ import { DatabaseBackup, Loader2 } from "lucide-react";
 import { backupCareNowAction, type BackupNowState } from "@/app/admin/(panel)/health/actions";
 import { Button } from "@/components/ui/button";
 
-/** Runs the VELTYCare database backup now (VELTYStudio backs itself up nightly). */
+/** Runs the VELTY Care database backup now (VELTYStudio backs itself up nightly). */
 export function BackupNowButton() {
   const [state, action, pending] = useActionState<BackupNowState>(backupCareNowAction, null);
   return (
@@ -17,7 +17,7 @@ export function BackupNowButton() {
         </span>
       )}
       <Button type="submit" size="sm" variant="outline" disabled={pending}>
-        {pending ? <Loader2 className="animate-spin" aria-hidden /> : <DatabaseBackup aria-hidden />} Back up VELTYCare now
+        {pending ? <Loader2 className="animate-spin" aria-hidden /> : <DatabaseBackup aria-hidden />} Back up VELTY Care now
       </Button>
     </form>
   );

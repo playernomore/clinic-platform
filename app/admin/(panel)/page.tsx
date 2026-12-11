@@ -25,7 +25,7 @@ export default function AdminOverviewPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Overview</h1>
-        <p className="mt-1 text-muted-foreground">VELTYCare and VELTYStudio at a glance.</p>
+        <p className="mt-1 text-muted-foreground">VELTY Care and VELTYStudio at a glance.</p>
       </div>
       <Suspense fallback={<p className="text-muted-foreground">Loading overview…</p>}>
         <Overview />
@@ -92,7 +92,7 @@ async function Overview() {
       <div className="grid gap-4 md:grid-cols-2">
         <ProductCard
           icon={<Building2 className="size-5" aria-hidden />}
-          name="VELTYCare"
+          name="VELTY Care"
           tagline="Clinics and doctors"
           href="/admin/clinics"
           lines={[

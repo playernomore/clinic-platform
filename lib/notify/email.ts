@@ -4,7 +4,7 @@ import type { SendResult } from "./sms";
 
 /**
  * Email via Resend (resend.com). Env: RESEND_API_KEY and BOOKING_EMAIL_FROM,
- * e.g. "VELTYCare <bookings@yourapp.ph>" on a domain verified in Resend.
+ * e.g. "VELTY Care <bookings@yourapp.ph>" on a domain verified in Resend.
  */
 
 const RESEND_URL = "https://api.resend.com/emails";

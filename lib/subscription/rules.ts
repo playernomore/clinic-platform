@@ -3,7 +3,7 @@ import { TRIAL_GRACE_DAYS, trialInfo } from "@/lib/trial";
 import type { BillingCycle, ClinicStatus, PlanTier } from "@/types/database";
 
 /**
- * VELTYCare subscription rules (024), with no I/O so pages, the webhook and
+ * VELTY Care subscription rules (024), with no I/O so pages, the webhook and
  * the daily cron agree.
  *
  * Price: the package (monthly, or the annual rate x 12) plus the clinic's
@@ -44,7 +44,7 @@ export function subscriptionQuote(
   const packageMonthly = cycle === "annual" ? (price?.annual ?? plan.annualPricePhp) : (price?.monthly ?? plan.launchPricePhp);
   const items: LineItem[] = [
     {
-      label: `VELTYCare ${plan.name} plan, ${cycle === "annual" ? "12 months" : "1 month"}`,
+      label: `VELTY Care ${plan.name} plan, ${cycle === "annual" ? "12 months" : "1 month"}`,
       amount_php: packageMonthly * months,
     },
     ...addons

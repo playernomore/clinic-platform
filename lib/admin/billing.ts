@@ -15,7 +15,7 @@ import { getPriceList, type PriceList } from "@/lib/prices";
 /**
  * Billing across every VELTY app, for the Control Panel's /admin/billing.
  * Read-only: fees come from each app's package and add-ons at launch prices,
- * invoices from VELTYCare's quotes/invoices (sales_invoices, 014).
+ * invoices from VELTY Care's quotes/invoices (sales_invoices, 014).
  */
 
 export type BillingProduct = "care" | "studio" | "inventory";
@@ -48,7 +48,7 @@ export type BillingOverview = {
 
 const DAY_MS = 86_400_000;
 
-/** Reports and Billing add-ons cost the same in VELTYCare and VELTYStudio (launch prices). */
+/** Reports and Billing add-ons cost the same in VELTY Care and VELTYStudio (launch prices). */
 function addonFees(
   tier: string,
   row: { reports_addon_enabled: boolean; billing_addon_enabled: boolean },

@@ -13,11 +13,11 @@ import { getPriceList } from "@/lib/prices";
 /**
  * Every free trial across VELTY apps, for the control panel's Trials board and
  * Overview. Same rule everywhere: 14 days free, 7 days of grace, then locked
- * (VELTYCare 022) or suspended (VELTYStudio 015).
+ * (VELTY Care 022) or suspended (VELTYStudio 015).
  */
 
 export type TrialRow = {
-  product: "VELTYCare" | "VELTYStudio" | "VELTY ERP";
+  product: "VELTY Care" | "VELTYStudio" | "VELTY ERP";
   id: string;
   name: string;
   address: string;
@@ -32,7 +32,7 @@ export type TrialRow = {
 
 /** A free trial that became a paying account. */
 export type ConvertedRow = {
-  product: "VELTYCare" | "VELTYStudio";
+  product: "VELTY Care" | "VELTYStudio";
   id: string;
   name: string;
   href: string;
@@ -49,7 +49,7 @@ export type TrialsResult = {
   erpError?: string | null;
 };
 
-/** How far back the board looks for VELTYCare conversions. */
+/** How far back the board looks for VELTY Care conversions. */
 export const CONVERTED_LOOKBACK_DAYS = 90;
 
 const DAY_MS = 86_400_000;
@@ -77,7 +77,7 @@ export async function listAllTrials(admin: PlatformAdmin, now: Date): Promise<Tr
     const info = trialInfo(clinic, now);
     if (info.state === "none") continue;
     rows.push({
-      product: "VELTYCare",
+      product: "VELTY Care",
       id: clinic.id,
       name: clinic.name,
       address: clinic.custom_domain ?? clinic.slug,
@@ -95,7 +95,7 @@ export async function listAllTrials(admin: PlatformAdmin, now: Date): Promise<Tr
     const clinic = clinicsById.get(conversion.clinicId);
     if (!clinic || clinic.status === "trial") continue;
     converted.push({
-      product: "VELTYCare",
+      product: "VELTY Care",
       id: clinic.id,
       name: clinic.name,
       href: `/admin/clinics/${clinic.id}`,
@@ -169,7 +169,7 @@ export async function listAllTrials(admin: PlatformAdmin, now: Date): Promise<Tr
   };
 }
 
-/** VELTYCare trials converted to paid (audit action admin.trial_converted, data.ts convertTrial). */
+/** VELTY Care trials converted to paid (audit action admin.trial_converted, data.ts convertTrial). */
 async function listClinicConversions(admin: PlatformAdmin, now: Date): Promise<{ clinicId: string; at: Date }[]> {
   if (admin.mode === "demo") return [];
   const since = new Date(now.getTime() - CONVERTED_LOOKBACK_DAYS * DAY_MS).toISOString();

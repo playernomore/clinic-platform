@@ -28,7 +28,7 @@ export default function AdminBillingPage({ searchParams }: PageProps<"/admin/bil
       <div>
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Billing</h1>
         <p className="mt-1 text-muted-foreground">
-          Who pays what across VELTYCare and VELTYStudio, at launch prices with add-ons. Trials show what
+          Who pays what across VELTY Care and VELTYStudio, at launch prices with add-ons. Trials show what
           they will pay once they convert.
         </p>
       </div>
@@ -220,7 +220,7 @@ async function Billing({ searchParams }: { searchParams: PageProps<"/admin/billi
         </CardContent>
       </Card>
       <p className="text-xs text-muted-foreground">
-        Fees use launch prices from each app&apos;s package list. Invoices come from Quotes, which covers VELTYCare clinics
+        Fees use launch prices from each app&apos;s package list. Invoices come from Quotes, which covers VELTY Care clinics
         only for now. An invoice counts as overdue 14 days after it was issued.
       </p>
     </>

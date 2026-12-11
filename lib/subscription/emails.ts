@@ -16,12 +16,12 @@ function packageName(tier: PlanTier): string {
 
 export function welcomeEmail(clinic: Clinic, trialEndsAt: Date, appUrl: string): EmailContent {
   return {
-    subject: `Welcome to VELTYCare, ${clinic.name}`,
+    subject: `Welcome to VELTY Care, ${clinic.name}`,
     heading: "Your 14-day free trial has started",
     blocks: [
-      { kind: "p", text: `Thank you for trying VELTYCare for ${clinic.name}. You are on a free trial of ${packageName(clinic.plan_tier)} until ${formatManilaDay(trialEndsAt)}.` },
+      { kind: "p", text: `Thank you for trying VELTY Care for ${clinic.name}. You are on a free trial of ${packageName(clinic.plan_tier)} until ${formatManilaDay(trialEndsAt)}.` },
       { kind: "p", text: "Good first steps: add your doctors and staff, set your clinic hours, and share your booking link with patients." },
-      { kind: "button", label: "Open VELTYCare", href: `${appUrl}/app` },
+      { kind: "button", label: "Open VELTY Care", href: `${appUrl}/app` },
       { kind: "p", text: "The owner and staff guides walk you through every screen. Reply to this email if you need a hand. A real person answers." },
       { kind: "note", text: "No payment is needed during the trial. You can subscribe at any time from Subscription in the app; your paid month starts when the trial ends." },
     ],
@@ -53,7 +53,7 @@ export function trialEndingEmail(
   const note = { kind: "note" as const, text: "Paying early never costs you trial days: your paid period starts when the trial ends." };
   if (stage === "day7") {
     return {
-      subject: `${daysText(daysLeft)} left on your VELTYCare free trial`,
+      subject: `${daysText(daysLeft)} left on your VELTY Care free trial`,
       heading: "How is your first week going?",
       blocks: [
         { kind: "p", text: `${clinic.name} is one week into the free trial of ${packageName(clinic.plan_tier)}. You have ${daysText(daysLeft)} left, until ${end}.` },
@@ -66,7 +66,7 @@ export function trialEndingEmail(
   }
   if (stage === "day12") {
     return {
-      subject: `Your VELTYCare free trial ends in ${daysText(daysLeft)}`,
+      subject: `Your VELTY Care free trial ends in ${daysText(daysLeft)}`,
       heading: `${daysText(daysLeft)} left on your free trial`,
       blocks: [
         { kind: "p", text: `${clinic.name}'s free trial of ${packageName(clinic.plan_tier)} ends on ${end}.` },
@@ -79,7 +79,7 @@ export function trialEndingEmail(
   }
   const when = daysLeft <= 0 ? "today" : "tomorrow";
   return {
-    subject: daysLeft <= 0 ? "Your VELTYCare free trial ends today" : "Last day of your VELTYCare free trial",
+    subject: daysLeft <= 0 ? "Your VELTY Care free trial ends today" : "Last day of your VELTY Care free trial",
     heading: daysLeft <= 0 ? "Your free trial ends today" : "Last day of your free trial",
     blocks: [
       { kind: "p", text: `${clinic.name}'s free trial ends ${when}, ${end}.` },
@@ -92,7 +92,7 @@ export function trialEndingEmail(
 
 export function trialEndedEmail(clinic: Clinic, locksAt: Date, appUrl: string): EmailContent {
   return {
-    subject: "Your VELTYCare free trial has ended",
+    subject: "Your VELTY Care free trial has ended",
     heading: "Your free trial has ended",
     blocks: [
       { kind: "p", text: `${clinic.name}'s free trial has ended. Everything keeps working for 7 more days, until ${formatManilaDay(locksAt)}.` },
@@ -104,7 +104,7 @@ export function trialEndedEmail(clinic: Clinic, locksAt: Date, appUrl: string): 
 
 export function renewalDueEmail(clinic: Clinic, paidUntil: Date, cycle: BillingCycle | null, appUrl: string): EmailContent {
   return {
-    subject: `Your VELTYCare subscription renews on ${formatManilaDay(paidUntil)}`,
+    subject: `Your VELTY Care subscription renews on ${formatManilaDay(paidUntil)}`,
     heading: "Time to renew your subscription",
     blocks: [
       { kind: "p", text: `${clinic.name}'s ${cycle === "annual" ? "yearly" : "monthly"} subscription is paid until ${formatManilaDay(paidUntil)}.` },
@@ -116,7 +116,7 @@ export function renewalDueEmail(clinic: Clinic, paidUntil: Date, cycle: BillingC
 
 export function paymentOverdueEmail(clinic: Clinic, paidUntil: Date, suspendsAt: Date, appUrl: string): EmailContent {
   return {
-    subject: "Action needed: your VELTYCare payment is overdue",
+    subject: "Action needed: your VELTY Care payment is overdue",
     heading: "Your subscription payment is overdue",
     blocks: [
       { kind: "p", text: `${clinic.name}'s paid period ended on ${formatManilaDay(paidUntil)}. Everything still works during the 7-day grace period, until ${formatManilaDay(suspendsAt)}.` },
@@ -128,7 +128,7 @@ export function paymentOverdueEmail(clinic: Clinic, paidUntil: Date, suspendsAt:
 
 export function paymentFailedEmail(clinic: Clinic, amount: number, reason: string | null, appUrl: string): EmailContent {
   return {
-    subject: "Your VELTYCare payment didn't go through",
+    subject: "Your VELTY Care payment didn't go through",
     heading: "Your payment didn't go through",
     blocks: [
       { kind: "p", text: `We couldn't complete ${clinic.name}'s payment of ${formatPhp(amount)}.${reason ? ` The payment provider said: ${reason}.` : ""}` },
@@ -141,7 +141,7 @@ export function paymentFailedEmail(clinic: Clinic, amount: number, reason: strin
 
 export function suspendedEmail(clinic: Clinic, reason: "trial" | "lapsed", appUrl: string): EmailContent {
   return {
-    subject: "Your VELTYCare website and booking are paused",
+    subject: "Your VELTY Care website and booking are paused",
     heading: "Your account is paused",
     blocks: [
       {
@@ -173,11 +173,11 @@ export type ReceiptData = {
 
 export function receiptEmail(r: ReceiptData, appUrl: string, paymentId: string): EmailContent {
   return {
-    subject: `Receipt ${r.receiptNumber}: VELTYCare payment received`,
+    subject: `Receipt ${r.receiptNumber}: VELTY Care payment received`,
     eyebrow: `${LETTERHEAD.receiptTitle} ${r.receiptNumber}`,
     heading: `Thank you, we received ${formatPhp(r.total)}`,
     blocks: [
-      { kind: "p", text: `Payment for ${r.clinicName}'s VELTYCare subscription, ${formatManilaDay(r.periodStart)} to ${formatManilaDay(r.periodEnd)}.` },
+      { kind: "p", text: `Payment for ${r.clinicName}'s VELTY Care subscription, ${formatManilaDay(r.periodStart)} to ${formatManilaDay(r.periodEnd)}.` },
       {
         kind: "rows",
         rows: [
