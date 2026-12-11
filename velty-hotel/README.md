@@ -17,12 +17,9 @@ VELTY Care Next.js app beyond conventions (tenant slugs, SC/PWD math, idempotent
 | `/frontdesk` | Front desk | Tape chart (rooms × 14 days). Click a booking for its folio: **Verify Deposit**, **Check-In**, **Add Room Charge**, **SC/PWD discount**, **Check-Out** (sets the room to `dirty`). Click an empty cell for a walk-in / Facebook / Viber booking. |
 | `/housekeeping` | Room attendants | Phone-first room cards; **Mark Clean & Ready** updates the front desk live. |
 | `/setup` | Owners, managers | Room types (capacities, Sun–Thu / Fri–Sat and extra-guest rates), rooms (up to the plan's `max_rooms`), OTA import links with last-sync status, each type's export link with **Copy** / **New link**, and up to 8 photos per type (shrunk to 1600 px in the browser). |
-<<<<<<< HEAD
+| `/wifi?t=…` | Guests | The stay's own WiFi login (network, surname username, password), with **Show / Copy**, **Save my password** and **Make a new random password**. |
 | `/chat` | All staff | Internal chat. Channels **General**, **Front desk** (owner, manager, front desk), **Housekeeping**, **Management** (owner, manager); owners and managers add more and choose which roles see them. One-to-one direct messages. Photos and files in any chat, live via Supabase Realtime, unread badges (also on the front desk and housekeeping headers). Phone-first: list, then conversation. |
 | `/files` | All staff | Shared files for the whole team (SOPs, rosters, price lists) plus "All, incl. chats" for files shared in chats you can see. Upload, search, open, download; the uploader, managers and owners remove. |
-=======
-| `/wifi?t=…` | Guests | The stay's own WiFi login (network, surname username, password), with **Show / Copy**, **Save my password** and **Make a new random password**. |
->>>>>>> origin/main
 | `/reports` | Owners, managers | DOT monthly occupancy report (needs `has_dot_reports`): room nights, occupancy, arrivals and guest nights by nationality, **Download CSV**. |
 
 ## Cloudflare Pages Functions
@@ -99,11 +96,8 @@ Reserved names (`www`, `api`, `velty*`, …) never resolve. On `localhost` and
 
 `velty_hotel_init.sql` (core), `velty_hotel_ota_sync_dot.sql` (iCal import, DOT report),
 `velty_hotel_setup_guest_ids.sql` (room limit, export-link rotation, guest IDs),
-<<<<<<< HEAD
-then `velty_hotel_staff_chat.sql` (staff chat and shared files).
-=======
+`velty_hotel_staff_chat.sql` (staff chat and shared files),
 then `velty_hotel_wifi.sql` (per-stay guest WiFi logins).
->>>>>>> origin/main
 
 Idempotent (safe to run twice; CI proves it). Highlights:
 

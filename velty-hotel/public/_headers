@@ -6,13 +6,10 @@
   X-Robots-Tag: noindex
 /housekeeping*
   X-Robots-Tag: noindex
-<<<<<<< HEAD
+/wifi*
+  X-Robots-Tag: noindex
+  Referrer-Policy: no-referrer
 /chat*
   X-Robots-Tag: noindex
 /files*
   X-Robots-Tag: noindex
-=======
-/wifi*
-  X-Robots-Tag: noindex
-  Referrer-Policy: no-referrer
->>>>>>> origin/main
