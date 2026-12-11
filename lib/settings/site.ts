@@ -30,7 +30,6 @@ export type SiteDraft = {
   /** 012: "off", or hours before the visit when patient changes close. */
   manageCutoff: string;
   selfWalkIns?: boolean;
-  smsLanguage?: "en" | "taglish";
   hmos: string[];
   services: { name: string; description: string }[];
   gallery: { caption: string; url: string }[];
@@ -86,7 +85,6 @@ export function draftFromTheme(theme: ClinicTheme): SiteDraft {
     maxDailyPerBranch: theme.maxDailyPerBranch ? String(theme.maxDailyPerBranch) : "",
     manageCutoff: theme.patientChanges ? String(theme.manageCutoffHours) : "off",
     selfWalkIns: theme.selfWalkIns,
-    smsLanguage: theme.smsLanguage,
     hmos: theme.hmos,
     services: theme.services,
     gallery: theme.gallery.map((item) => ({ caption: item.caption, url: item.url ?? "" })),
@@ -262,7 +260,6 @@ export function normalizeSiteDraft(raw: unknown, tier: PlanTier, maxDoctors: num
       patientChanges,
       manageCutoffHours,
       selfWalkIns: draft.selfWalkIns !== false,
-      smsLanguage: draft.smsLanguage === "taglish" ? "taglish" : "en",
       hmos,
       services,
       gallery,

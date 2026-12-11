@@ -190,9 +190,6 @@ function SmsCreditsCard({
               <Clock className="size-4" aria-hidden /> Top-up requested, waiting for payment confirmation
             </span>
           )}
-          <a href="/app/settings/site#hours" className="text-sm underline underline-offset-4">
-            SMS language (English / Taglish)
-          </a>
         </div>
         {ledger.length > 0 ? (
           <div className="overflow-x-auto">

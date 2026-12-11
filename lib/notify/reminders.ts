@@ -61,7 +61,6 @@ export function reminderMessage(row: {
     branch: theme.branches.length > 1 ? row.branch_name : null,
     doctor: row.requested_doctor,
     clinicPhone: branch?.phone ?? theme.phone,
-    language: theme.smsLanguage,
   };
 }
 
