@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { rpcMessage, type Booking } from "../lib/api";
-import { formatValidUntil, guestWifiLink, printWifiSlip, type WifiLogin } from "../lib/wifi";
+import { formatValidUntil, guestWifiLink, printWifiSlip, qrSvg, type WifiLogin } from "../lib/wifi";
 import type { StaffContext } from "./StaffGate";
 
 const SET_BY: Record<string, string> = { system: "made at check-in", guest: "set by the guest", staff: "set by the desk" };
@@ -13,6 +13,7 @@ export function WifiCard({ ctx, booking, roomNumber }: { ctx: StaffContext; book
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [showQr, setShowQr] = useState(false);
 
   const fetchLogin = useCallback(async (): Promise<{ login: WifiLogin | null; error: string | null }> => {
     const { data, error } = await supabase.rpc("get_wifi_login", { p_booking_id: booking.id });
@@ -77,7 +78,14 @@ export function WifiCard({ ctx, booking, roomNumber }: { ctx: StaffContext; book
               link: link ?? "",
             }) || setError("Allow pop-ups to print the WiFi slip.")}>Print slip</button>
           </div>
-          <p className="text-xs text-stone-500">Send the link by SMS / Viber: the guest sees the login and can change the password themselves.</p>
+          {link && (
+            <button className="btn-secondary w-full" onClick={() => setShowQr((v) => !v)}>{showQr ? "Hide QR code" : "Show QR code for the guest to scan"}</button>
+          )}
+          {showQr && link && (
+            // SVG built locally by qrcode-generator from our own link; no user HTML.
+            <div className="mx-auto w-48" dangerouslySetInnerHTML={{ __html: qrSvg(link) }} />
+          )}
+          <p className="text-xs text-stone-500">The guest scans the QR, or you send the link by SMS / Viber: they see the login and can change the password themselves.</p>
           <button className="btn-secondary w-full" disabled={busy} onClick={reissue}>New password &amp; link</button>
         </>
       ) : (

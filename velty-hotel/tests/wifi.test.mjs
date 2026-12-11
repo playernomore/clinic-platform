@@ -36,3 +36,10 @@ test("password rule and router key parsing", () => {
   assert.equal(routerKey(new Request("https://x.test", { headers: { authorization: `Bearer ${key}` } })), key);
   assert.equal(routerKey(new Request("https://x.test", { headers: { authorization: "Bearer nope" } })), null);
 });
+
+test("QR helpers: SVG output and escaped WiFi join string", async () => {
+  const { qrSvg, wifiJoinString } = await import("../src/lib/wifi.ts");
+  assert.match(qrSvg("https://casa-alon.veltysolutions.com/wifi?t=abc"), /^<svg[\s\S]*<\/svg>$/);
+  assert.equal(wifiJoinString("CasaAlon-Guest"), "WIFI:T:nopass;S:CasaAlon-Guest;;");
+  assert.equal(wifiJoinString(String.raw`A;B,C:D"E\F`), String.raw`WIFI:T:nopass;S:A\;B\,C\:D\"E\\F;;`);
+});

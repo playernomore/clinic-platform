@@ -58,8 +58,9 @@ Like city hotel chains that hand you a WiFi username and password at check-in:
 * **Check-In** gives the stay its own login: username = the guest's **surname**
   (`Juan dela Cruz` → `delacruz`, `Santos, Ana` → `santos`; a second Santos at the
   same time gets `santos102`), password = 8 random characters without look-alikes.
-  The folio shows it with **Copy guest link**, **Print slip** (for the key card
-  sleeve) and **New password & link**.
+  The folio shows it with **Copy guest link**, a **QR code** to scan at the desk,
+  **Print slip** (for the key card sleeve: login plus two QR codes, one to join the
+  open guest SSID and one for the guest's page) and **New password & link**.
 * **The guest controls it** from the link (send it by SMS / Viber): see it, set
   their own password, or roll a new one. Devices on the old password are signed out
   at the router's next sync. Owners can turn guest changes off.
