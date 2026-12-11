@@ -50,14 +50,14 @@ export const PRODUCTS: Record<ProductKey, ProductInfo> = {
   erp: {
     key: "erp",
     name: "VELTY ERP",
-    tagline: "Business operations in one system",
-    customers: "Companies",
-    customer: "company",
+    // Sold as the "Business Management App" on veltysolutions.com (repo playernomore/velty-ims).
+    tagline: "Business Management App",
+    customers: "Businesses",
+    customer: "business",
     href: "/admin/erp",
-    hasTrials: false,
-    launched: false,
-    // Hidden until it is ready (Jefferson, 2026-12-11).
-    shown: false,
+    hasTrials: true,
+    launched: true,
+    shown: true,
   },
   inventory: {
     key: "inventory",
@@ -98,8 +98,8 @@ export const PRODUCTS: Record<ProductKey, ProductInfo> = {
 };
 
 /**
- * Products shown in the Control Panel. VELTY Inventory (disabled), VELTY ERP
- * (its replacement, not ready), VELTY Dine and VELTY Hotel stay in the registry
+ * Products shown in the Control Panel. VELTY Inventory (disabled, replaced by
+ * VELTY ERP), VELTY Dine and VELTY Hotel stay in the registry
  * but are hidden: set `shown` to bring one back.
  */
 export const PRODUCT_ORDER: ProductKey[] = (["care", "studio", "erp", "inventory", "dine", "hotel"] as ProductKey[]).filter(
