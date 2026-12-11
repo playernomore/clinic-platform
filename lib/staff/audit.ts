@@ -20,7 +20,8 @@ export type AuditTarget =
   | "clinics"
   | "audit_logs"
   | "clinic_members"
-  | "dispensary_sales";
+  | "dispensary_sales"
+  | "chat_messages";
 
 export async function logAudit(
   ctx: StaffContext,

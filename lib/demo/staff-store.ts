@@ -519,6 +519,12 @@ export function demoUsedBytes(clinicId: string, now: Date): number {
   return clinicState(clinicId, now).usedBytes + demoImageBytes(clinicId);
 }
 
+/** 027: staff chat files count toward the same storage (like the storage.objects trigger). */
+export function demoAdjustUsedBytes(clinicId: string, delta: number, now: Date): void {
+  const state = clinicState(clinicId, now);
+  state.usedBytes = Math.max(0, state.usedBytes + delta);
+}
+
 export function demoSearchPatients(clinicId: string, query: string, now: Date): PatientRow[] {
   const state = clinicState(clinicId, now);
   const q = query.toLowerCase();

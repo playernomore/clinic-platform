@@ -114,6 +114,8 @@ export type ClinicRow = {
   has_dispensary: boolean;
   has_custom_templates: boolean;
   has_audit_logs: boolean;
+  /** 027: Staff Chat add-on (Package A); B and C have chat included. */
+  has_staff_chat: boolean;
   sms_credits_balance: number;
   max_branches: number;
   rx_logo_path: string | null;
@@ -129,6 +131,37 @@ export type ClinicRow = {
   billing_cycle: BillingCycle | null;
   created_at: string;
 };
+
+/** 027: staff chat. */
+export type ChatRoomKind = "general" | "direct";
+
+export type ChatRoomRow = {
+  id: string;
+  clinic_id: string;
+  kind: ChatRoomKind;
+  user_a: string | null;
+  user_b: string | null;
+  last_message_at: string | null;
+  created_at: string;
+};
+
+export type ChatMessageRow = {
+  id: string;
+  clinic_id: string;
+  room_id: string;
+  sender_id: string | null;
+  body: string;
+  patient_id: string | null;
+  file_path: string | null;
+  file_name: string | null;
+  file_size_bytes: number | null;
+  file_mime: string | null;
+  created_at: string;
+  edited_at: string | null;
+  deleted_at: string | null;
+};
+
+export type ChatReadRow = { room_id: string; user_id: string; last_read_at: string };
 
 /** 024 */
 export type BillingCycle = "monthly" | "annual";
@@ -579,6 +612,9 @@ export type Database = {
       sms_credit_ledger: Table<SmsCreditLedgerRow, "clinic_id" | "delta" | "balance_after" | "reason">;
       dispensary_batches: Table<DispensaryBatchRow, "clinic_id" | "medicine_name">;
       dispensary_sales: Table<DispensarySaleRow, "clinic_id">;
+      chat_rooms: Table<ChatRoomRow, "clinic_id" | "kind">;
+      chat_messages: Table<ChatMessageRow, "clinic_id" | "room_id">;
+      chat_reads: Table<ChatReadRow, "room_id" | "user_id">;
     };
     Views: { [_ in never]: never };
     Functions: {
@@ -839,6 +875,33 @@ export type Database = {
       };
       clinic_has_dispensary: { Args: { target_clinic_id: string }; Returns: boolean };
       clinic_has_templates: { Args: { target_clinic_id: string }; Returns: boolean };
+      clinic_has_chat: { Args: { target_clinic_id: string }; Returns: boolean };
+      chat_room_list: {
+        Args: { p_clinic_id: string };
+        Returns: {
+          room_id: string;
+          kind: ChatRoomKind;
+          other_user_id: string | null;
+          last_message_at: string | null;
+          unread_count: number;
+        }[];
+      };
+      chat_unread_total: { Args: { p_clinic_id: string }; Returns: number };
+      chat_roster: { Args: { p_clinic_id: string }; Returns: { user_id: string; role: MemberRole; name: string }[] };
+      open_direct_room: { Args: { p_clinic_id: string; p_other_user_id: string }; Returns: string };
+      send_chat_message: {
+        Args: {
+          p_room_id: string;
+          p_body: string;
+          p_patient_id?: string | null;
+          p_file_path?: string | null;
+          p_file_name?: string | null;
+        };
+        Returns: ChatMessageRow;
+      };
+      edit_chat_message: { Args: { p_message_id: string; p_body: string }; Returns: ChatMessageRow };
+      delete_chat_message: { Args: { p_message_id: string }; Returns: string | null };
+      mark_chat_room_read: { Args: { p_room_id: string }; Returns: undefined };
       drive_pending_records: {
         Args: { p_clinic_id: string; p_limit?: number };
         Returns: MedicalRecordRow[];

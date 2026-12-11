@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 
+import { chatEnabled, getUnreadTotal } from "@/lib/chat/data";
 import { hasDispensary } from "@/lib/dispensary/data";
 import { AppNav, AppNavFallback } from "@/components/staff/app-nav";
 import { Badge } from "@/components/ui/badge";
@@ -78,11 +79,20 @@ async function ActiveClinic() {
 
 async function RoleNav() {
   const ctx = await getStaffContext();
+  // 027: staff chat. Owners without it see the link too (it opens the add-on preview).
+  const chat = !ctx
+    ? null
+    : chatEnabled(ctx)
+      ? { clinicId: ctx.clinic.id, mode: ctx.mode, unread: await getUnreadTotal(ctx, currentTime()) }
+      : ctx.role === "owner"
+        ? { clinicId: ctx.clinic.id, mode: ctx.mode, unread: 0, locked: true }
+        : null;
   return (
     <AppNav
       owner={ctx?.role === "owner"}
       clinician={ctx?.role === "owner" || ctx?.role === "doctor"}
       dispensary={ctx ? hasDispensary(ctx) : false}
+      chat={chat}
     />
   );
 }

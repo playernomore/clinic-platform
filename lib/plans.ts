@@ -137,6 +137,7 @@ export type UpgradeCode =
   | "addon_dispensary"
   | "addon_custom_templates"
   | "addon_audit_logs"
+  | "addon_staff_chat"
   | "addon_sms_500"
   | "addon_extra_doctor"
   | "addon_extra_branch"
@@ -188,6 +189,15 @@ export const UPGRADE_CATALOG: Record<UpgradeCode, UpgradeItem> = {
     pricePhp: 290,
     priceLabel: "₱290/mo",
     effect: "Searchable log of who viewed, edited, printed or downloaded each patient chart.",
+    stackable: false,
+  },
+  addon_staff_chat: {
+    code: "addon_staff_chat",
+    name: "Staff Chat & File Sharing",
+    billingType: "recurring",
+    pricePhp: 190,
+    priceLabel: "₱190/mo",
+    effect: "Private chat for your clinic team with file sharing (lab results, images, documents). Included in Package B and C.",
     stackable: false,
   },
   addon_sms_500: {
@@ -284,6 +294,11 @@ export function isUpgradeCode(value: unknown): value is UpgradeCode {
 /** Specialty SOAP templates: the add-on, or Package B/C. Mirrors clinic_has_templates(). */
 export function hasTemplates(clinic: { plan_tier: PlanTier; has_custom_templates: boolean }): boolean {
   return clinic.has_custom_templates || clinic.plan_tier !== "A";
+}
+
+/** 027: staff chat & file sharing: the add-on, or Package B/C. Mirrors clinic_has_chat(). */
+export function hasStaffChat(clinic: { plan_tier: PlanTier; has_staff_chat: boolean }): boolean {
+  return clinic.has_staff_chat || clinic.plan_tier !== "A";
 }
 
 export function upgradeName(code: string): string {
