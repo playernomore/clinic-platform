@@ -510,6 +510,7 @@ export function demoCounts(clinicId: string, now: Date) {
   return {
     patients: state.patients.length,
     appointmentsToday: demoAppointmentsToday(clinicId, now).appointments.length,
+    appointmentsTotal: state.appointments.length,
     usedBytes: state.usedBytes + demoImageBytes(clinicId),
   };
 }
