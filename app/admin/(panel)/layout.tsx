@@ -27,7 +27,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
           </Link>
           <nav aria-label="Control panel" className="flex flex-wrap gap-1">
             <NavLink href="/admin" icon={<LayoutDashboard aria-hidden />} label="Overview" />
-            <NavLink href="/admin/growth" icon={<TrendingUp aria-hidden />} label="Growth" />
+            <NavLink href="/admin/sales" icon={<TrendingUp aria-hidden />} label="Sales" />
             {PRODUCT_ORDER.map((key) => (
               <NavLink
                 key={key}

@@ -1,6 +1,6 @@
 /**
- * Growth metrics for the Control Panel's /admin/growth, worked out from plain
- * account and payment records (lib/admin/growth.ts loads them from each app).
+ * Growth metrics for the Control Panel's /admin/sales, worked out from plain
+ * account and payment records (lib/admin/sales.ts loads them from each app).
  * Pure functions: no database, so the numbers are easy to check.
  *
  * Definitions (shown on the page too):
@@ -52,6 +52,12 @@ export type GrowthAccount = {
   listMonthlyPhp: number;
   /** When it stopped paying (suspension date, or paid-until + grace). */
   churnedAt: Date | null;
+  /** Plan name: Starter, Growth or Scale. */
+  plan: string;
+  /** On trial: when the 14-day trial ends (or ended, if in grace). */
+  trialEndsAt: Date | null;
+  /** On trial: when the 7 days of grace end and the account locks. */
+  locksAt: Date | null;
 };
 
 export type GrowthPayment = {
@@ -72,6 +78,8 @@ export type MonthRow = {
   newPaying: Record<GrowthProduct, number>;
   churned: Record<GrowthProduct, number>;
   revenue: Record<GrowthProduct, number>;
+  /** Monthly recurring revenue at the end of the month (for this month: now). */
+  mrr: Record<GrowthProduct, number>;
 };
 
 export type ProductSummary = {
@@ -88,6 +96,19 @@ export type ProductSummary = {
 
 export type Conversion = { converted: number; decided: number; rate: number | null };
 
+/** One app's plan: who pays for it and what it brings in. */
+export type PlanRow = { product: GrowthProduct; plan: string; paying: number; trials: number; mrrPhp: number };
+
+/** A trial that ends or locks soon: the people to call this week. */
+export type EndingTrial = {
+  account: GrowthAccount;
+  /** The next deadline: trial end, or the lock date when already in grace. */
+  deadline: Date;
+  inGrace: boolean;
+  /** Whole days until the deadline (0 = today). */
+  daysLeft: number;
+};
+
 export type GrowthReport = {
   months: MonthRow[];
   products: ProductSummary[];
@@ -101,7 +122,20 @@ export type GrowthReport = {
   churnRate30d: number | null;
   /** Median days from sign-up to first payment, for trials that paid. */
   medianDaysToPay: number | null;
+  /** MRR at the end of last month, for the change note. */
+  mrrLastMonth: number;
+  /** Paying accounts and MRR per app and plan, apps in nav order, plans Starter to Scale. */
+  plans: PlanRow[];
+  /** Trials whose trial or grace ends within `ENDING_SOON_DAYS`, soonest first. */
+  endingSoon: EndingTrial[];
 };
+
+/** How far ahead "Trials ending soon" looks. */
+export const ENDING_SOON_DAYS = 7;
+const PLAN_ORDER = ["Starter", "Growth", "Scale"];
+/** Average month, for how long a payment covers. */
+const MONTH_MS = 30.44 * 86_400_000;
+const GRACE_MS = 7 * 86_400_000;
 
 const DAY_MS = 86_400_000;
 const MANILA_MS = 8 * 3_600_000;
@@ -167,7 +201,15 @@ export function buildGrowthReport(accounts: GrowthAccount[], payments: GrowthPay
   const months: MonthRow[] = [];
   for (let i = monthCount - 1; i >= 0; i--) {
     const start = manilaMonth(now, -i);
-    months.push({ start, label: monthLabel(start), signups: zero(), newPaying: zero(), churned: zero(), revenue: zero() });
+    months.push({
+      start,
+      label: monthLabel(start),
+      signups: zero(),
+      newPaying: zero(),
+      churned: zero(),
+      revenue: zero(),
+      mrr: zero(),
+    });
   }
   const first = months[0].start.getTime();
   const indexOf = (date: Date | null | undefined): number => {
@@ -217,6 +259,50 @@ export function buildGrowthReport(accounts: GrowthAccount[], payments: GrowthPay
     conversion: conversion(accounts, firstPaid),
   };
 
+  // MRR at each month end, rebuilt from payments; this month uses today's MRR so it matches the card.
+  months.forEach((month, i) => {
+    if (i === months.length - 1) {
+      for (const p of products) month.mrr[p.product] = p.mrrPhp;
+      return;
+    }
+    const at = months[i + 1].start;
+    for (const account of accounts) month.mrr[account.product] += mrrAt(account, byAccount.get(`${account.product}:${account.id}`), at);
+  });
+
+  const plans: PlanRow[] = [];
+  for (const { key } of GROWTH_PRODUCTS) {
+    const list = accounts.filter((a) => a.product === key);
+    const names = [...new Set(list.map((a) => a.plan))].sort(
+      (a, b) => (PLAN_ORDER.indexOf(a) + 1 || 99) - (PLAN_ORDER.indexOf(b) + 1 || 99) || a.localeCompare(b),
+    );
+    for (const plan of names) {
+      const onPlan = list.filter((a) => a.plan === plan);
+      plans.push({
+        product: key,
+        plan,
+        paying: onPlan.filter((a) => isPaid(a.state)).length,
+        trials: onPlan.filter((a) => a.state === "trial").length,
+        mrrPhp: onPlan.reduce((n, a) => n + accountMrr(a, byAccount.get(`${a.product}:${a.id}`)), 0),
+      });
+    }
+  }
+
+  const horizon = now.getTime() + ENDING_SOON_DAYS * DAY_MS;
+  const endingSoon: EndingTrial[] = [];
+  for (const account of accounts) {
+    if (account.state !== "trial") continue;
+    const trialOpen = account.trialEndsAt && account.trialEndsAt.getTime() > now.getTime();
+    const deadline = trialOpen ? account.trialEndsAt : account.locksAt;
+    if (!deadline || deadline.getTime() < now.getTime() || deadline.getTime() > horizon) continue;
+    endingSoon.push({
+      account,
+      deadline,
+      inGrace: !trialOpen,
+      daysLeft: manilaDayDiff(now, deadline),
+    });
+  }
+  endingSoon.sort((a, b) => a.deadline.getTime() - b.deadline.getTime());
+
   const sum = (r: Record<GrowthProduct, number>) => r.care + r.studio + r.erp;
   const thisMonth = months[months.length - 1];
   const lastMonth = months[months.length - 2];
@@ -248,5 +334,36 @@ export function buildGrowthReport(accounts: GrowthAccount[], payments: GrowthPay
     churned30d,
     churnRate30d: base ? churned30d / base : null,
     medianDaysToPay: median === null ? null : Math.round(median),
+    mrrLastMonth: lastMonth ? sum(lastMonth.mrr) : 0,
+    plans,
+    endingSoon,
   };
+}
+
+/** Calendar days between two instants in Manila (0 = same day). */
+export function manilaDayDiff(from: Date, to: Date): number {
+  const day = (d: Date) => Math.floor((d.getTime() + MANILA_MS) / DAY_MS);
+  return day(to) - day(from);
+}
+
+/**
+ * What an account brought in per month at a past instant: its latest payment
+ * before then, if that payment's period (plus 7 days of grace) still covered it.
+ * An account counted as paying with no payment record (set up or marked paid by
+ * VELTY) counts at list price from sign-up (after its 14-day trial, if it had one)
+ * until it churned.
+ */
+export function mrrAt(account: GrowthAccount, payments: GrowthPayment[] | undefined, at: Date): number {
+  const t = at.getTime();
+  if (account.createdAt.getTime() > t) return 0;
+  if (account.churnedAt && account.churnedAt.getTime() <= t) return 0;
+  if (payments?.length) {
+    const last = payments.find((p) => p.paidAt.getTime() <= t);
+    if (!last) return 0;
+    const months = Math.max(1, last.months);
+    return last.paidAt.getTime() + months * MONTH_MS + GRACE_MS >= t ? Math.round(last.amountPhp / months) : 0;
+  }
+  if (!isPaid(account.state) && account.state !== "churned") return 0;
+  const start = account.createdAt.getTime() + (account.fromTrial ? 14 * DAY_MS : 0);
+  return start <= t ? account.listMonthlyPhp : 0;
 }

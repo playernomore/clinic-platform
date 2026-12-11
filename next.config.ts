@@ -9,6 +9,10 @@ const onCloudflare = process.env.CLOUDFLARE_BUILD === "1";
 const nextConfig: NextConfig = {
   cacheComponents: !onCloudflare,
   partialPrefetching: !onCloudflare,
+  // The Control Panel's Growth page is now Sales.
+  async redirects() {
+    return [{ source: "/admin/growth", destination: "/admin/sales", permanent: true }];
+  },
   turbopack: {
     rules: {
       "*.css": {
