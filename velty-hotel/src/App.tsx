@@ -5,6 +5,7 @@ import { BookingPage } from "./pages/BookingPage";
 import { DotReport } from "./pages/DotReport";
 import { Setup } from "./pages/Setup";
 import { FrontDesk } from "./pages/FrontDesk";
+import { GuestWifi } from "./pages/GuestWifi";
 import { Housekeeping } from "./pages/Housekeeping";
 import { StaffChat } from "./pages/StaffChat";
 import { StaffFiles } from "./pages/StaffFiles";
@@ -98,11 +99,12 @@ export function App() {
       </StaffGate>
     );
   }
+  if (path === "/wifi") return <GuestWifi payload={data} />;
   return <BookingPage payload={data} />;
 }
 
 function setDocumentTitle(name: string, path: string) {
-  const sections: Record<string, string> = { "/frontdesk": "Front desk · ", "/housekeeping": "Housekeeping · ", "/reports": "DOT report · ", "/setup": "Rooms & rates · ", "/chat": "Chat · ", "/files": "Files · " };
+  const sections: Record<string, string> = { "/frontdesk": "Front desk · ", "/housekeeping": "Housekeeping · ", "/reports": "DOT report · ", "/setup": "Rooms & rates · ", "/wifi": "WiFi · ", "/chat": "Chat · ", "/files": "Files · " };
   const section = sections[path] ?? "";
   document.title = `${section}${name}`;
 }

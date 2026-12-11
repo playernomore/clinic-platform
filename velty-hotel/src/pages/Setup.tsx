@@ -6,6 +6,7 @@ import { photoUrl, shrinkPhoto } from "../lib/photos";
 import { formatPeso } from "../lib/pricing";
 import { navigate } from "../lib/router";
 import type { StaffContext } from "../components/StaffGate";
+import { WifiSettings } from "../components/WifiSettings";
 
 type SetupRoomType = {
   id: string;
@@ -133,6 +134,8 @@ export function Setup({ supabase, session, property, role, refreshPayload }: Sta
               </div>
             )}
           </section>
+
+          <WifiSettings supabase={supabase} property={property} />
         </>
       )}
     </div>

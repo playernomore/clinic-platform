@@ -65,12 +65,12 @@ export async function startTrial(_prev: SignupState, formData: FormData): Promis
     const options = { path: "/", httpOnly: true, sameSite: "lax" as const, maxAge: 60 * 60 * 8 };
     cookieStore.set(DEMO_STAFF_COOKIE, DEMO_STAFF_VALUE, options);
     cookieStore.set(DEMO_COOKIE, result.slug, options);
-    redirect("/app?welcome=trial");
+    redirect("/app/setup?welcome=trial");
   }
   if (result.needsConfirmation) {
     redirect(`/signup/check-email?email=${encodeURIComponent(parsed.value.email)}`);
   }
-  redirect("/app?welcome=trial");
+  redirect("/app/setup?welcome=trial");
 }
 
 /** Live "is this web address free?" check for the form. */

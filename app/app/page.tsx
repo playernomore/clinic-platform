@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { CalendarDays, HardDrive, ListOrdered, Stethoscope, Users } from "lucide-react";
 
+import { SetupChecklist } from "@/components/setup/setup-checklist";
 import { NoClinic } from "@/components/staff/no-clinic";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -45,6 +46,8 @@ async function Dashboard() {
         <h1 className="mt-3 text-3xl font-bold tracking-tight">{clinic.name}</h1>
         <p className="text-muted-foreground">{clinic.slug}</p>
       </div>
+
+      <SetupChecklist ctx={ctx} />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat
