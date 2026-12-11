@@ -62,6 +62,8 @@ export function defaultAddons(): AddonList {
       a("storage_100gb", "Extra 100 GB gallery storage", "monthly", 390),
       a("extra_photographer", "Extra associate photographer seat", "monthly", 290),
       a("sms_500", "500 SMS alerts", "prepaid", 500, '"Gallery ready" and balance reminders, prepaid'),
+      a("reports", "Reports", "monthly", 990),
+      a("billing", "Billing ledger", "monthly", 990),
     ],
     erp: [
       a("extra_user", "Extra user", "monthly", 290),

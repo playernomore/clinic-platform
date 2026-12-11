@@ -73,6 +73,8 @@ INSERT INTO public.app_addon_prices (product, code, name, note, billing, price_p
   ('studio', 'storage_100gb', 'Extra 100 GB gallery storage', NULL, 'monthly', 390, NULL, 10),
   ('studio', 'extra_photographer', 'Extra associate photographer seat', NULL, 'monthly', 290, NULL, 20),
   ('studio', 'sms_500', '500 SMS alerts', '"Gallery ready" and balance reminders, prepaid', 'prepaid', 500, NULL, 30),
+  ('studio', 'reports', 'Reports', NULL, 'monthly', 990, NULL, 40),
+  ('studio', 'billing', 'Billing ledger', NULL, 'monthly', 990, NULL, 50),
   ('erp', 'extra_user', 'Extra user', NULL, 'monthly', 290, NULL, 10),
   ('erp', 'extra_branch', 'Extra branch or warehouse', NULL, 'monthly', 1490, NULL, 20),
   ('erp', 'sms_500', '500 SMS reminders', 'Payment and delivery reminders, prepaid', 'prepaid', 500, NULL, 30),
