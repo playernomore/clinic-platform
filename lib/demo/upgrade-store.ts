@@ -31,6 +31,7 @@ const FLAGS = {
   addon_dispensary: "has_dispensary",
   addon_custom_templates: "has_custom_templates",
   addon_audit_logs: "has_audit_logs",
+  addon_staff_chat: "has_staff_chat",
 } as const;
 
 function isFlag(code: UpgradeCode): code is keyof typeof FLAGS {

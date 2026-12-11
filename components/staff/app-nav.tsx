@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, CloudUpload, FileSignature, Globe, LayoutDashboard, ListOrdered, Lock, PackagePlus, Pill, Receipt, Wallet, ShieldCheck, UserCog, Users } from "lucide-react";
+import { MessagesSquare, BarChart3, CloudUpload, FileSignature, Globe, LayoutDashboard, ListOrdered, Lock, PackagePlus, Pill, Receipt, Wallet, ShieldCheck, UserCog, Users } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { useChatUnread, type ChatNavState } from "@/components/chat/use-chat-unread";
 
 const LINKS = [
   { href: "/app", label: "Dashboard", icon: LayoutDashboard, exact: true },
@@ -34,18 +35,30 @@ export function AppNav({
   owner = false,
   clinician = false,
   dispensary = false,
+  chat = null,
 }: {
   owner?: boolean;
   clinician?: boolean;
   /** 018: the In-Clinic Dispensary add-on is active. */
   dispensary?: boolean;
+  /** 027: staff chat is on (Package B/C or the add-on), with the unread count. */
+  chat?: ChatNavState | null;
 }) {
-  return <NavLinks pathname={usePathname()} owner={owner} clinician={clinician} dispensary={dispensary} />;
+  const unread = useChatUnread(chat);
+  return (
+    <NavLinks
+      pathname={usePathname()}
+      owner={owner}
+      clinician={clinician}
+      dispensary={dispensary}
+      chatUnread={chat ? unread : null}
+    />
+  );
 }
 
 /** Same links without the active state, while the pathname streams in. */
 export function AppNavFallback() {
-  return <NavLinks pathname={null} owner={false} clinician={false} dispensary={false} />;
+  return <NavLinks pathname={null} owner={false} clinician={false} dispensary={false} chatUnread={null} />;
 }
 
 function NavLinks({
@@ -53,14 +66,18 @@ function NavLinks({
   owner,
   clinician,
   dispensary,
+  chatUnread,
 }: {
   pathname: string | null;
   owner: boolean;
   clinician: boolean;
   dispensary: boolean;
+  /** null: chat is off (no link). */
+  chatUnread: number | null;
 }) {
   const links = [
     ...LINKS,
+    ...(chatUnread !== null ? [{ href: "/app/chat", label: "Chat", icon: MessagesSquare, exact: false }] : []),
     ...(dispensary ? [{ href: "/app/dispensary", label: "Dispensary", icon: Pill, exact: false }] : []),
     ...(clinician ? CLINICIAN_LINKS : []), ...(owner ? OWNER_LINKS : [])];
   return (
@@ -79,6 +96,12 @@ function NavLinks({
           >
             <Icon className="size-4" aria-hidden />
             {label}
+            {href === "/app/chat" && !!chatUnread && (
+              <span className="min-w-5 rounded-full bg-primary px-1.5 text-center text-[11px] leading-5 font-semibold text-primary-foreground">
+                {chatUnread > 99 ? "99+" : chatUnread}
+                <span className="sr-only"> unread</span>
+              </span>
+            )}
           </Link>
         );
       })}

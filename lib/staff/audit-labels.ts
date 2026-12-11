@@ -62,6 +62,11 @@ const LABELS: Record<string, string> = {
   "billing.viewed": "Billing log opened",
   "billing.exported": "Billing log downloaded (CSV)",
   "clinic.site_updated": "Website updated",
+  "chat.file_shared": "File shared in staff chat",
+  "chat.file_opened": "Chat file opened",
+  "chat.file_downloaded": "Chat file downloaded",
+  "chat.file_deleted": "Chat file deleted",
+  "chat.file_saved_to_chart": "Chat file saved to patient chart",
   "member.invited": "Staff invited",
   "member.role_changed": "Staff role changed",
   "member.deactivated": "Staff deactivated",
@@ -94,6 +99,7 @@ export const AUDIT_FILTERS: { value: string; label: string; prefix: string }[] =
   { value: "dispensary", label: "Dispensary", prefix: "dispensary." },
   { value: "drive", label: "Google Drive", prefix: "drive." },
   { value: "staff", label: "Staff", prefix: "member." },
+  { value: "chat", label: "Staff chat files", prefix: "chat." },
   { value: "account", label: "Package & account", prefix: "admin." },
 ];
 

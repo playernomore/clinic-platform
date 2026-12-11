@@ -16,7 +16,7 @@ GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA pg_temp TO anon, authenticated, service
 \set ADMIN '''d1000000-0000-4000-8000-0000000000d1'''
 
 \echo ===== catalog and max_branches backfill
-SELECT pg_temp.check((SELECT count(*) = 12 FROM upgrade_catalog), '12 catalog codes');
+SELECT pg_temp.check((SELECT count(*) >= 12 FROM upgrade_catalog), '12+ catalog codes (027 adds staff chat)');
 SELECT pg_temp.check((SELECT price_php = 490 AND billing_type = 'recurring' FROM upgrade_catalog WHERE code = 'addon_dispensary'), 'dispensary 490/mo');
 SELECT pg_temp.check((SELECT billing_type = 'one_time' FROM upgrade_catalog WHERE code = 'service_setup_branding'), 'services one-time');
 SELECT pg_temp.check((SELECT max_branches FROM clinics WHERE id = :A) = 1, 'A 1 branch');
