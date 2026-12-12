@@ -6,7 +6,7 @@ import { UpgradeModal } from "@/components/upgrades/upgrade-modal";
 import { AddToCartButton, AddonCartProvider, CartSummary, type CartItemInfo } from "@/components/upgrades/addon-cart";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ADDON_UPGRADES, PRICE_LIST_CODE, SERVICE_UPGRADES, formatLimit, hasStaffChat, hasTemplates, type UpgradeItem } from "@/lib/plans";
+import { ADDON_UPGRADES, PRICE_LIST_CODE, SERVICE_UPGRADES, formatLimit, hasStaffChat, hasTemplates, hasVideoConsult, type UpgradeItem } from "@/lib/plans";
 import { requireStaffContext, type StaffContext } from "@/lib/staff/context";
 import { SMS_REASON_LABEL, smsCreditState } from "@/lib/notify/sms-credits-rules";
 import { getClinicUpgradeState, getSmsLedger, type ClinicUpgradeState } from "@/lib/upgrades/clinic";
@@ -52,6 +52,10 @@ function status(item: UpgradeItem, ctx: StaffContext, state: ClinicUpgradeState)
     case "addon_staff_chat":
       return hasStaffChat(clinic)
         ? { on: true, text: clinic.has_staff_chat ? "On" : `Included in Package ${clinic.plan_tier}` }
+        : { on: false, text: "Off" };
+    case "addon_video_consult":
+      return hasVideoConsult(clinic)
+        ? { on: true, text: clinic.has_video_consult ? "On" : `Included in Package ${clinic.plan_tier}` }
         : { on: false, text: "Off" };
     case "addon_audit_logs":
       return { on: clinic.has_audit_logs, text: clinic.has_audit_logs ? "On" : "Off" };

@@ -150,6 +150,8 @@ export type ClinicRow = {
   has_audit_logs: boolean;
   /** 027: Staff Chat add-on (Package A); B and C have chat included. */
   has_staff_chat: boolean;
+  /** 035: Online Video Consultation add-on (Package A); B and C have it included. */
+  has_video_consult: boolean;
   sms_credits_balance: number;
   max_branches: number;
   rx_logo_path: string | null;
@@ -645,6 +647,73 @@ export type DispensarySaleRow = {
 
 export type PlatformAdminRow = { user_id: string; created_at: string };
 
+/** 035: online video consultation. */
+export type PresenceStatus = "online" | "busy" | "offline";
+export type VideoConsultStatus =
+  | "pending_payment"
+  | "waiting"
+  | "in_call"
+  | "completed"
+  | "expired"
+  | "cancelled"
+  | "refund_due"
+  | "refunded";
+
+export type ClinicVideoSettingsRow = {
+  clinic_id: string;
+  enabled: boolean;
+  fee_php: number;
+  accept_minutes: number;
+  /** Sealed with CLINIC_SECRET_KEY (lib/security/secret-box.ts). Service role only. */
+  paymongo_secret_enc: string | null;
+  paymongo_key_hint: string | null;
+  paymongo_live: boolean | null;
+  paymongo_webhook_id: string | null;
+  paymongo_webhook_secret_enc: string | null;
+  paymongo_connected_at: string | null;
+  updated_by: string | null;
+  updated_at: string;
+};
+
+export type DoctorPresenceRow = {
+  member_id: string;
+  clinic_id: string;
+  status: PresenceStatus;
+  last_seen_at: string;
+  updated_at: string;
+};
+
+export type VideoConsultRow = {
+  id: string;
+  clinic_id: string;
+  member_id: string | null;
+  source: "on_demand" | "scheduled";
+  status: VideoConsultStatus;
+  full_name: string;
+  mobile: string | null;
+  birth_date: string | null;
+  reason: string | null;
+  consent_version: string | null;
+  consent_at: string | null;
+  fee_php: number | null;
+  patient_id: string | null;
+  appointment_id: string | null;
+  join_hash: string;
+  paymongo_session_id: string | null;
+  paymongo_payment_id: string | null;
+  payment_livemode: boolean | null;
+  paid_at: string | null;
+  meeting_id: string | null;
+  waiting_since: string | null;
+  call_started_at: string | null;
+  call_ended_at: string | null;
+  refund_reason: string | null;
+  refund_id: string | null;
+  refunded_at: string | null;
+  expires_at: string | null;
+  created_at: string;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -701,10 +770,41 @@ export type Database = {
       chat_rooms: Table<ChatRoomRow, "clinic_id" | "kind">;
       chat_messages: Table<ChatMessageRow, "clinic_id" | "room_id">;
       chat_reads: Table<ChatReadRow, "room_id" | "user_id">;
+      clinic_video_settings: Table<ClinicVideoSettingsRow, "clinic_id">;
+      doctor_presence: Table<DoctorPresenceRow, "member_id" | "clinic_id">;
+      video_consults: Table<VideoConsultRow, "clinic_id" | "source" | "status" | "full_name" | "join_hash">;
     };
     Views: { [_ in never]: never };
     Functions: {
       is_clinic_member: { Args: { target_clinic_id: string }; Returns: boolean };
+      /** 035: online video consultation. */
+      set_doctor_presence: { Args: { p_clinic_id: string; p_status: PresenceStatus }; Returns: PresenceStatus };
+      public_video_doctors: { Args: { p_slug: string }; Returns: Json };
+      video_consult_sweep: { Args: { p_clinic_id: string }; Returns: number };
+      video_consult_request: {
+        Args: {
+          p_clinic_id: string;
+          p_member_id: string;
+          p_full_name: string;
+          p_mobile: string;
+          p_birth_date: string | null;
+          p_reason: string | null;
+          p_consent_version: string;
+          p_join_hash: string;
+        };
+        Returns: VideoConsultRow;
+      };
+      video_consult_set_session: { Args: { p_id: string; p_session_id: string }; Returns: undefined };
+      video_consult_mark_paid: {
+        Args: { p_id: string; p_payment_id: string | null; p_amount_php: number; p_livemode: boolean };
+        Returns: VideoConsultRow;
+      };
+      video_consult_mark_refunded: { Args: { p_id: string; p_refund_id: string | null; p_actor: string | null }; Returns: VideoConsultRow };
+      video_consult_start: { Args: { p_id: string; p_meeting_id: string | null }; Returns: VideoConsultRow };
+      video_consult_end: { Args: { p_id: string }; Returns: VideoConsultRow };
+      video_consult_decline: { Args: { p_id: string }; Returns: VideoConsultRow };
+      video_consult_for_appointment: { Args: { p_appointment_id: string; p_join_hash: string }; Returns: VideoConsultRow };
+      video_consult_patient_consent: { Args: { p_id: string; p_consent_version: string }; Returns: undefined };
       is_clinic_owner: { Args: { target_clinic_id: string }; Returns: boolean };
       apply_subscription_payment: {
         Args: { p_payment_id: string; p_paid_at?: string; p_provider_payment_id?: string | null; p_method?: string | null };

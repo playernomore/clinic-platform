@@ -99,6 +99,7 @@ export function serviceDefaults(tier: PlanTier) {
     has_custom_templates: false,
     has_audit_logs: false,
     has_staff_chat: false,
+    has_video_consult: false,
     sms_credits_balance: 0,
     max_branches: PLANS[tier].maxBranches,
     rx_logo_path: null,
@@ -262,6 +263,7 @@ export type DemoClinicPatch = Partial<
     | "has_custom_templates"
     | "has_audit_logs"
     | "has_staff_chat"
+    | "has_video_consult"
     | "sms_credits_balance"
     | "max_branches"
     | "rx_logo_path"

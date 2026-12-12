@@ -166,6 +166,7 @@ export type UpgradeCode =
   | "addon_storage_25gb"
   | "addon_reports"
   | "addon_billing"
+  | "addon_video_consult"
   | "service_setup_branding"
   | "service_data_encoding"
   | "service_social_booking"
@@ -278,6 +279,16 @@ export const UPGRADE_CATALOG: Record<UpgradeCode, UpgradeItem> = {
     effect: "Bill each visit with OR numbers, automatic Senior/PWD 20% discount, and what each HMO still owes you.",
     stackable: false,
   },
+  addon_video_consult: {
+    code: "addon_video_consult",
+    name: "Online Video Consultation",
+    billingType: "recurring",
+    pricePhp: 490,
+    priceLabel: "₱490/mo",
+    effect:
+      "Patients see which doctors are online, pay by card, GCash or Maya to your clinic's own PayMongo, and join a private video call. Included in Package B and C.",
+    stackable: false,
+  },
   service_setup_branding: {
     code: "service_setup_branding",
     name: "Clinic Portal & Branding Setup",
@@ -341,6 +352,11 @@ export function hasTemplates(clinic: { plan_tier: PlanTier; has_custom_templates
 /** 027: staff chat & file sharing: the add-on, or Package B/C. Mirrors clinic_has_chat(). */
 export function hasStaffChat(clinic: { plan_tier: PlanTier; has_staff_chat: boolean }): boolean {
   return clinic.has_staff_chat || clinic.plan_tier !== "A";
+}
+
+/** 035: online video consultation: the add-on, or Package B/C. Mirrors clinic_has_video_consult(). */
+export function hasVideoConsult(clinic: { plan_tier: PlanTier; has_video_consult: boolean }): boolean {
+  return clinic.has_video_consult || clinic.plan_tier !== "A";
 }
 
 /**

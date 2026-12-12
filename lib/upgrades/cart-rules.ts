@@ -1,4 +1,4 @@
-import { ADDON_UPGRADES, UPGRADE_CATALOG, hasStaffChat, hasTemplates, isUpgradeCode, type UpgradeCode } from "@/lib/plans";
+import { ADDON_UPGRADES, UPGRADE_CATALOG, hasStaffChat, hasTemplates, hasVideoConsult, isUpgradeCode, type UpgradeCode } from "@/lib/plans";
 import type { PlanTier } from "@/types/database";
 
 /**
@@ -47,6 +47,7 @@ export type ClinicFlags = {
   has_custom_templates: boolean;
   has_audit_logs: boolean;
   has_staff_chat: boolean;
+  has_video_consult: boolean;
   reports_addon_enabled: boolean;
   billing_addon_enabled: boolean;
 };
@@ -60,6 +61,8 @@ export function alreadyOn(code: UpgradeCode, clinic: ClinicFlags): boolean {
       return hasTemplates(clinic);
     case "addon_staff_chat":
       return hasStaffChat(clinic);
+    case "addon_video_consult":
+      return hasVideoConsult(clinic);
     case "addon_audit_logs":
       return clinic.has_audit_logs;
     case "addon_reports":

@@ -217,3 +217,63 @@ export function parseFailedPayment(rawBody: string): { paymentId: string | null;
     return null;
   }
 }
+
+// -----------------------------------------------------------------------------
+// 035: calls made with a CLINIC's own secret key (online video consultation).
+// -----------------------------------------------------------------------------
+
+/** Patients paying a clinic: whatever the clinic's PayMongo account has switched on. */
+export const PATIENT_METHODS = ["card", "gcash", "paymaya", "qrph"];
+
+/** Checks a secret key works (lists webhooks; read-only). */
+export async function listWebhooks(secretKey: string, fetcher?: Fetcher): Promise<{ id: string; url: string }[]> {
+  const res = await call<{ data: { id: string; attributes: { url: string } }[] }>(secretKey, "GET", "/webhooks", undefined, fetcher);
+  return (res.data ?? []).map((w) => ({ id: w.id, url: w.attributes.url }));
+}
+
+/** Creates a webhook on the clinic's account; returns its id and signing secret. */
+export async function createWebhook(
+  secretKey: string,
+  url: string,
+  events: string[],
+  fetcher?: Fetcher,
+): Promise<{ id: string; secret: string }> {
+  const res = await call<{ data: { id: string; attributes: { secret_key: string } } }>(
+    secretKey,
+    "POST",
+    "/webhooks",
+    { data: { attributes: { url, events } } },
+    fetcher,
+  );
+  return { id: res.data.id, secret: res.data.attributes.secret_key };
+}
+
+/** Turns a webhook off (used when a clinic disconnects). Best effort. */
+export async function disableWebhook(secretKey: string, webhookId: string, fetcher?: Fetcher): Promise<void> {
+  await call(secretKey, "POST", `/webhooks/${encodeURIComponent(webhookId)}/disable`, undefined, fetcher);
+}
+
+/** Full refund of one payment. */
+export async function createRefund(
+  secretKey: string,
+  input: { paymentId: string; amountPhp: number; notes: string },
+  fetcher?: Fetcher,
+): Promise<{ id: string; status: string }> {
+  const res = await call<{ data: { id: string; attributes: { status: string } } }>(
+    secretKey,
+    "POST",
+    "/refunds",
+    {
+      data: {
+        attributes: {
+          amount: Math.round(input.amountPhp * 100),
+          payment_id: input.paymentId,
+          reason: "others",
+          notes: input.notes.slice(0, 200),
+        },
+      },
+    },
+    fetcher,
+  );
+  return { id: res.data.id, status: res.data.attributes.status };
+}

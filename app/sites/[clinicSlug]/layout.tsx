@@ -9,6 +9,7 @@ import { getSiteClinic, loadSite } from "@/lib/site";
 import { isDemoModeEnabled } from "@/lib/tenant";
 import { currentTime } from "@/lib/time";
 import { isTrialEnded } from "@/lib/trial";
+import { getPublicVideoInfo } from "@/lib/video/public";
 
 export async function generateMetadata({ params }: LayoutProps<"/sites/[clinicSlug]">): Promise<Metadata> {
   const { clinicSlug } = await params;
@@ -64,7 +65,7 @@ async function SiteShell({ params, children }: { params: Promise<{ clinicSlug: s
 
   return (
     <div style={style} className="flex min-h-full flex-1 flex-col">
-      <SiteHeader site={site} />
+      <SiteHeader site={site} videoOn={(await getPublicVideoInfo(site.clinic.slug)).available} />
       <main className="flex-1">{children}</main>
       <SiteFooter site={site} />
       {/* Room for the floating Sales Demo Bar so it never covers the footer. */}
