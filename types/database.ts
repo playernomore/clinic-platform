@@ -230,6 +230,8 @@ export type SubscriptionPaymentRow = {
   submitted_by?: string | null;
   reviewed_by?: string | null;
   reviewed_at?: string | null;
+  /** 031: the id of the copy sent to VELTY Admin, if any. */
+  core_request_id?: string | null;
   created_at: string;
 };
 

@@ -3,13 +3,16 @@ import "server-only";
 import { isSafeImage, sniffImage } from "@/lib/settings/image-check";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { BillingCycle, Json, SubscriptionPaymentRow } from "@/types/database";
+import { sendProofToAdmin } from "@/lib/velty-core/billing";
 import { applyPayment, getPayment, loadClinic, ownerEmails, quoteFor, sendReceipt } from "./data";
 import { PROOF_MAX_BYTES, type ProofMethod, type LineItem } from "./rules";
 
 /**
  * 030: GCash / bank payment proofs for the VELTY Care subscription.
- * The clinic owner uploads a screenshot at /settings/billing; VELTY staff
- * approve or reject it in VELTY Admin (controlpanel.veltysolutions.com).
+ * The clinic owner uploads a screenshot at /settings/billing. A copy goes to
+ * VELTY Admin's Billing (031); the founder approves or refuses it there and
+ * core-sync.ts applies that here. Clinics not in VELTY Admin yet are still
+ * reviewed in the old control panel.
  * Approving runs the same apply_subscription_payment() as every other
  * payment (receipt number, paid period, clinic active).
  * Callers check who is asking first (owner context, platform admin).
@@ -90,7 +93,26 @@ export async function submitPaymentProof(input: ProofInput): Promise<ProofResult
     // 23505: the one-pending-proof index (two uploads at once).
     return { ok: false, error: error?.code === "23505" ? "already_pending" : "unknown" };
   }
-  return { ok: true, payment: row as SubscriptionPaymentRow };
+
+  // A copy for VELTY Admin. Best effort: if it isn't sent, the proof is still saved here.
+  const payment = row as SubscriptionPaymentRow;
+  if (owners[0]) {
+    const copy = await sendProofToAdmin({
+      clinicId: clinic.id,
+      amountPhp: input.amountPhp,
+      method: input.method,
+      reference: input.reference,
+      paidOn: input.paidOn,
+      submittedBy: owners[0],
+      bytes: input.bytes,
+      contentType: mime,
+    });
+    if (copy.sent) {
+      await db.from("subscription_payments").update({ core_request_id: copy.requestId }).eq("id", payment.id);
+      payment.core_request_id = copy.requestId;
+    }
+  }
+  return { ok: true, payment };
 }
 
 /** The clinic's proofs, newest first (owner's billing page). */

@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { PLANS } from "@/lib/plans";
 import { requireStaffContext } from "@/lib/staff/context";
 import { quoteFor } from "@/lib/subscription/data";
+import { syncClinicPayments } from "@/lib/subscription/core-sync";
 import { listClinicProofs } from "@/lib/subscription/proofs";
 import { formatManilaDay, formatPhp, methodLabel, subscriptionQuote } from "@/lib/subscription/rules";
 import { getPriceList } from "@/lib/prices";
@@ -67,6 +68,8 @@ async function Billing() {
   const prices = demo ? (await getPriceList()).care[ctx.clinic.plan_tier] : null;
   const quote = (cycle: "monthly" | "annual") =>
     prices ? Promise.resolve(subscriptionQuote(ctx.clinic.plan_tier, cycle, [], prices)) : quoteFor(ctx.clinic, cycle);
+  // A proof approved or refused in VELTY Admin since the last visit is applied before showing the list.
+  if (!demo) await syncClinicPayments(ctx.clinic.id);
   const [monthly, annual, proofs] = await Promise.all([
     quote("monthly"),
     quote("annual"),
