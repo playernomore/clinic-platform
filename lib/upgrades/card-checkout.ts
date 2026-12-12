@@ -34,14 +34,20 @@ export async function startAddonCardCheckout(ctx: StaffContext, lines: CartLine[
   if (!priced.ok) return { ok: false, message: priced.message };
   const db = createAdminClient();
 
-  // An older card checkout the owner never finished is replaced by this one.
+  // An older card checkout the owner never finished is replaced by this one. One the owner
+  // DID pay (the webhook or the return page may not have caught it yet) is applied instead.
   const { data: stale } = await db
     .from("addon_orders")
-    .select("id, invoice_id")
+    .select("id, invoice_id, checkout_session_id")
     .eq("clinic_id", ctx.clinic.id)
     .eq("status", "pending")
     .eq("method", "online");
   for (const old of stale ?? []) {
+    if (old.checkout_session_id) {
+      const outcome = await applyPaidAddonSession(old.checkout_session_id).catch(() => "error");
+      // Unknown (PayMongo did not answer): leave it pending rather than cancel a payment.
+      if (outcome !== "not_paid") continue;
+    }
     await db.from("addon_orders").update({ status: "cancelled" }).eq("id", old.id).eq("status", "pending");
     await db.from("sales_invoices").update({ status: "void", voided_at: new Date().toISOString() }).eq("id", old.invoice_id).neq("status", "paid");
   }
@@ -129,4 +135,34 @@ export async function confirmReturningCheckout(clinicId: string, orderId: string
     .eq("method", "online")
     .maybeSingle();
   if (data?.checkout_session_id && data.status !== "paid") await applyPaidAddonSession(data.checkout_session_id);
+}
+
+/**
+ * Card orders that are not marked paid but whose PayMongo session was paid (a missed webhook, an
+ * owner who closed the tab before coming back, or an order replaced by a newer checkout). Looks
+ * back 3 days. Runs on the Add-ons page and in the daily payment sync. Never throws.
+ */
+export async function recoverPaidCardOrders(clinicId: string | null): Promise<number> {
+  if (!cardCheckoutReady()) return 0;
+  let recovered = 0;
+  try {
+    let query = createAdminClient()
+      .from("addon_orders")
+      .select("checkout_session_id")
+      .eq("method", "online")
+      .in("status", ["pending", "cancelled"])
+      .not("checkout_session_id", "is", null)
+      .gte("created_at", new Date(Date.now() - 3 * 86_400_000).toISOString())
+      .order("created_at", { ascending: false })
+      .limit(clinicId ? 10 : 100);
+    if (clinicId) query = query.eq("clinic_id", clinicId);
+    const { data } = await query;
+    for (const row of data ?? []) {
+      const outcome = await applyPaidAddonSession(row.checkout_session_id as string).catch(() => null);
+      if (outcome === "applied") recovered += 1;
+    }
+  } catch (error) {
+    console.error("card order recovery failed:", error instanceof Error ? error.message : "unknown");
+  }
+  return recovered;
 }

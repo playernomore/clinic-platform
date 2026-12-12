@@ -16,7 +16,7 @@ import { addonPriceLabel, getAddonList } from "@/lib/prices";
 import { syncClinicPayments } from "@/lib/subscription/core-sync";
 import { formatManilaDay, formatPhp } from "@/lib/subscription/rules";
 import { listAddonOrders, type OrderWithLines } from "@/lib/upgrades/cart";
-import { cardCheckoutReady, confirmReturningCheckout } from "@/lib/upgrades/card-checkout";
+import { cardCheckoutReady, confirmReturningCheckout, recoverPaidCardOrders } from "@/lib/upgrades/card-checkout";
 import { cartPriceNote } from "@/lib/upgrades/cart-rules";
 
 export const metadata: Metadata = { title: "Add-ons" };
@@ -79,6 +79,8 @@ async function Addons({ searchParams }: { searchParams: Promise<Record<string, s
   // Back from PayMongo: confirm the card payment now rather than wait for the webhook (034).
   const paidId = typeof query.paid === "string" && /^[0-9a-f-]{36}$/i.test(query.paid) ? query.paid : null;
   if (live && paidId) await confirmReturningCheckout(ctx.clinic.id, paidId).catch(() => undefined);
+  // A card payment that was made but never switched on (missed webhook, closed tab) is applied now.
+  if (live) await recoverPaidCardOrders(ctx.clinic.id);
   // A payment approved or refused in VELTY Admin since the last visit is applied first (032).
   if (live) await syncClinicPayments(ctx.clinic.id);
   const [state, ledger, addonList, orders] = await Promise.all([

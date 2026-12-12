@@ -162,6 +162,8 @@ export async function syncClinicPayments(clinicId: string, timeoutMs = 6_000): P
 /** The daily cron: every clinic with a proof or an add-on order waiting. */
 export async function syncAllPayments(): Promise<SyncResult & { clinics: number }> {
   const total = { approved: 0, rejected: 0, clinics: 0 };
+  // Paid card orders that were never switched on (dynamic import: card-checkout imports this file).
+  await import("@/lib/upgrades/card-checkout").then((m) => m.recoverPaidCardOrders(null)).catch(() => undefined);
   await reportUnsentCardPayments(null).catch(() => undefined);
   const clinics = [
     ...new Set([...(await waitingProofs(null)).map((w) => w.clinic_id), ...(await waitingOrders(null)).map((o) => o.clinic_id)]),
