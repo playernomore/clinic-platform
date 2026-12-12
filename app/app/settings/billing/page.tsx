@@ -11,23 +11,35 @@ import { requireStaffContext } from "@/lib/staff/context";
 import { quoteFor } from "@/lib/subscription/data";
 import { syncClinicPayments } from "@/lib/subscription/core-sync";
 import { listClinicProofs } from "@/lib/subscription/proofs";
-import { formatManilaDay, formatPhp, methodLabel, subscriptionQuote } from "@/lib/subscription/rules";
+import { formatManilaDay, formatPhp, methodLabel, subscriptionQuote, subscriptionState } from "@/lib/subscription/rules";
 import { getPriceList } from "@/lib/prices";
 import { currentTime } from "@/lib/time";
 import type { SubscriptionPaymentRow } from "@/types/database";
 
-export const metadata: Metadata = { title: "Subscription payments" };
+export const metadata: Metadata = { title: "Pay by GCash or bank" };
 
 /** care.veltysolutions.com/settings/billing (030): pay by GCash or bank, then upload the proof for VELTY to check. */
 export default function BillingSettingsPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Subscription payments</h1>
-        <p className="mt-1 text-muted-foreground">
-          Paid by GCash, Maya or bank transfer? Send us the proof here and we&apos;ll switch your paid period on once
-          it&apos;s checked.
+        <p className="text-sm">
+          <Link href="/app/subscription" className="text-muted-foreground underline">
+            ← Subscription
+          </Link>
         </p>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Renew by GCash, Maya or bank</h1>
+        <ol className="mt-2 list-decimal space-y-1 pl-5 text-muted-foreground">
+          <li>
+            Send the amount below by GCash, Maya or bank transfer. Need our account details? Email{" "}
+            <a className="font-medium underline" href="mailto:billing@veltysolutions.com">
+              billing@veltysolutions.com
+            </a>
+            .
+          </li>
+          <li>Upload a screenshot of your receipt here.</li>
+          <li>We check it within one business day and extend your subscription. Your receipt appears below.</li>
+        </ol>
       </div>
       <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
         <Billing />
@@ -80,26 +92,48 @@ async function Billing() {
     { id: "annual", label: "12 months (about 15% off)", total: formatPhp(annual.total), amount: annual.total },
   ];
   const waiting = proofs.find((p) => p.status === "pending");
+  const sub = subscriptionState(ctx.clinic, currentTime());
+  const paidLine =
+    sub.state === "active"
+      ? `Paid until ${formatManilaDay(sub.paidUntil)}. Paying now adds time after that date.`
+      : sub.state === "overdue"
+        ? `Your paid period ended on ${formatManilaDay(sub.paidUntil)}. Pay now to keep your website and booking on.`
+        : sub.state === "suspended"
+          ? "Your website and online booking are paused. Pay to switch them back on."
+          : sub.state === "active_manual"
+            ? "Active. VELTY bills you directly."
+            : `Free trial until ${formatManilaDay(sub.endsAt)}.`;
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(currentTime());
 
   return (
     <>
       <Card>
         <CardHeader>
-          <CardTitle>Send proof of payment</CardTitle>
-          <CardDescription>
-            {PLANS[ctx.clinic.plan_tier].name} plan. Need our GCash or bank details? Email{" "}
-            <a className="font-medium underline" href="mailto:billing@veltysolutions.com">
-              billing@veltysolutions.com
-            </a>
-            . Prefer card or online banking? Pay instantly on{" "}
-            <Link href="/app/subscription" className="font-medium underline">
-              Subscription
-            </Link>
-            .
-          </CardDescription>
+          <CardTitle>{PLANS[ctx.clinic.plan_tier].name} plan</CardTitle>
+          <CardDescription>{paidLine}</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-5">
+          <div className="text-sm">
+            <p className="font-medium">One month is made of</p>
+            <ul className="mt-1 space-y-0.5 text-muted-foreground">
+              {monthly.items.map((item) => (
+                <li key={item.label} className="flex justify-between gap-4">
+                  <span>{item.label.replace(/, 1 month$/, "")}</span>
+                  <span className="tabular-nums">{formatPhp(item.amount_php)}</span>
+                </li>
+              ))}
+              <li className="flex justify-between gap-4 border-t pt-1 font-medium text-foreground">
+                <span>Total per month</span>
+                <span className="tabular-nums">{formatPhp(monthly.total)}</span>
+              </li>
+            </ul>
+            {monthly.items.length > 1 && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                Add-ons you turn on are added to your next renewal. To remove one,{" "}
+                <a className="underline" href="mailto:billing@veltysolutions.com">email us</a> before you renew.
+              </p>
+            )}
+          </div>
           {demo ? (
             <div className="space-y-4">
               <p className="text-sm text-muted-foreground">This is the demo, so sending proofs is switched off here.</p>
@@ -118,7 +152,7 @@ async function Billing() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Proofs you&apos;ve sent</CardTitle>
+          <CardTitle>Your payments</CardTitle>
         </CardHeader>
         <CardContent>
           {proofs.length === 0 ? (

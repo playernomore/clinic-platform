@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { CheckCircle2, Clock, MessageSquareText, TriangleAlert, XCircle } from "lucide-react";
 
 import { UpgradeModal } from "@/components/upgrades/upgrade-modal";
-import { AddToCartButton, AddonCartProvider, type CartItemInfo } from "@/components/upgrades/addon-cart";
+import { AddToCartButton, AddonCartProvider, CartSummary, type CartItemInfo } from "@/components/upgrades/addon-cart";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ADDON_UPGRADES, PRICE_LIST_CODE, SERVICE_UPGRADES, formatLimit, hasStaffChat, hasTemplates, type UpgradeItem } from "@/lib/plans";
@@ -18,16 +18,16 @@ import { formatManilaDay, formatPhp } from "@/lib/subscription/rules";
 import { listAddonOrders, type OrderWithLines } from "@/lib/upgrades/cart";
 import { cartPriceNote } from "@/lib/upgrades/cart-rules";
 
-export const metadata: Metadata = { title: "Add-ons & services" };
+export const metadata: Metadata = { title: "Add-ons" };
 
 export default function AddonsPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Add-ons & services</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Add-ons</h1>
         <p className="mt-1 text-muted-foreground">
-          Add features to your package month to month or top up SMS credits: put them in your cart and pay once. Our
-          team can also set things up for you.
+          Extra features on top of your package. Pick what you need, pay once for all of them, and we switch them on
+          after we check your payment.
         </p>
       </div>
       <Suspense fallback={<p className="text-muted-foreground">Loading add-ons…</p>}>
@@ -90,6 +90,13 @@ async function Addons() {
   };
   const requested = new Set(state.openRequests.map((row) => row.code));
   const waitingOrder = orders.find((order) => order.status === "pending");
+  const rows = ADDON_UPGRADES.filter((item) => !(owner && item.code === "addon_sms_500")).map((item) => ({
+    item,
+    current: status(item, ctx, state),
+  }));
+  // On now (or included in the package) vs. what can still be added; extra seats/branches/storage can be both.
+  const active = rows.filter(({ item, current }) => current.on && item.code !== "addon_sms_500");
+  const available = rows.filter(({ item, current }) => !(current.on && !item.stackable));
   const cartItems: CartItemInfo[] = ADDON_UPGRADES.map((item) => ({
     code: item.code,
     name: item.name,
@@ -106,23 +113,46 @@ async function Addons() {
       {owner && ctx.mode === "demo" && (
         <p className="rounded-lg border bg-muted/50 p-3 text-sm">This is the demo, so buying add-ons is switched off here.</p>
       )}
-      {orders.length > 0 && <OrdersCard orders={orders} />}
-      {owner && (
-        <SmsCreditsCard balance={ctx.clinic.sms_credits_balance} ledger={ledger} />
+      {owner && live && <HowItWorks />}
+      <CartSummary items={cartItems} />
+      {waitingOrder && (
+        <p className="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          <Clock className="size-4 shrink-0" aria-hidden />
+          We are checking your payment of {formatPhp(Number(waitingOrder.amount_php))}. You can add more once it is done.
+        </p>
       )}
+
       <Card>
         <CardHeader>
-          <CardTitle>Software add-ons</CardTitle>
-          <CardDescription>
-            Billed monthly on top of your package, except SMS credits (prepaid, never expire). Add several to your cart
-            and pay for all of them at once.
-          </CardDescription>
+          <CardTitle>Your add-ons</CardTitle>
+          <CardDescription>What your clinic has on top of Package {ctx.clinic.plan_tier} right now.</CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
-          {ADDON_UPGRADES.filter((item) => !(owner && item.code === "addon_sms_500")).map((item) => {
-            const current = status(item, ctx, state);
-            const isFlagOn = current.on && !item.stackable;
-            return (
+        <CardContent>
+          {active.length > 0 ? (
+            <ul className="divide-y">
+              {active.map(({ item, current }) => (
+                <li key={item.code} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
+                  <span className="flex items-center gap-2 font-medium">
+                    <CheckCircle2 className="size-4 text-emerald-600" aria-hidden /> {item.name}
+                  </span>
+                  <span className="text-muted-foreground">{current.text}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">No add-ons yet. Your package features are all on.</p>
+          )}
+        </CardContent>
+      </Card>
+
+      {available.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Add more</CardTitle>
+            <CardDescription>Billed monthly with your package. Add several to your cart and pay for them at once.</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-2">
+            {available.map(({ item, current }) => (
               <div key={item.code} id={item.code} className="flex scroll-mt-24 flex-col gap-3 rounded-xl border p-4">
                 <div className="flex items-start justify-between gap-2">
                   <p className="font-semibold">{item.name}</p>
@@ -131,34 +161,31 @@ async function Addons() {
                   </Badge>
                 </div>
                 <p className="flex-1 text-sm text-muted-foreground">{item.effect}</p>
-                <p className="flex items-center gap-1.5 text-sm">
-                  {current.on && <CheckCircle2 className="size-4 text-emerald-600" aria-hidden />}
-                  {current.text}
-                </p>
+                {item.stackable && current.on && <p className="text-sm">You have: {current.text}</p>}
                 {requested.has(item.code) && (
                   <p className="flex items-center gap-1.5 text-sm text-amber-700">
                     <Clock className="size-4" aria-hidden /> Requested, waiting for payment confirmation
                   </p>
                 )}
-                {!isFlagOn && (
-                  <div className="flex flex-wrap gap-2">
-                    <AddToCartButton code={item.code} label={item.stackable && current.on ? "Add more to cart" : "Add to cart"} />
-                    {!live && (
-                      <UpgradeModal
-                        code={item.code}
-                        price={priceOf(item.code)}
-                        canRequest={owner}
-                        requested={requested.has(item.code)}
-                        variant={item.stackable && current.on ? "outline" : "default"}
-                      />
-                    )}
-                  </div>
-                )}
+                <div className="flex flex-wrap gap-2">
+                  <AddToCartButton code={item.code} label={item.stackable && current.on ? "Add one more" : "Add to cart"} />
+                  {!live && (
+                    <UpgradeModal
+                      code={item.code}
+                      price={priceOf(item.code)}
+                      canRequest={owner}
+                      requested={requested.has(item.code)}
+                      variant={item.stackable && current.on ? "outline" : "default"}
+                    />
+                  )}
+                </div>
               </div>
-            );
-          })}
-        </CardContent>
-      </Card>
+            ))}
+          </CardContent>
+        </Card>
+      )}
+
+      {owner && <SmsCreditsCard balance={ctx.clinic.sms_credits_balance} ledger={ledger} />}
 
       <Card>
         <CardHeader>
@@ -185,7 +212,26 @@ async function Addons() {
           ))}
         </CardContent>
       </Card>
+
+      {orders.length > 0 && <OrdersCard orders={orders} />}
     </AddonCartProvider>
+  );
+}
+
+/** The three steps of buying add-ons, so the cart is not a surprise. */
+function HowItWorks() {
+  const steps = ["Add what you need to your cart", "Pay once and upload one proof", "We switch them all on after checking"];
+  return (
+    <ol className="grid gap-2 sm:grid-cols-3">
+      {steps.map((text, i) => (
+        <li key={text} className="flex items-center gap-2 rounded-lg border bg-muted/40 p-3 text-sm">
+          <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-foreground text-xs font-semibold text-background">
+            {i + 1}
+          </span>
+          {text}
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -194,8 +240,8 @@ function OrdersCard({ orders }: { orders: OrderWithLines[] }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Your add-on payments</CardTitle>
-        <CardDescription>One payment can cover several add-ons. We switch them on once VELTY checks the payment.</CardDescription>
+        <CardTitle>Payment history</CardTitle>
+        <CardDescription>Your last add-on payments. One payment can cover several add-ons.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         {orders.map((order) => (

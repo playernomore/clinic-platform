@@ -35,6 +35,8 @@ type CartState = {
   remove: (code: UpgradeCode) => void;
   clear: () => void;
   enabled: boolean;
+  /** Opens the checkout dialog. */
+  checkout: () => void;
 };
 
 const CartContext = createContext<CartState | null>(null);
@@ -66,6 +68,7 @@ export function AddonCartProvider({
   const known = useMemo(() => new Map(items.map((item) => [item.code, item])), [items]);
   const [lines, setLines] = useState<CartLine[]>([]);
   const loaded = useRef(false);
+  const dialog = useRef<HTMLDialogElement>(null);
 
   // The cart survives a reload or a visit to another page, on this browser only.
   useEffect(() => {
@@ -96,13 +99,45 @@ export function AddonCartProvider({
       ),
     remove: (code) => setLines((prev) => prev.filter((line) => line.code !== code)),
     clear: () => setLines([]),
+    checkout: () => dialog.current?.showModal(),
   };
 
   return (
     <CartContext.Provider value={value}>
       {children}
-      <CartBar items={known} />
+      <CartBar items={known} dialog={dialog} />
     </CartContext.Provider>
+  );
+}
+
+/** Always-visible cart at the top of Add-ons: what is in it, the total, and Checkout. */
+export function CartSummary({ items }: { items: CartItemInfo[] }) {
+  const cart = useCart();
+  if (!cart.enabled) return null;
+  const known = new Map(items.map((item) => [item.code, item]));
+  const lines = cart.lines.filter((line) => known.has(line.code));
+  const total = lines.reduce((sum, line) => sum + (known.get(line.code)?.unitPhp ?? 0) * line.quantity, 0);
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-muted/30 p-4">
+      <div className="flex min-w-0 items-start gap-3 text-sm">
+        <ShoppingCart className="mt-0.5 size-5 shrink-0" aria-hidden />
+        {lines.length ? (
+          <div className="min-w-0">
+            <p className="font-medium">
+              Your cart: {lines.length} item{lines.length === 1 ? "" : "s"} · <span className="tabular-nums">{peso(total)}</span>
+            </p>
+            <p className="text-muted-foreground">
+              {lines.map((line) => `${known.get(line.code)!.name}${line.quantity > 1 ? ` × ${line.quantity}` : ""}`).join(", ")}
+            </p>
+          </div>
+        ) : (
+          <p className="text-muted-foreground">Your cart is empty. Tap Add to cart on anything below.</p>
+        )}
+      </div>
+      <Button type="button" disabled={!lines.length} onClick={cart.checkout}>
+        Checkout
+      </Button>
+    </div>
   );
 }
 
@@ -129,9 +164,14 @@ export function AddToCartButton({ code, label = "Add to cart", variant = "defaul
   );
 }
 
-function CartBar({ items }: { items: Map<UpgradeCode, CartItemInfo> }) {
+function CartBar({
+  items,
+  dialog,
+}: {
+  items: Map<UpgradeCode, CartItemInfo>;
+  dialog: React.RefObject<HTMLDialogElement | null>;
+}) {
   const cart = useCart();
-  const dialog = useRef<HTMLDialogElement>(null);
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
@@ -166,7 +206,7 @@ function CartBar({ items }: { items: Map<UpgradeCode, CartItemInfo> }) {
     }
   }
 
-  if (!cart.enabled || (!lines.length && !result?.ok)) return null;
+  if (!cart.enabled) return null;
 
   return (
     <>
@@ -187,7 +227,7 @@ function CartBar({ items }: { items: Map<UpgradeCode, CartItemInfo> }) {
                 dialog.current?.showModal();
               }}
             >
-              Review and pay
+              <ShoppingCart aria-hidden /> Checkout
             </Button>
           </div>
         </div>
@@ -203,14 +243,14 @@ function CartBar({ items }: { items: Map<UpgradeCode, CartItemInfo> }) {
         <div className="space-y-5 p-5">
           <div className="flex items-start justify-between gap-3">
             <h2 id="cart-title" className="text-lg font-semibold">
-              Your add-ons
+              Checkout
             </h2>
             <Button type="button" size="sm" variant="ghost" aria-label="Close" onClick={() => dialog.current?.close()}>
               <X aria-hidden />
             </Button>
           </div>
 
-          {result?.ok ? (
+          {result?.ok && !lines.length ? (
             <p role="status" className="flex gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
               <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden /> {result.message}
             </p>
