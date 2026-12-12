@@ -7,7 +7,7 @@ import { BookButton } from "./book-button";
 import { ClinicMark } from "./clinic-mark";
 
 /** Sticky header. The Book button stays visible on phones, where most bookings happen. */
-export function SiteHeader({ site }: { site: SiteContext }) {
+export function SiteHeader({ site, videoOn = false }: { site: SiteContext; /** 035: the clinic takes video consults. */ videoOn?: boolean }) {
   const pages = navPages(site.clinic.plan_tier);
   const onePage = pages.length === 1;
   // Package A is a one-page site: the nav jumps to sections instead of pages.
@@ -19,6 +19,7 @@ export function SiteHeader({ site }: { site: SiteContext }) {
         { href: `${site.href("home")}#location`, label: "Location" },
       ]
     : pages.map((page) => ({ href: site.href(page), label: PAGE_LABELS[page] }));
+  if (videoOn) links.push({ href: site.href("online"), label: "Online consult" });
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">

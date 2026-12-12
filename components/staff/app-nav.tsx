@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { MessagesSquare, BarChart3, LayoutDashboard, ListOrdered, Pill, Receipt, Settings, Wallet, Users } from "lucide-react";
+import { MessagesSquare, BarChart3, LayoutDashboard, ListOrdered, Pill, Receipt, Settings, Video, Wallet, Users } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { useChatUnread, type ChatNavState } from "@/components/chat/use-chat-unread";
@@ -31,12 +31,15 @@ export function AppNav({
   owner = false,
   clinician = false,
   dispensary = false,
+  video = false,
   chat = null,
 }: {
   owner?: boolean;
   clinician?: boolean;
   /** 018: the In-Clinic Dispensary add-on is active. */
   dispensary?: boolean;
+  /** 035: video consults (included, the add-on, or the owner's preview). */
+  video?: boolean;
   /** 027: staff chat is on (Package B/C or the add-on), with the unread count. */
   chat?: ChatNavState | null;
 }) {
@@ -47,6 +50,7 @@ export function AppNav({
       owner={owner}
       clinician={clinician}
       dispensary={dispensary}
+      video={video}
       chatUnread={chat ? unread : null}
     />
   );
@@ -54,7 +58,7 @@ export function AppNav({
 
 /** Same links without the active state, while the pathname streams in. */
 export function AppNavFallback() {
-  return <NavLinks pathname={null} owner={false} clinician={false} dispensary={false} chatUnread={null} />;
+  return <NavLinks pathname={null} owner={false} clinician={false} dispensary={false} video={false} chatUnread={null} />;
 }
 
 function NavLinks({
@@ -62,17 +66,20 @@ function NavLinks({
   owner,
   clinician,
   dispensary,
+  video,
   chatUnread,
 }: {
   pathname: string | null;
   owner: boolean;
   clinician: boolean;
   dispensary: boolean;
+  video: boolean;
   /** null: chat is off (no link). */
   chatUnread: number | null;
 }) {
   const links = [
     ...LINKS,
+    ...(video ? [{ href: "/app/video", label: "Video", icon: Video, exact: false }] : []),
     ...(chatUnread !== null ? [{ href: "/app/chat", label: "Chat", icon: MessagesSquare, exact: false }] : []),
     ...(dispensary ? [{ href: "/app/dispensary", label: "Dispensary", icon: Pill, exact: false }] : []),
     ...(clinician ? CLINICIAN_LINKS : []),

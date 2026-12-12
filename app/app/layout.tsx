@@ -14,6 +14,9 @@ import { TrialBanner } from "@/components/trial/trial-banner";
 import { currentTime } from "@/lib/time";
 import { trialInfo } from "@/lib/trial";
 import { formatManilaDay, subscriptionState } from "@/lib/subscription/rules";
+import { PresenceToggle } from "@/components/video/presence-toggle";
+import { hasVideoConsult } from "@/lib/plans";
+import { getMyPresence, videoEnabled } from "@/lib/video/data";
 
 export default function ClinicAppLayout({ children }: LayoutProps<"/app">) {
   return (
@@ -29,6 +32,9 @@ export default function ClinicAppLayout({ children }: LayoutProps<"/app">) {
             </Suspense>
           </div>
           <div className="order-2 ml-auto flex items-center gap-3 sm:order-3">
+            <Suspense fallback={null}>
+              <VideoPresence />
+            </Suspense>
             <Suspense fallback={null}>
               <AdminLink />
             </Suspense>
@@ -95,9 +101,19 @@ async function RoleNav() {
       owner={ctx?.role === "owner"}
       clinician={ctx?.role === "owner" || ctx?.role === "doctor"}
       dispensary={ctx ? hasDispensary(ctx) : false}
+      video={!!ctx && (hasVideoConsult(ctx.clinic) || ctx.role === "owner")}
       chat={chat}
     />
   );
+}
+
+/** 035: a doctor's Go online switch, once the clinic has video consults switched on. */
+async function VideoPresence() {
+  const ctx = await getStaffContext();
+  if (!ctx || ctx.role === "secretary" || !(await videoEnabled(ctx))) return null;
+  const me = await getMyPresence(ctx, currentTime());
+  if (me.blocked === "not_clinician") return null;
+  return <PresenceToggle initial={me.status} blocked={me.blocked} />;
 }
 
 async function AdminLink() {

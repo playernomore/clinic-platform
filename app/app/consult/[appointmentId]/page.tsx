@@ -24,17 +24,19 @@ import { getConsult } from "@/lib/staff/data";
 import { currentTime } from "@/lib/time";
 import { hasTemplates } from "@/lib/plans";
 import { getClinicUpgradeState } from "@/lib/upgrades/clinic";
+import { ConsultVideoPanel } from "@/components/video/consult-video-panel";
+import { getConsultForAppointment, videoEnabled } from "@/lib/video/data";
 
 export const metadata: Metadata = { title: "Consult" };
 
-export default function ConsultPage({ params }: PageProps<"/app/consult/[appointmentId]">) {
+export default function ConsultPage({ params, searchParams }: PageProps<"/app/consult/[appointmentId]">) {
   return (
     <div className="space-y-6">
       <Link href="/app/queue" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
         <ArrowLeft className="size-4" aria-hidden /> Queue
       </Link>
       <Suspense fallback={<p className="text-muted-foreground">Loading consult…</p>}>
-        <Consult params={params} />
+        <Consult params={params} searchParams={searchParams} />
       </Suspense>
     </div>
   );
@@ -57,8 +59,14 @@ function certificateTemplate(name: string, age: number | null, sex: string | nul
   ].join("\n");
 }
 
-async function Consult({ params }: { params: Promise<{ appointmentId: string }> }) {
-  const [{ appointmentId }, ctx] = await Promise.all([params, requireStaffContext()]);
+async function Consult({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ appointmentId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [{ appointmentId }, ctx, query] = await Promise.all([params, requireStaffContext(), searchParams]);
   if (!isUuid(appointmentId)) notFound();
   const now = currentTime();
   const data = await getConsult(ctx, appointmentId, now);
@@ -81,6 +89,8 @@ async function Consult({ params }: { params: Promise<{ appointmentId: string }> 
   const visitDates = new Map(data.appointments.map((appt) => [appt.id, appt.scheduled_at]));
   const writable = ["waiting", "in_consult", "completed"].includes(appointment.status);
   const templatesUnlocked = hasTemplates(ctx.clinic);
+  // 035: video inside the consult screen (doctors and the owner, once video consults are on).
+  const video = clinician && (await videoEnabled(ctx)) ? await getConsultForAppointment(ctx, appointment.id) : undefined;
   const templatesRequested =
     !templatesUnlocked && ctx.role === "owner"
       ? (await getClinicUpgradeState(ctx)).openRequests.some((row) => row.code === "addon_custom_templates")
@@ -209,6 +219,25 @@ async function Consult({ params }: { params: Promise<{ appointmentId: string }> 
         </div>
 
         <div className="min-w-0 space-y-6">
+          {video !== undefined && (video || appointment.consult_type === "teleconsult") && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Video call</CardTitle>
+                <CardDescription>Private, not recorded. Your notes and e-Rx stay on this page.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ConsultVideoPanel
+                  appointmentId={appointment.id}
+                  autoStart={query.video === "1"}
+                  consult={
+                    video
+                      ? { id: video.id, status: video.status, source: video.source, paid: !!video.paid_at }
+                      : null
+                  }
+                />
+              </CardContent>
+            </Card>
+          )}
           <Card>
             <CardHeader>
               <CardTitle>Teleconsult &amp; payment</CardTitle>
