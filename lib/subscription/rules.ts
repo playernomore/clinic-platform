@@ -143,3 +143,14 @@ export function methodLabel(method: string | null): string {
 
 /** Methods VELTY staff can record by hand in the Control Panel. */
 export const MANUAL_METHODS = ["gcash", "paymaya", "bank_transfer", "cash", "otc", "card", "other"] as const;
+
+/** 030: how an owner can say they paid when uploading a proof. */
+export const PROOF_METHODS = ["gcash", "paymaya", "bank_transfer", "other"] as const;
+export type ProofMethod = (typeof PROOF_METHODS)[number];
+
+export function isProofMethod(value: unknown): value is ProofMethod {
+  return typeof value === "string" && (PROOF_METHODS as readonly string[]).includes(value);
+}
+
+/** 030: proof screenshots are PNG or JPG, up to 5 MB (matches the bucket limit). */
+export const PROOF_MAX_BYTES = 5 * 1024 * 1024;

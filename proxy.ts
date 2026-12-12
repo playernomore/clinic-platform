@@ -27,9 +27,12 @@ import {
   resolveTenantFromHost,
 } from "@/lib/tenant";
 
+/** VELTY Care's public landing page (velty-website project). */
+const LANDING_URL = "https://veltysolutions.com/care";
+
 /** Paths that belong to the platform itself and are never rewritten to a clinic site. */
 function isPlatformPath(pathname: string): boolean {
-  return ["/app", "/admin", "/login", "/signup", "/auth", "/api", "/sites", "/pricing"].some(
+  return ["/app", "/settings", "/admin", "/login", "/signup", "/auth", "/api", "/sites", "/pricing"].some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
 }
@@ -146,10 +149,16 @@ async function route(request: NextRequest): Promise<NextResponse> {
         loginUrl.searchParams.set("next", pathname);
         response = redirectWithCookies(loginUrl, sessionResponse);
       }
-    } else if (isUnder(pathname, "/app") && !clinicUserId) {
+    } else if ((isUnder(pathname, "/app") || isUnder(pathname, "/settings")) && !clinicUserId) {
       const loginUrl = new URL("/login", request.url);
       loginUrl.searchParams.set("next", pathname);
       response = redirectWithCookies(loginUrl, sessionResponse);
+    } else if (isUnder(pathname, "/settings")) {
+      // Short app addresses (e.g. care.veltysolutions.com/settings/billing) serve /app/settings/*.
+      const rewriteUrl = request.nextUrl.clone();
+      rewriteUrl.pathname = `/app${pathname}`;
+      response = NextResponse.rewrite(rewriteUrl);
+      sessionResponse.cookies.getAll().forEach((cookie) => response.cookies.set(cookie));
     } else if (pathname === "/login" && clinicUserId) {
       response = redirectWithCookies(new URL("/app", request.url), sessionResponse);
     }
@@ -177,6 +186,10 @@ async function route(request: NextRequest): Promise<NextResponse> {
       const headers = new Headers(request.headers);
       headers.set(TENANT_HEADER, clinicSlug);
       response = NextResponse.rewrite(rewriteUrl, { request: { headers } });
+    } else if (pathname === "/" && !demoEnabled) {
+      // Live app root: the public landing page is veltysolutions.com/care; signed-in staff go to the app.
+      const signedIn = request.cookies.getAll().some((c) => c.name.startsWith("sb-") && c.name.includes("-auth-token"));
+      response = signedIn ? NextResponse.redirect(new URL("/app", request.url)) : NextResponse.redirect(LANDING_URL);
     } else {
       // Platform sales page: the Sales Demo Bar (which shows prices) stays hidden here.
       const headers = new Headers(request.headers);

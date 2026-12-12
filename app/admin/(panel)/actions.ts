@@ -39,6 +39,7 @@ import { packageDefaults } from "@/lib/settings/limits";
 import { currentTime } from "@/lib/time";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPayment, recordManualPayment, sendReceipt } from "@/lib/subscription/data";
+import { approveProof, rejectProof } from "@/lib/subscription/proofs";
 import { MANUAL_METHODS, formatManilaDay, isBillingCycle } from "@/lib/subscription/rules";
 
 export type AdminFormState = {
@@ -364,4 +365,50 @@ export async function resendReceiptAction(clinicId: string, paymentId: string): 
   return after?.receipt_emailed_at
     ? { status: "ok", message: "Receipt emailed to the clinic owner.", at: Date.now() }
     : error("The email could not be sent. Check RESEND_API_KEY and BILLING_EMAIL_FROM.");
+}
+
+// -----------------------------------------------------------------------------
+// 030: payment proofs clinic owners upload at /settings/billing
+// -----------------------------------------------------------------------------
+
+export async function approveProofAction(_prev: AdminFormState, form: FormData): Promise<AdminFormState> {
+  const admin = await getPlatformAdmin();
+  if (!admin) return error("Only VELTY Control Panel staff can review payments.");
+  if (admin.mode === "demo") return error("Payments can't be reviewed in the demo.");
+  const paymentId = String(form.get("paymentId") ?? "");
+  const amount = Math.round(Number(form.get("amount")) * 100) / 100;
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 1_000_000) return error("Enter the amount received in pesos.");
+  const paidOn = String(form.get("paidOn") ?? "");
+  const paidAt = /^\d{4}-\d{2}-\d{2}$/.test(paidOn) ? new Date(`${paidOn}T12:00:00+08:00`) : currentTime();
+  if (Number.isNaN(paidAt.getTime()) || paidAt.getTime() > currentTime().getTime() + 86_400_000) return error("The payment date can't be in the future.");
+  const result = await approveProof({
+    paymentId,
+    amountPhp: amount,
+    paidAt,
+    reviewedBy: admin.email ?? admin.userId,
+    emailReceipt: form.get("emailReceipt") === "on",
+  });
+  revalidatePath("/admin", "layout");
+  if (!result.ok) return error(result.message);
+  return {
+    status: "ok",
+    message: `Approved: ${result.payment.receipt_number}, paid until ${formatManilaDay(result.payment.period_end ?? paidAt)}.`,
+    at: Date.now(),
+  };
+}
+
+export async function rejectProofAction(_prev: AdminFormState, form: FormData): Promise<AdminFormState> {
+  const admin = await getPlatformAdmin();
+  if (!admin) return error("Only VELTY Control Panel staff can review payments.");
+  if (admin.mode === "demo") return error("Payments can't be reviewed in the demo.");
+  const reason = optionalText(form.get("reason"), 200);
+  if (!reason) return error("Tell the clinic why (they see this).");
+  const result = await rejectProof({
+    paymentId: String(form.get("paymentId") ?? ""),
+    reason,
+    reviewedBy: admin.email ?? admin.userId,
+  });
+  revalidatePath("/admin", "layout");
+  if (!result.ok) return error(result.message);
+  return { status: "ok", message: "Marked as not accepted. The clinic owner sees the reason on their Billing page.", at: Date.now() };
 }
