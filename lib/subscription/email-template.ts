@@ -23,10 +23,10 @@ export const LETTERHEAD = {
   muted: "#737373",
   line: "#e5e5e5",
   white: "#ffffff",
-  /** Not a BIR official receipt until VELTY Solutions is BIR-registered and has an ATP. */
+  /** Not a BIR official receipt until VELTY Solutions is BIR-registered and has an ATP. VELTY is non-VAT (Jefferson, 2026-12-12). */
   receiptTitle: "Acknowledgement Receipt",
   receiptNote:
-    "This acknowledgement receipt confirms your payment to VELTY Solutions. It is not a BIR official receipt and is not valid for claiming input tax.",
+    "This acknowledgement receipt confirms your payment to VELTY Solutions. VELTY Solutions is non-VAT registered, so no VAT is included. It is not a BIR official receipt and is not valid for claiming input tax.",
 } as const;
 
 export function escapeHtml(value: string): string {
