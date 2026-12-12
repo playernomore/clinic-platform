@@ -1,6 +1,11 @@
-/** Client-side navigation for the three screens; keeps `?property=` on dev hosts. */
+import { staffPath, type StaffSection } from "../../server/tenant";
+
+/** Client-side navigation (paths only; the property comes from the path or the staff pick). */
 export function navigate(path: string) {
-  const property = new URLSearchParams(window.location.search).get("property");
-  window.history.pushState({}, "", property ? `${path}?property=${encodeURIComponent(property)}` : path);
+  window.history.pushState({}, "", path);
   window.dispatchEvent(new PopStateEvent("popstate"));
+}
+
+export function goStaff(section: StaffSection) {
+  navigate(staffPath(section));
 }

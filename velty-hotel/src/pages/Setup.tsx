@@ -40,19 +40,19 @@ export function Setup({ supabase, session, property, role, refreshPayload }: Sta
   const [notice, setNotice] = useState<string | null>(null);
 
   const fetchData = useCallback(async (): Promise<SetupData | { error: string }> => {
-    const [types, rooms, prop] = await Promise.all([
+    const [types, rooms] = await Promise.all([
       supabase
         .from("room_types")
         .select("id, name, base_capacity, max_capacity, weekday_rate, weekend_rate, extra_pax_rate, ical_export_token, photos_r2_keys")
         .eq("property_id", property.id)
         .order("weekday_rate"),
       supabase.from("rooms").select("*").eq("property_id", property.id).order("room_number"),
-      supabase.from("properties").select("max_rooms").eq("id", property.id).single(),
     ]);
-    const failure = types.error ?? rooms.error ?? prop.error;
+    const failure = types.error ?? rooms.error;
     if (failure) return { error: setupMessage(failure) };
-    return { types: types.data as SetupRoomType[], rooms: rooms.data as Room[], maxRooms: (prop.data?.max_rooms as number | undefined) ?? 0 };
-  }, [supabase, property.id]);
+    // The package's cap (VELTY Admin core); hotel_003's trigger enforces it.
+    return { types: types.data as SetupRoomType[], rooms: rooms.data as Room[], maxRooms: property.entitlements.max_rooms };
+  }, [supabase, property.id, property.entitlements.max_rooms]);
 
   const apply = useCallback((r: SetupData | { error: string }) => {
     if ("error" in r) setError(r.error);

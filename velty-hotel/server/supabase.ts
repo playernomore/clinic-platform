@@ -3,11 +3,15 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Env } from "./env";
 import { resolvePropertySlug } from "./tenant";
 
-/** Service-role client: bypasses RLS, so only public-safe columns may leave a Function. */
+/**
+ * Service-role client on the `hotel` schema: bypasses RLS, so only
+ * public-safe columns may leave a Function.
+ */
 export function serviceClient(env: Env): SupabaseClient {
   return createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
-  });
+    db: { schema: "hotel" },
+  }) as unknown as SupabaseClient;
 }
 
 export type PublicProperty = {
@@ -21,19 +25,53 @@ export type PublicProperty = {
   deposit_percent: number;
   payment_instructions: string | null;
   is_vat_registered: boolean;
+  /** From the tenant's package (VELTY Admin core), not stored on the property. */
   has_ical_sync: boolean;
   has_dot_reports: boolean;
+  entitlements: Entitlements;
+};
+
+/** What the screens show or hide; hotel.property_entitlements(). */
+export type Entitlements = {
+  tier: "A" | "B" | "C";
+  status: "trial" | "active" | "grace" | "suspended";
+  can_write: boolean;
+  max_rooms: number;
+  max_desk_seats: number | null;
+  ical_sync: boolean;
+  dot_reports: boolean;
+  lgu_reports: boolean;
+  folio_dine_sync: boolean;
+  drive_backup: "none" | "daily" | "realtime";
 };
 
 const PUBLIC_COLUMNS =
-  "id, slug, name, property_type, address, check_in_time, check_out_time, deposit_percent, payment_instructions, is_vat_registered, has_ical_sync, has_dot_reports";
+  "id, slug, name, property_type, address, check_in_time, check_out_time, deposit_percent, payment_instructions, is_vat_registered";
 
 export async function loadPropertyForRequest(request: Request, env: Env): Promise<PublicProperty | null> {
-  const slug = resolvePropertySlug(request, env.ROOT_DOMAIN ?? "veltysolutions.com");
+  const slug = resolvePropertySlug(request);
   if (!slug) return null;
-  const { data, error } = await serviceClient(env).from("properties").select(PUBLIC_COLUMNS).eq("slug", slug).maybeSingle();
+  const db = serviceClient(env);
+  const { data, error } = await db.from("properties").select(PUBLIC_COLUMNS).eq("slug", slug).maybeSingle();
   if (error) throw new Error(error.message);
-  return (data as PublicProperty | null) ?? null;
+  if (!data) return null;
+  const { data: ent, error: entError } = await db.rpc("property_entitlements", { p_property_id: data.id });
+  if (entError || !ent) throw new Error(entError?.message ?? "entitlements_unavailable");
+  const entitlements = ent as Entitlements;
+  return {
+    ...(data as Omit<PublicProperty, "has_ical_sync" | "has_dot_reports" | "entitlements">),
+    has_ical_sync: entitlements.ical_sync,
+    has_dot_reports: entitlements.dot_reports,
+    entitlements,
+  };
+}
+
+/** The signed-in Supabase user behind `Authorization: Bearer <jwt>`, if any. */
+export async function userFromRequest(request: Request, env: Env): Promise<{ id: string; email: string | null } | null> {
+  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+  if (!token) return null;
+  const { data } = await serviceClient(env).auth.getUser(token);
+  return data.user ? { id: data.user.id, email: data.user.email ?? null } : null;
 }
 
 export type StaffRole = "owner" | "manager" | "frontdesk" | "housekeeping";

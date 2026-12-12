@@ -13,12 +13,10 @@ export type WifiLogin = {
   enabled: boolean;
 };
 
-/** The guest's private page for this stay; keeps `?property=` on dev hosts. */
-export function guestWifiLink(token: string): string {
-  const url = new URL("/wifi", window.location.origin);
+/** The guest's private page for this stay: hotel.veltysolutions.com/<slug>/wifi?t=… */
+export function guestWifiLink(slug: string, token: string): string {
+  const url = new URL(`/${encodeURIComponent(slug)}/wifi`, window.location.origin);
   url.searchParams.set("t", token);
-  const property = new URLSearchParams(window.location.search).get("property");
-  if (property) url.searchParams.set("property", property);
   return url.toString();
 }
 

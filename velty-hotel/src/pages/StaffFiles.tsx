@@ -53,7 +53,7 @@ export function StaffFiles(ctx: StaffContext) {
     fetchFiles().then(apply);
     const channel = supabase
       .channel(`staff-files-${property.id}-${scope}-${Math.random().toString(36).slice(2, 8)}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "staff_files", filter: `property_id=eq.${property.id}` }, () => {
+      .on("postgres_changes", { event: "*", schema: "hotel", table: "staff_files", filter: `property_id=eq.${property.id}` }, () => {
         if (timer.current) clearTimeout(timer.current);
         timer.current = setTimeout(() => void load(), 250);
       })

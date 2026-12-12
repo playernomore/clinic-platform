@@ -25,8 +25,8 @@ export type Env = {
   SUPABASE_URL: string;
   SUPABASE_ANON_KEY: string;
   SUPABASE_SERVICE_ROLE_KEY: string;
-  /** veltysolutions.com in production; properties live at <slug>.ROOT_DOMAIN. */
-  ROOT_DOMAIN?: string;
+  /** The R2 bucket's name (velty-hotel-vault), recorded with payment proofs for VELTY Admin. */
+  R2_BUCKET_NAME?: string;
   /** Shared with cron-worker/ to authorise POST /api/cron/ical-sync. */
   CRON_SECRET?: string;
   /** Cloudflare Turnstile for the public booking form. */

@@ -77,7 +77,7 @@ export function WifiSettings({ supabase, property }: Pick<StaffContext, "supabas
   }
 
   if (!settings) return null;
-  const feed = `${window.location.origin}/api/wifi/router-feed`;
+  const feed = `${window.location.origin}/api/wifi/router-feed?property=${encodeURIComponent(property.slug)}`;
   return (
     <section className="space-y-3">
       <h2 className="font-semibold">Guest WiFi</h2>
@@ -120,7 +120,7 @@ export function WifiSettings({ supabase, property }: Pick<StaffContext, "supabas
             <code className="block break-all rounded bg-white p-2 text-xs">{newKey}</code>
             <p className="text-xs text-amber-900">MikroTik (RouterOS 7), in a terminal on the router:</p>
             <pre className="overflow-x-auto rounded bg-white p-2 text-[11px] leading-snug">{`/system script add name=velty-wifi source={
-  /tool fetch url="${feed}?format=mikrotik" http-header-field="Authorization: Bearer ${newKey}" dst-path=velty-wifi.rsc
+  /tool fetch url="${feed}&format=mikrotik" http-header-field="Authorization: Bearer ${newKey}" dst-path=velty-wifi.rsc
   /import velty-wifi.rsc
 }
 /system scheduler add name=velty-wifi interval=1m on-event=velty-wifi`}</pre>
