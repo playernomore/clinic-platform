@@ -5,7 +5,6 @@ import { CheckCircle2, Receipt, TriangleAlert } from "lucide-react";
 
 import { PayForm, type CycleOption } from "@/components/subscription/pay-form";
 import { PlanLimits, type PlanUsage } from "@/components/subscription/plan-limits";
-import { ProofForm } from "@/components/subscription/proof-form";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireStaffContext } from "@/lib/staff/context";
@@ -14,7 +13,6 @@ import { formatManilaDay, formatPhp, methodLabel, subscriptionState, type Subscr
 import { currentTime } from "@/lib/time";
 import { PLANS } from "@/lib/plans";
 import { getPriceList } from "@/lib/prices";
-import { isProofIntakeEnabled } from "@/lib/velty-intake";
 import { listStaff } from "@/lib/settings/data";
 import { seatCounts } from "@/lib/settings/limits";
 import type { StaffContext } from "@/lib/staff/context";
@@ -98,8 +96,6 @@ async function Subscription({ searchParams }: { searchParams: Promise<Record<str
   }
 
   const ready = onlinePaymentsReady();
-  const proofs = isProofIntakeEnabled();
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(now);
   const [monthly, annual, payments] = await Promise.all([
     quoteFor(ctx.clinic, "monthly"),
     quoteFor(ctx.clinic, "annual"),
@@ -154,15 +150,26 @@ async function Subscription({ searchParams }: { searchParams: Promise<Record<str
           </div>
           {ready ? (
             <PayForm options={options} buttonLabel={s.state === "active" || s.state === "overdue" ? "Renew now" : "Pay now"} />
-          ) : proofs ? (
-            <ProofForm amountPhp={monthly.total} today={today} />
           ) : (
             <p className="rounded-lg border bg-muted/40 p-4 text-sm">
               Online payment is being switched on. To pay now by GCash or bank transfer, email{" "}
               <a className="font-medium underline" href="mailto:billing@veltysolutions.com">
                 billing@veltysolutions.com
               </a>{" "}
-              and we&apos;ll send the details. Your receipt appears here once we record it.
+              for the details, then{" "}
+              <Link href="/settings/billing" className="font-medium underline">
+                send your proof of payment
+              </Link>
+              . Your receipt appears here once we check it.
+            </p>
+          )}
+          {ready && (
+            <p className="text-sm">
+              Paid by GCash or bank transfer instead?{" "}
+              <Link href="/settings/billing" className="font-medium underline">
+                Send your proof of payment
+              </Link>
+              .
             </p>
           )}
           <p className="text-xs text-muted-foreground">

@@ -1,67 +1,137 @@
 "use client";
 
-import { useActionState } from "react";
-import { CheckCircle2, Loader2, Upload } from "lucide-react";
+import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Loader2, Upload } from "lucide-react";
 
-import { proofAction, type ProofState } from "@/app/app/subscription/actions";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
+import { cn } from "@/lib/utils";
 
-/**
- * Paid by GCash, Maya or bank transfer? The owner uploads the screenshot or PDF here.
- * It goes to VELTY Admin for checking; the receipt appears on this page once it is approved.
- */
-export function ProofForm({ amountPhp, today }: { amountPhp: number; today: string }) {
-  const [state, action, pending] = useActionState<ProofState, FormData>(proofAction, {});
+export type ProofCycleOption = { id: "monthly" | "annual"; label: string; total: string; amount: number };
 
-  if (state.sent) {
-    return (
-      <div role="status" className="flex gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
-        <CheckCircle2 className="size-5 shrink-0" aria-hidden />
-        Thank you! We received your proof and will check it within one business day. Your receipt appears here once it is approved.
-      </div>
-    );
+const METHODS = [
+  { id: "gcash", label: "GCash" },
+  { id: "paymaya", label: "Maya" },
+  { id: "bank_transfer", label: "Bank transfer" },
+  { id: "other", label: "Other" },
+] as const;
+
+const MAX_BYTES = 5 * 1024 * 1024;
+
+export function ProofForm({ options, today, disabled }: { options: ProofCycleOption[]; today: string; disabled?: boolean }) {
+  const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
+  const [cycle, setCycle] = useState<ProofCycleOption["id"]>("monthly");
+  const [amount, setAmount] = useState(String(options[0]?.amount ?? ""));
+  const [pending, setPending] = useState(false);
+  const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const file = form.get("file");
+    if (file instanceof File && file.size > MAX_BYTES) {
+      setResult({ ok: false, message: "The image is too large. The limit is 5 MB." });
+      return;
+    }
+    setPending(true);
+    setResult(null);
+    try {
+      const response = await fetch("/api/subscription/proof", { method: "POST", body: form });
+      const body = (await response.json().catch(() => null)) as { ok?: boolean; message?: string } | null;
+      const ok = response.ok && !!body?.ok;
+      setResult({ ok, message: body?.message ?? (ok ? "Sent." : "Something went wrong. Please try again.") });
+      if (ok) {
+        formRef.current?.reset();
+        router.refresh();
+      }
+    } catch {
+      setResult({ ok: false, message: "No connection. Please try again." });
+    } finally {
+      setPending(false);
+    }
   }
 
   return (
-    <form action={action} className="space-y-3 rounded-lg border p-4 text-sm">
-      <p className="font-medium">Paid by GCash, Maya or bank transfer? Send us your proof.</p>
-      <p className="text-muted-foreground">
-        For payment details, email{" "}
-        <a className="font-medium underline" href="mailto:billing@veltysolutions.com">billing@veltysolutions.com</a>.
-      </p>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="grid gap-1">
-          <span>How you paid</span>
-          <select name="method" required defaultValue="gcash" className="h-9 rounded-md border bg-background px-2">
-            <option value="gcash">GCash</option>
-            <option value="maya">Maya</option>
-            <option value="bank_transfer">Bank transfer</option>
-          </select>
-        </label>
-        <label className="grid gap-1">
-          <span>Amount paid (₱)</span>
-          <input name="amount" required inputMode="decimal" defaultValue={String(amountPhp)} className="h-9 rounded-md border bg-background px-2" />
-        </label>
-        <label className="grid gap-1">
-          <span>Reference no. (optional)</span>
-          <input name="reference" maxLength={120} className="h-9 rounded-md border bg-background px-2" />
-        </label>
-        <label className="grid gap-1">
-          <span>Date paid</span>
-          <input name="paid_on" type="date" max={today} defaultValue={today} className="h-9 rounded-md border bg-background px-2" />
-        </label>
-      </div>
-      <label className="grid gap-1">
-        <span>Screenshot or PDF of the payment (JPG, PNG or PDF, up to 10 MB)</span>
-        <input name="proof" type="file" required accept="image/jpeg,image/png,application/pdf" className="text-sm" />
-      </label>
-      <Button type="submit" disabled={pending}>
+    <form ref={formRef} onSubmit={submit} className="space-y-5">
+      <fieldset className="grid min-w-0 gap-3 sm:grid-cols-2" disabled={disabled || pending}>
+        <legend className="mb-2 text-sm font-medium">What did you pay for?</legend>
+        {options.map((option) => (
+          <label
+            key={option.id}
+            className={cn(
+              "flex cursor-pointer flex-col gap-1 rounded-lg border p-4 text-sm",
+              cycle === option.id ? "border-blue-600 bg-blue-50 ring-1 ring-blue-600" : "hover:bg-accent",
+            )}
+          >
+            <span className="flex items-center gap-2 font-semibold">
+              <input
+                type="radio"
+                name="cycle"
+                value={option.id}
+                checked={cycle === option.id}
+                onChange={() => {
+                  setCycle(option.id);
+                  setAmount(String(option.amount));
+                }}
+              />
+              {option.label}
+            </span>
+            <span className="text-lg font-bold">{option.total}</span>
+          </label>
+        ))}
+      </fieldset>
+
+      <fieldset className="grid min-w-0 gap-4 sm:grid-cols-2" disabled={disabled || pending}>
+        <div className="space-y-1.5">
+          <Label htmlFor="proof-method">Paid by</Label>
+          <NativeSelect id="proof-method" name="method" defaultValue="gcash">
+            {METHODS.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.label}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="proof-amount">Amount paid (₱)</Label>
+          <Input
+            id="proof-amount"
+            name="amount"
+            inputMode="decimal"
+            required
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="proof-reference">Reference number</Label>
+          <Input id="proof-reference" name="reference" required minLength={4} maxLength={80} placeholder="e.g. 1012 345 678901" />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="proof-date">Date paid</Label>
+          <Input id="proof-date" name="paidOn" type="date" required max={today} defaultValue={today} />
+        </div>
+        <div className="space-y-1.5 sm:col-span-2">
+          <Label htmlFor="proof-file">Screenshot or photo of the receipt (PNG or JPG, up to 5 MB)</Label>
+          <Input id="proof-file" name="file" type="file" accept="image/png,image/jpeg" required />
+        </div>
+        <div className="space-y-1.5 sm:col-span-2">
+          <Label htmlFor="proof-note">Note for VELTY (optional)</Label>
+          <Input id="proof-note" name="note" maxLength={300} />
+        </div>
+      </fieldset>
+
+      <Button type="submit" size="lg" disabled={disabled || pending}>
         {pending ? <Loader2 className="animate-spin" aria-hidden /> : <Upload aria-hidden />}
-        Send proof
+        Send proof of payment
       </Button>
-      {state.message && (
-        <p role="alert" className="text-sm text-red-700">
-          {state.message}
+      {result && (
+        <p role={result.ok ? "status" : "alert"} className={cn("text-sm", result.ok ? "text-emerald-700" : "text-red-700")}>
+          {result.message}
         </p>
       )}
     </form>

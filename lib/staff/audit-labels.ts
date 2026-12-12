@@ -83,6 +83,10 @@ const LABELS: Record<string, string> = {
   "admin.member_invited": "Staff invited (VELTY Care)",
   "admin.member_deactivated": "Staff deactivated (VELTY Care)",
   "admin.member_reactivated": "Staff reactivated (VELTY Care)",
+  "subscription.proof_submitted": "Proof of payment sent to VELTY",
+  "subscription.paid": "Subscription payment received",
+  "patient.deleted": "Patient deleted",
+  "appointment.deleted": "Appointment deleted",
 };
 
 export function auditLabel(action: string): string {

@@ -204,7 +204,8 @@ export type BillingCycle = "monthly" | "annual";
 export type SubscriptionPaymentRow = {
   id: string;
   clinic_id: string;
-  provider: "paymongo" | "manual";
+  /** 030: "proof" = the owner uploaded a GCash/bank proof for VELTY to review. */
+  provider: "paymongo" | "manual" | "proof";
   status: "pending" | "paid" | "failed" | "cancelled";
   plan_tier: PlanTier;
   cycle: BillingCycle;
@@ -224,6 +225,11 @@ export type SubscriptionPaymentRow = {
   bill_to_email: string | null;
   receipt_emailed_at: string | null;
   recorded_by: string | null;
+  /** 030: proof image in the private subscription-proofs bucket. */
+  proof_path?: string | null;
+  submitted_by?: string | null;
+  reviewed_by?: string | null;
+  reviewed_at?: string | null;
   created_at: string;
 };
 

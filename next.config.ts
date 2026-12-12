@@ -12,12 +12,11 @@ const nextConfig: NextConfig = {
   partialPrefetching: !onCloudflare,
   // The Control Panel's Growth page is now Sales.
   // Route map (2026-12-12): care.veltysolutions.com/demo opens the sales demo, which stays on its own
-  // demo-only deployment (demo.care.veltysolutions.com, fail-closed in proxy.ts), and
-  // /settings/billing is the in-app billing page (subscription and payment-proof upload).
+  // demo-only deployment (demo.care.veltysolutions.com, fail-closed in proxy.ts).
+  // (/settings/billing, the billing page with proof upload, is routed in proxy.ts.)
   async redirects() {
     return [
       { source: "/admin/growth", destination: "/admin/sales", permanent: true },
-      { source: "/settings/billing", destination: "/app/subscription", permanent: false },
       { source: "/demo", has: [{ type: "host", value: DEMO_HOST }], destination: "/", permanent: false },
       { source: "/demo", missing: [{ type: "host", value: DEMO_HOST }], destination: `https://${DEMO_HOST}/`, permanent: false },
     ];
