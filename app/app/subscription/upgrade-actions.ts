@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { PLANS, nextPlan } from "@/lib/plans";
 import { getPriceList } from "@/lib/prices";
 import { careSupportCaller } from "@/lib/support/care-staff";
-import { createTicket } from "@/lib/support/store";
+import { createTicket } from "@/lib/support/customer";
 import { getStaffContext } from "@/lib/staff/context";
 import { currentTime } from "@/lib/time";
 

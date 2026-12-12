@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import type { SupportFormState } from "@/components/support/support-forms";
 import { careSupportCaller } from "@/lib/support/care-staff";
 import { isSupportCategory, parseBody, parseSubject } from "@/lib/support/rules";
-import { addCustomerMessage, createTicket, getTenantThread } from "@/lib/support/store";
+import { addCustomerMessage, createTicket, getTenantThread } from "@/lib/support/customer";
 import { getStaffContext } from "@/lib/staff/context";
 import { currentTime } from "@/lib/time";
 
@@ -48,14 +48,16 @@ export async function replySupportTicketAction(_prev: SupportFormState, form: Fo
   const who = await caller();
   if (!who) return error("Sign in again to reply.");
   const id = String(form.get("ticketId") ?? "");
-  const thread = await getTenantThread(who.mode, who.tenant, id, who.onlyOwnTickets);
+  const thread = await getTenantThread(who.mode, who.tenant, who.requester, id, who.onlyOwnTickets);
   if (!thread) return error("Ticket not found.");
   const body = parseBody(form.get("body"));
   if (!body.ok) return error(body.error);
   const result = await addCustomerMessage(
     who.mode,
+    who.tenant,
+    who.requester,
     thread,
-    { name: who.requester.name, email: who.requester.email },
+    who.onlyOwnTickets,
     body.value,
     currentTime(),
   );

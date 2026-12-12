@@ -9,7 +9,7 @@ import { TicketStatusBadge, TicketThread } from "@/components/support/ticket-thr
 import { Card, CardContent } from "@/components/ui/card";
 import { careSupportCaller } from "@/lib/support/care-staff";
 import { categoryLabel } from "@/lib/support/rules";
-import { getTenantThread } from "@/lib/support/store";
+import { getTenantThread } from "@/lib/support/customer";
 import { requireStaffContext } from "@/lib/staff/context";
 
 import { replySupportTicketAction } from "../actions";
@@ -39,7 +39,7 @@ async function Ticket({
   const [{ ticketId }, query, ctx] = await Promise.all([params, searchParams, requireStaffContext()]);
   const who = await careSupportCaller(ctx);
   if (!who) notFound();
-  const thread = await getTenantThread(who.mode, who.tenant, ticketId, who.onlyOwnTickets);
+  const thread = await getTenantThread(who.mode, who.tenant, who.requester, ticketId, who.onlyOwnTickets);
   if (!thread) notFound();
   const { ticket, messages } = thread;
 
