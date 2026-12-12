@@ -150,7 +150,7 @@ async function Billing() {
             </ul>
           )}
           <p className="mt-3 text-xs text-muted-foreground">
-            Receipts from VELTY are acknowledgement receipts for your subscription, not BIR official receipts.
+            Receipts from VELTY are acknowledgement receipts for your subscription, not BIR official receipts. VELTY Solutions is non-VAT registered, so no VAT is added.
           </p>
         </CardContent>
       </Card>
