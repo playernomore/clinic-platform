@@ -5,6 +5,8 @@ import { clientIp } from "@/lib/security/client-ip";
 import { takeToken, type ThrottleRule } from "@/lib/security/throttle";
 import { verifyTurnstile } from "@/lib/security/turnstile";
 
+import { reportLead } from "@/lib/velty-core/intake";
+
 import { DEMO_TURNSTILE_ACTION } from "./constants";
 import { saveLead } from "./leads";
 import { type DemoRequestErrors, demoRequestEmail, parseDemoRequest } from "./demo-request";
@@ -50,6 +52,9 @@ export async function requestDemo(_prev: DemoRequestState, formData: FormData): 
       fieldErrors: {},
     };
   }
+
+  // Copy real (not demo-mode) leads to VELTY Admin. Best effort, never blocks the request.
+  if (saved.ok && saved.stored === "database") await reportLead(parsed.value);
 
   // The lead is the record of truth; the email only alerts the sales inbox.
   const inbox = process.env.SALES_INBOX_EMAIL?.trim();

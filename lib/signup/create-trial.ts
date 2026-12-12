@@ -12,6 +12,7 @@ import { PLANS } from "@/lib/plans";
 import { packageDefaults } from "@/lib/settings/limits";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { reportTrial } from "@/lib/velty-core/intake";
 import { TRIAL_DAYS, TRIAL_STORAGE_QUOTA_BYTES, trialEndFrom } from "@/lib/trial";
 import type { SalesLeadRow } from "@/types/database";
 
@@ -154,6 +155,17 @@ export async function createTrial(input: TrialSignup, now: Date, siteUrl: string
 
   const { error: leadError } = await admin.from("sales_leads").insert(leadFields(input, clinic.id));
   if (leadError) console.error("trial lead failed:", leadError.code);
+
+  // Copy the trial to VELTY Admin (best effort, never blocks the sign-up).
+  await reportTrial({
+    clinicId: clinic.id,
+    clinicName: input.clinic,
+    ownerName: input.name,
+    ownerEmail: input.email,
+    ownerMobile: input.mobile,
+    tier: input.tier,
+    trialEndsAt: trialEndFrom(now),
+  });
 
   // Switch on <slug>.veltysolutions.com. A failure doesn't undo the sign-up: admin can retry it.
   const route = await ensureClinicRoute(input.slug);
