@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { BarChart3, CalendarCheck2, Clock, Download, Lock, UserPlus, Users, Wallet } from "lucide-react";
 
 import { BarList, ColumnChart, StatTile } from "@/components/reports/charts";
@@ -361,9 +362,15 @@ function LockedPreview({ ctx, now }: { ctx: StaffContext; now: Date }) {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2 text-sm text-muted-foreground">
-            <p className="flex items-center gap-2">
-              <UserPlus className="size-4" aria-hidden /> Ask your VELTY Care account manager to turn it on.
-            </p>
+            {ctx.role === "owner" ? (
+              <Button asChild>
+                <Link href="/app/settings/addons#addon_reports">Add Reports from Add-ons</Link>
+              </Button>
+            ) : (
+              <p className="flex items-center gap-2">
+                <UserPlus className="size-4" aria-hidden /> Ask your clinic owner to add it from Settings → Add-ons.
+              </p>
+            )}
             <p className="text-xs">The numbers behind this card are a sample, not your clinic&apos;s data.</p>
           </CardContent>
         </Card>

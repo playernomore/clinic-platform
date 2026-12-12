@@ -32,6 +32,8 @@ const FLAGS = {
   addon_custom_templates: "has_custom_templates",
   addon_audit_logs: "has_audit_logs",
   addon_staff_chat: "has_staff_chat",
+  addon_reports: "reports_addon_enabled",
+  addon_billing: "billing_addon_enabled",
 } as const;
 
 function isFlag(code: UpgradeCode): code is keyof typeof FLAGS {

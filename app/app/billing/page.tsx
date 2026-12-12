@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Banknote, Download, HandCoins, Lock, Percent, Receipt, ShieldCheck, Wallet } from "lucide-react";
 
 import { BillTable } from "@/components/billing/bill-table";
@@ -45,7 +46,7 @@ const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v
 async function Billing({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [params, ctx] = await Promise.all([searchParams, requireStaffContext()]);
   const now = currentTime();
-  if (!hasBillingAddon(ctx)) return <LockedPreview />;
+  if (!hasBillingAddon(ctx)) return <LockedPreview owner={ctx.role === "owner"} />;
 
   const range = parseRange(params, now, []);
   const filter = parseBillFilter(first(params.filter));
@@ -179,7 +180,7 @@ function Filters({
   );
 }
 
-function LockedPreview() {
+function LockedPreview({ owner }: { owner: boolean }) {
   const sample = [
     ["Charges", "₱148,600.00", "212 bills"],
     ["Collected from patients", "₱96,240.00", "₱1,800.00 still due"],
@@ -206,7 +207,13 @@ function LockedPreview() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2 text-sm text-muted-foreground">
-            <p>Ask your VELTY Care account manager to turn it on.</p>
+            {owner ? (
+              <Button asChild>
+                <Link href="/app/settings/addons#addon_billing">Add Billing from Add-ons</Link>
+              </Button>
+            ) : (
+              <p>Ask your clinic owner to add it from Settings → Add-ons.</p>
+            )}
             <p className="text-xs">The numbers behind this card are a sample, not your clinic&apos;s data.</p>
           </CardContent>
         </Card>

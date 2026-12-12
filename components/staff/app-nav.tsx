@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { MessagesSquare, BarChart3, CloudUpload, FileSignature, Globe, LayoutDashboard, ListOrdered, Lock, PackagePlus, Pill, Receipt, Wallet, ShieldCheck, UserCog, Users } from "lucide-react";
+import { MessagesSquare, BarChart3, LayoutDashboard, ListOrdered, Pill, Receipt, Settings, Wallet, Users } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { useChatUnread, type ChatNavState } from "@/components/chat/use-chat-unread";
@@ -14,23 +14,19 @@ const LINKS = [
   { href: "/app/billing", label: "Billing", icon: Receipt, exact: false },
 ];
 
-/** Owners and doctors (reports include fee totals). */
-const CLINICIAN_LINKS = [
-  { href: "/app/reports", label: "Reports", icon: BarChart3, exact: false },
-  { href: "/app/settings/documents", label: "Rx & certs", icon: FileSignature, exact: false },
-];
+/** Owners and doctors (reports include fee totals). Rx & certs now sits in Settings (032). */
+const CLINICIAN_LINKS = [{ href: "/app/reports", label: "Reports", icon: BarChart3, exact: false }];
 
-const OWNER_LINKS = [
-  { href: "/app/settings/site", label: "Website", icon: Globe, exact: false },
-  { href: "/app/settings/staff", label: "Staff", icon: UserCog, exact: false },
-  { href: "/app/audit", label: "Audit log", icon: ShieldCheck, exact: false },
-  { href: "/app/settings/privacy", label: "Privacy", icon: Lock, exact: false },
-  { href: "/app/settings/backup", label: "Backup", icon: CloudUpload, exact: false },
-  { href: "/app/settings/addons", label: "Add-ons", icon: PackagePlus, exact: false },
-  { href: "/app/subscription", label: "Subscription", icon: Wallet, exact: false },
-];
+/**
+ * 032: Website, Staff, Audit log, Privacy, Backup and Add-ons moved into one Settings area
+ * (its own menu), so Subscription is no longer cut off at the end of this bar.
+ */
+const OWNER_LINKS = [{ href: "/app/subscription", label: "Subscription", icon: Wallet, exact: false }];
 
-/** owner: adds website and staff settings, the audit log and Drive backup. */
+/** Everyone: Settings (owners get every page; others their profile and the add-on list). */
+const SETTINGS_LINK = { href: "/app/settings", label: "Settings", icon: Settings, exact: false };
+
+/** owner: adds Subscription; Settings holds website, staff, audit log, privacy, backup and add-ons. */
 export function AppNav({
   owner = false,
   clinician = false,
@@ -79,7 +75,10 @@ function NavLinks({
     ...LINKS,
     ...(chatUnread !== null ? [{ href: "/app/chat", label: "Chat", icon: MessagesSquare, exact: false }] : []),
     ...(dispensary ? [{ href: "/app/dispensary", label: "Dispensary", icon: Pill, exact: false }] : []),
-    ...(clinician ? CLINICIAN_LINKS : []), ...(owner ? OWNER_LINKS : [])];
+    ...(clinician ? CLINICIAN_LINKS : []),
+    ...(owner ? OWNER_LINKS : []),
+    SETTINGS_LINK,
+  ];
   return (
     <nav aria-label="Clinic app" className="flex gap-1 overflow-x-auto">
       {links.map(({ href, label, icon: Icon, exact }) => {

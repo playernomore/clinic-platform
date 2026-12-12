@@ -17,6 +17,8 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/admin/growth", destination: "/admin/sales", permanent: true },
+      // 032: the audit log moved under Settings (the query string, i.e. the filters, is kept).
+      { source: "/app/audit", destination: "/app/settings/audit", permanent: true },
       { source: "/demo", has: [{ type: "host", value: DEMO_HOST }], destination: "/", permanent: false },
       { source: "/demo", missing: [{ type: "host", value: DEMO_HOST }], destination: `https://${DEMO_HOST}/`, permanent: false },
     ];

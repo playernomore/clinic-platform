@@ -57,6 +57,8 @@ export async function clinicAddonCharges(clinic: Pick<ClinicRow, "id" | "reports
   if (clinic.billing_addon_enabled) charges.push({ name: ADDONS.billing.name, monthly_php: billingPrice ?? ADDONS.billing.monthlyPricePhp });
   const { data } = await createAdminClient().from("clinic_addons").select("code, quantity, monthly_price_php").eq("clinic_id", clinic.id);
   for (const row of data ?? []) {
+    // 032: Reports and Billing bought in the app also have a clinic_addons row; the flags above already bill them.
+    if (row.code === "addon_reports" || row.code === "addon_billing") continue;
     const monthly = Number(row.monthly_price_php) * Math.max(1, Number(row.quantity) || 1);
     if (monthly > 0) charges.push({ name: `${upgradeName(row.code)}${row.quantity > 1 ? ` × ${row.quantity}` : ""}`, monthly_php: monthly });
   }
