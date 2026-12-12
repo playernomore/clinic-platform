@@ -4,6 +4,7 @@ import { createCheckoutSession, getCheckoutSession, paymongoConfigured, paymongo
 import type { StaffContext } from "@/lib/staff/context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { reportAddonCardOrder } from "@/lib/subscription/card-report";
 import { markOrderPaid } from "@/lib/subscription/core-sync";
 import { appUrl, ownerEmails } from "@/lib/subscription/data";
 import type { AddonOrderRow } from "@/types/database";
@@ -110,6 +111,10 @@ export async function applyPaidAddonSession(sessionId: string): Promise<string |
     "PayMongo",
   );
   if (!ok) throw new Error("addon_apply_failed");
+  await db.from("addon_orders").update({ reference: paid[0].id.slice(0, 80) }).eq("id", order.id);
+  // VELTY Admin records it as paid (its 0020); the payment sync retries if this does not get through.
+  const { data: fresh } = await db.from("addon_orders").select("*").eq("id", order.id).maybeSingle();
+  if (fresh) await reportAddonCardOrder(fresh as AddonOrderRow).catch(() => undefined);
   return "applied";
 }
 
