@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Loader2, Wallet } from "lucide-react";
+import { CreditCard, Loader2 } from "lucide-react";
 
 import { payAction, type PayState } from "@/app/app/subscription/actions";
 import { Button } from "@/components/ui/button";
@@ -34,11 +34,11 @@ export function PayForm({ options, disabled, buttonLabel }: { options: CycleOpti
         ))}
       </fieldset>
       <Button type="submit" size="lg" disabled={disabled || pending}>
-        {pending ? <Loader2 className="animate-spin" aria-hidden /> : <Wallet aria-hidden />}
+        {pending ? <Loader2 className="animate-spin" aria-hidden /> : <CreditCard aria-hidden />}
         {buttonLabel}
       </Button>
       <p className="text-xs text-muted-foreground">
-        You&apos;ll go to PayMongo&apos;s secure page to pay by GCash, Maya, card, QR Ph or online banking, then come back here.
+        You&apos;ll go to PayMongo&apos;s secure page to pay by credit or debit card, then come back here.
       </p>
       {state.message && (
         <p role="alert" className="text-sm text-red-700">

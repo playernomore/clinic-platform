@@ -20,7 +20,7 @@ export const ADMIN_REVIEWER = "VELTY Admin";
 
 export type SyncResult = { approved: number; rejected: number };
 
-type WaitingOrder = Pick<AddonOrderRow, "id" | "clinic_id" | "invoice_id" | "core_request_id" | "reference">;
+export type WaitingOrder = Pick<AddonOrderRow, "id" | "clinic_id" | "invoice_id" | "core_request_id" | "reference">;
 
 async function waitingOrders(clinicId: string | null): Promise<WaitingOrder[]> {
   let query = createAdminClient()
@@ -37,7 +37,7 @@ async function waitingOrders(clinicId: string | null): Promise<WaitingOrder[]> {
  * 032: pays an approved add-on order's invoice (pay_sales_invoice turns every add-on on, once)
  * and marks the order paid. Also used when the old control panel already paid the invoice.
  */
-async function markOrderPaid(order: WaitingOrder, reviewedBy: string): Promise<boolean> {
+export async function markOrderPaid(order: WaitingOrder, reviewedBy: string): Promise<boolean> {
   const db = createAdminClient();
   const { error } = await db.rpc("pay_sales_invoice", { p_invoice_id: order.invoice_id, p_reference: order.reference, p_actor: null });
   if (error) {

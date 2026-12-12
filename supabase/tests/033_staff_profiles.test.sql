@@ -45,7 +45,7 @@ SELECT pg_temp.check(consent_by = :DOC AND home_address = 'Pasig City', 'consent
 SELECT save_member_profile(:DOCM, 'Dr. Ana Cruz', NULL, NULL, NULL, NULL, FALSE);
 SELECT pg_temp.check(consent_at IS NULL, 'consent cleared') FROM clinic_member_private WHERE member_id = :DOCM;
 
-\echo ===== another clinic's owner reads nothing
+\echo ===== the owner of another clinic reads nothing
 SELECT set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-0000000000a1', false);
 SELECT pg_temp.check(count(*) = 0, 'owner A blind') FROM clinic_member_private WHERE member_id = :DOCM;
 SELECT pg_temp.expect_error($$SELECT save_member_profile('33000000-0000-4000-8000-0000000000d2', 'X', NULL, NULL, NULL, NULL, FALSE)$$, 'forbidden');

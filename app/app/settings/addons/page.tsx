@@ -16,22 +16,23 @@ import { addonPriceLabel, getAddonList } from "@/lib/prices";
 import { syncClinicPayments } from "@/lib/subscription/core-sync";
 import { formatManilaDay, formatPhp } from "@/lib/subscription/rules";
 import { listAddonOrders, type OrderWithLines } from "@/lib/upgrades/cart";
+import { cardCheckoutReady, confirmReturningCheckout } from "@/lib/upgrades/card-checkout";
 import { cartPriceNote } from "@/lib/upgrades/cart-rules";
 
 export const metadata: Metadata = { title: "Add-ons" };
 
-export default function AddonsPage() {
+export default function AddonsPage({ searchParams }: PageProps<"/app/settings/addons">) {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Add-ons</h1>
         <p className="mt-1 text-muted-foreground">
-          Extra features on top of your package. Pick what you need, pay once for all of them, and we switch them on
-          after we check your payment.
+          Extra features on top of your package. Put what you need in your cart and pay once by card: they switch on
+          right away.
         </p>
       </div>
       <Suspense fallback={<p className="text-muted-foreground">Loading add-ons…</p>}>
-        <Addons />
+        <Addons searchParams={searchParams} />
       </Suspense>
     </div>
   );
@@ -71,10 +72,13 @@ function status(item: UpgradeItem, ctx: StaffContext, state: ClinicUpgradeState)
   }
 }
 
-async function Addons() {
-  const ctx = await requireStaffContext();
+async function Addons({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const [ctx, query] = await Promise.all([requireStaffContext(), searchParams]);
   const owner = ctx.role === "owner";
   const live = owner && ctx.mode !== "demo";
+  // Back from PayMongo: confirm the card payment now rather than wait for the webhook (034).
+  const paidId = typeof query.paid === "string" && /^[0-9a-f-]{36}$/i.test(query.paid) ? query.paid : null;
+  if (live && paidId) await confirmReturningCheckout(ctx.clinic.id, paidId).catch(() => undefined);
   // A payment approved or refused in VELTY Admin since the last visit is applied first (032).
   if (live) await syncClinicPayments(ctx.clinic.id);
   const [state, ledger, addonList, orders] = await Promise.all([
@@ -89,7 +93,8 @@ async function Addons() {
     return row ? { php: row.price, label: addonPriceLabel(row).replace(/^\+/, "") } : undefined;
   };
   const requested = new Set(state.openRequests.map((row) => row.code));
-  const waitingOrder = orders.find((order) => order.status === "pending");
+  // A GCash/bank proof sent before card-only still waits for review; an unfinished card checkout never blocks.
+  const waitingOrder = orders.find((order) => order.status === "pending" && order.method !== "online");
   const rows = ADDON_UPGRADES.filter((item) => !(owner && item.code === "addon_sms_500")).map((item) => ({
     item,
     current: status(item, ctx, state),
@@ -97,6 +102,7 @@ async function Addons() {
   // On now (or included in the package) vs. what can still be added; extra seats/branches/storage can be both.
   const active = rows.filter(({ item, current }) => current.on && item.code !== "addon_sms_500");
   const available = rows.filter(({ item, current }) => !(current.on && !item.stackable));
+  const shownOrders = orders.filter((order) => order.status !== "cancelled");
   const cartItems: CartItemInfo[] = ADDON_UPGRADES.map((item) => ({
     code: item.code,
     name: item.name,
@@ -106,19 +112,28 @@ async function Addons() {
   }));
 
   return (
-    <AddonCartProvider clinicId={ctx.clinic.id} items={cartItems} enabled={live && !waitingOrder}>
+    <AddonCartProvider clinicId={ctx.clinic.id} items={cartItems} enabled={live && !waitingOrder} cardReady={cardCheckoutReady()}>
       {!owner && (
         <p className="rounded-lg border bg-muted/50 p-3 text-sm">Only the clinic owner can buy add-ons and services.</p>
       )}
       {owner && ctx.mode === "demo" && (
         <p className="rounded-lg border bg-muted/50 p-3 text-sm">This is the demo, so buying add-ons is switched off here.</p>
       )}
+      {paidId && shownOrders.some((o) => o.id === paidId && o.status === "paid") && (
+        <p role="status" className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
+          <CheckCircle2 className="size-4 shrink-0" aria-hidden /> Payment received. Your add-ons are on.
+        </p>
+      )}
+      {typeof query.cancelled === "string" && (
+        <p role="status" className="rounded-lg border bg-muted/40 p-3 text-sm">Payment cancelled. Nothing was charged.</p>
+      )}
       {owner && live && <HowItWorks />}
       <CartSummary items={cartItems} />
       {waitingOrder && (
         <p className="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
           <Clock className="size-4 shrink-0" aria-hidden />
-          We are checking your payment of {formatPhp(Number(waitingOrder.amount_php))}. You can add more once it is done.
+          We are checking your earlier payment of {formatPhp(Number(waitingOrder.amount_php))}. You can add more once it
+          is done.
         </p>
       )}
 
@@ -149,7 +164,7 @@ async function Addons() {
         <Card>
           <CardHeader>
             <CardTitle>Add more</CardTitle>
-            <CardDescription>Billed monthly with your package. Add several to your cart and pay for them at once.</CardDescription>
+            <CardDescription>Pay the first month now by card; after that they are billed with your package each month.</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             {available.map(({ item, current }) => (
@@ -213,14 +228,14 @@ async function Addons() {
         </CardContent>
       </Card>
 
-      {orders.length > 0 && <OrdersCard orders={orders} />}
+      {shownOrders.length > 0 && <OrdersCard orders={shownOrders} />}
     </AddonCartProvider>
   );
 }
 
-/** The three steps of buying add-ons, so the cart is not a surprise. */
+/** The three steps of buying add-ons by card (034), so the cart is not a surprise. */
 function HowItWorks() {
-  const steps = ["Add what you need to your cart", "Pay once and upload one proof", "We switch them all on after checking"];
+  const steps = ["Add what you need to your cart", "Tap Checkout and pay by card", "Your add-ons switch on right away"];
   return (
     <ol className="grid gap-2 sm:grid-cols-3">
       {steps.map((text, i) => (
@@ -248,9 +263,13 @@ function OrdersCard({ orders }: { orders: OrderWithLines[] }) {
           <div key={order.id} className="rounded-lg border p-3 text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="font-medium">
-                {formatPhp(Number(order.amount_php))} sent {formatManilaDay(order.created_at)}
+                {formatPhp(Number(order.amount_php))} {order.method === "online" ? "by card" : "sent"} {formatManilaDay(order.created_at)}
               </p>
-              {order.status === "pending" ? (
+              {order.status === "pending" && order.method === "online" ? (
+                <span className="flex items-center gap-1.5 text-muted-foreground">
+                  <Clock className="size-4" aria-hidden /> Card payment not finished
+                </span>
+              ) : order.status === "pending" ? (
                 <span className="flex items-center gap-1.5 text-amber-700">
                   <Clock className="size-4" aria-hidden /> Being checked
                 </span>

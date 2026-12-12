@@ -17,8 +17,8 @@ const API = "https://api.paymongo.com/v1";
 export const CHECKOUT_PAID_EVENT = "checkout_session.payment.paid";
 export const PAYMENT_FAILED_EVENT = "payment.failed";
 
-/** GCash, Maya, cards, QR Ph (any bank app or e-wallet), online banking (BPI, UnionBank, ...). */
-export const DEFAULT_METHODS = ["gcash", "paymaya", "card", "qrph", "dob"];
+/** Credit or debit card only (Jefferson, 2026-12-12: no GCash, Maya or bank in Care). */
+export const DEFAULT_METHODS = ["card"];
 
 export function paymongoConfigured(): boolean {
   return /^sk_(test|live)_/.test(process.env.PAYMONGO_SECRET_KEY ?? "") && !!process.env.PAYMONGO_WEBHOOK_SECRET;

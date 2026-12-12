@@ -149,26 +149,13 @@ async function Subscription({ searchParams }: { searchParams: Promise<Record<str
             </ul>
           </div>
           {ready ? (
-            <PayForm options={options} buttonLabel={s.state === "active" || s.state === "overdue" ? "Renew now" : "Pay now"} />
+            <PayForm options={options} buttonLabel={s.state === "active" || s.state === "overdue" ? "Renew by card" : "Pay by card"} />
           ) : (
             <p className="rounded-lg border bg-muted/40 p-4 text-sm">
-              Online payment is being switched on. To pay now by GCash or bank transfer, email{" "}
+              Card payment is being switched on. Questions? Email{" "}
               <a className="font-medium underline" href="mailto:billing@veltysolutions.com">
                 billing@veltysolutions.com
-              </a>{" "}
-              for the details, then{" "}
-              <Link href="/settings/billing" className="font-medium underline">
-                send your proof of payment
-              </Link>
-              . Your receipt appears here once we check it.
-            </p>
-          )}
-          {ready && (
-            <p className="text-sm">
-              Paid by GCash or bank transfer instead?{" "}
-              <Link href="/settings/billing" className="font-medium underline">
-                Send your proof of payment
-              </Link>
+              </a>
               .
             </p>
           )}

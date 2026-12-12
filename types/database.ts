@@ -298,9 +298,12 @@ export type AddonOrderRow = {
   reference: string;
   paid_on: string;
   note: string | null;
-  proof_path: string;
+  /** null for a card (PayMongo) order, 034 */
+  proof_path: string | null;
   submitted_by: string | null;
   core_request_id: string | null;
+  checkout_session_id: string | null;
+  checkout_url: string | null;
   reviewed_by: string | null;
   reviewed_at: string | null;
   rejection_reason: string | null;
@@ -690,7 +693,7 @@ export type Database = {
         Omit<SalesInvoiceItemRow, "amount_php"> & { amount_php?: number },
         "invoice_id" | "description" | "billing_type" | "unit_price_php"
       >;
-      addon_orders: Table<AddonOrderRow, "clinic_id" | "invoice_id" | "amount_php" | "method" | "reference" | "paid_on" | "proof_path">;
+      addon_orders: Table<AddonOrderRow, "clinic_id" | "invoice_id" | "amount_php" | "method" | "reference" | "paid_on">;
       clinic_member_private: Table<ClinicMemberPrivateRow, "member_id" | "clinic_id">;
       sms_credit_ledger: Table<SmsCreditLedgerRow, "clinic_id" | "delta" | "balance_after" | "reason">;
       dispensary_batches: Table<DispensaryBatchRow, "clinic_id" | "medicine_name">;

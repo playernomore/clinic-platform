@@ -233,8 +233,13 @@ export async function handlePayMongoWebhook(rawBody: string, signature: string |
 async function handlePaidSession(sessionId: string): Promise<WebhookOutcome> {
   const db = createAdminClient();
   const { data: row } = await db.from("subscription_payments").select("*").eq("checkout_session_id", sessionId).maybeSingle();
-  // Not ours (e.g. a test event): acknowledge so PayMongo stops retrying.
-  if (!row) return { status: 200, body: "unknown_session" };
+  if (!row) {
+    // 034: an add-on cart paid by card. Imported here to keep the modules free of a cycle.
+    const { applyPaidAddonSession } = await import("@/lib/upgrades/card-checkout");
+    const addon = await applyPaidAddonSession(sessionId);
+    // Not ours (e.g. a test event): acknowledge so PayMongo stops retrying.
+    return { status: 200, body: addon ?? "unknown_session" };
+  }
   if (row.status === "paid") return { status: 200, body: "already_paid" };
 
   // Read the session back from PayMongo: the source of truth for what was paid.
