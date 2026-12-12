@@ -156,7 +156,20 @@ async function Subscription({ searchParams }: { searchParams: Promise<Record<str
               <a className="font-medium underline" href="mailto:billing@veltysolutions.com">
                 billing@veltysolutions.com
               </a>{" "}
-              and we&apos;ll send the details. Your receipt appears here once we record it.
+              for the details, then{" "}
+              <Link href="/settings/billing" className="font-medium underline">
+                send your proof of payment
+              </Link>
+              . Your receipt appears here once we check it.
+            </p>
+          )}
+          {ready && (
+            <p className="text-sm">
+              Paid by GCash or bank transfer instead?{" "}
+              <Link href="/settings/billing" className="font-medium underline">
+                Send your proof of payment
+              </Link>
+              .
             </p>
           )}
           <p className="text-xs text-muted-foreground">

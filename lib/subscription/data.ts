@@ -39,12 +39,12 @@ export function onlinePaymentsReady(): boolean {
   return isSupabaseConfigured() && paymongoConfigured();
 }
 
-type ClinicForBilling = Pick<ClinicRow, "id" | "name" | "plan_tier" | "status" | "trial_ends_at" | "paid_until" | "billing_cycle" | "reports_addon_enabled" | "billing_addon_enabled">;
+export type ClinicForBilling = Pick<ClinicRow, "id" | "name" | "plan_tier" | "status" | "trial_ends_at" | "paid_until" | "billing_cycle" | "reports_addon_enabled" | "billing_addon_enabled">;
 
 const CLINIC_COLUMNS =
   "id, name, plan_tier, status, trial_ends_at, paid_until, billing_cycle, reports_addon_enabled, billing_addon_enabled";
 
-async function loadClinic(clinicId: string): Promise<ClinicForBilling | null> {
+export async function loadClinic(clinicId: string): Promise<ClinicForBilling | null> {
   const { data } = await createAdminClient().from("clinics").select(CLINIC_COLUMNS).eq("id", clinicId).maybeSingle();
   return (data as ClinicForBilling | null) ?? null;
 }
@@ -147,7 +147,7 @@ export async function startSubscriptionCheckout(clinicId: string, cycle: Billing
 // Applying a payment (webhook or Control Panel)
 // -----------------------------------------------------------------------------
 
-async function applyPayment(paymentId: string, paidAt: Date, providerPaymentId: string | null, method: string | null): Promise<SubscriptionPaymentRow> {
+export async function applyPayment(paymentId: string, paidAt: Date, providerPaymentId: string | null, method: string | null): Promise<SubscriptionPaymentRow> {
   const db = createAdminClient();
   const before = await getPayment(paymentId);
   if (!before) throw new Error("not_found");

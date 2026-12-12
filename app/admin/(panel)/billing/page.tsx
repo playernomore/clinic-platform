@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AlertCircle, CheckCircle2, Hourglass, Wallet } from "lucide-react";
 
+import { ProofReview } from "@/components/admin/proof-review";
 import { StatCard } from "@/components/admin/stat-card";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,6 +11,8 @@ import { requirePlatformAdmin } from "@/lib/admin/auth";
 import { getBillingOverview, type BillingAccount, type BillingProduct, type BillingState } from "@/lib/admin/billing";
 import { INVENTORY_SHOWN, PRODUCTS } from "@/lib/admin/products";
 import { formatManilaDate } from "@/lib/format";
+import { listPendingProofs } from "@/lib/subscription/proofs";
+import { formatManilaDay, formatPhp, methodLabel } from "@/lib/subscription/rules";
 import { currentTime } from "@/lib/time";
 import { cn, formatPeso } from "@/lib/utils";
 
@@ -32,6 +35,9 @@ export default function AdminBillingPage({ searchParams }: PageProps<"/admin/bil
           they will pay once they convert.
         </p>
       </div>
+      <Suspense fallback={null}>
+        <PaymentProofs />
+      </Suspense>
       <Suspense fallback={<p className="text-muted-foreground">Loading billing…</p>}>
         <Billing searchParams={searchParams} />
       </Suspense>
@@ -257,5 +263,67 @@ function FilterChip({ href, label, on }: { href: string; label: string; on: bool
     >
       {label}
     </Link>
+  );
+}
+
+/** 030: GCash / bank proofs that VELTY Care clinic owners sent from /settings/billing. */
+async function PaymentProofs() {
+  const admin = await requirePlatformAdmin();
+  if (admin.mode === "demo") return null;
+  const proofs = await listPendingProofs();
+  if (!proofs.length) return null;
+  return (
+    <Card className="border-amber-300">
+      <CardHeader>
+        <CardTitle>
+          Payment proofs to review <Badge variant="secondary">{proofs.length}</Badge>
+        </CardTitle>
+        <CardDescription>
+          VELTY Care clinics that paid by GCash, Maya or bank transfer. Check the reference in the account, then
+          approve to start their paid period and send the receipt.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <ul className="divide-y rounded-lg border">
+          {proofs.map((p) => {
+            const paidOn = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(new Date(p.paid_at ?? p.created_at));
+            const off = Math.abs(Number(p.amount_php) - p.quoted_php) >= 0.005;
+            return (
+              <li key={p.id} className="space-y-3 p-4 text-sm">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-medium">
+                      <Link href={`/admin/clinics/${p.clinic_id}`} className="underline">
+                        {p.clinic_name}
+                      </Link>{" "}
+                      · Package {p.plan_tier} · {p.cycle === "annual" ? "12 months" : "1 month"}
+                    </p>
+                    <p className="text-muted-foreground">
+                      {formatPhp(Number(p.amount_php))} by {methodLabel(p.method)} · ref. {p.reference} · paid{" "}
+                      {formatManilaDay(p.paid_at ?? p.created_at)} · sent {formatManilaDay(p.created_at)}
+                    </p>
+                    {off && (
+                      <p className="text-amber-800">
+                        Quote was {formatPhp(p.quoted_php)}; they entered {formatPhp(Number(p.amount_php))}.
+                      </p>
+                    )}
+                    {p.note && <p className="text-muted-foreground">Note: {p.note}</p>}
+                  </div>
+                  <a
+                    href={`/api/admin/subscription-proofs/${p.id}`}
+                    target="_blank"
+                    rel="noopener"
+                    className="font-medium text-blue-700 underline"
+                  >
+                    View proof
+                  </a>
+                </div>
+                <ProofReview paymentId={p.id} amountPhp={Number(p.amount_php)} paidOn={paidOn} />
+              </li>
+            );
+          })}
+        </ul>
+      </CardContent>
+    </Card>
   );
 }
