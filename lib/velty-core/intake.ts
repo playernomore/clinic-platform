@@ -28,16 +28,18 @@ function toHex(buffer: ArrayBuffer): string {
   return Array.from(new Uint8Array(buffer), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-async function sha256Hex(text: string): Promise<string> {
-  return toHex(await crypto.subtle.digest("SHA-256", encoder.encode(text)));
+async function sha256Hex(body: Uint8Array): Promise<string> {
+  return toHex(await crypto.subtle.digest("SHA-256", body as BufferSource));
 }
 
-export async function signIntake(secret: string, app: string, timestamp: number, body: string) {
+/** Signs a request body (text, or the exact bytes of a multipart upload). */
+export async function signIntake(secret: string, app: string, timestamp: number, body: string | Uint8Array) {
+  const bytes = typeof body === "string" ? encoder.encode(body) : body;
   const ts = String(Math.floor(timestamp));
   const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, [
     "sign",
   ]);
-  const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(`${app}.${ts}.${await sha256Hex(body)}`));
+  const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(`${app}.${ts}.${await sha256Hex(bytes)}`));
   return { "X-Velty-App": app, "X-Velty-Timestamp": ts, "X-Velty-Signature": toHex(signature) };
 }
 
