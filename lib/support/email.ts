@@ -15,7 +15,7 @@ import { SUPPORT_PRODUCT_LABEL, categoryLabel } from "./rules";
  *   SUPPORT_INBOX_EMAIL  where new tickets and customer replies go (default support@veltysolutions.com)
  *   SUPPORT_EMAIL_FROM   sender, e.g. "VELTY Support <support@veltysolutions.com>"
  *                        (default: that address when the billing/booking sender is on veltysolutions.com)
- *   VELTYSTUDIO_APP_URL  links in Studio customers' emails (default https://veltystudio.veltysolutions.com)
+ *   VELTYSTUDIO_APP_URL  links in Studio customers' emails (default https://studio.veltysolutions.com)
  *   VELTY_ERP_APP_URL    links in Business Management App emails (default https://business.veltysolutions.com)
  */
 
@@ -41,7 +41,7 @@ export function customerTicketUrl(ticket: Pick<SupportTicketRow, "id" | "product
   }
   const base =
     ticket.product === "studio"
-      ? process.env.VELTYSTUDIO_APP_URL || "https://veltystudio.veltysolutions.com"
+      ? process.env.VELTYSTUDIO_APP_URL || "https://studio.veltysolutions.com"
       : process.env.NEXT_PUBLIC_SITE_URL || "https://care.veltysolutions.com";
   return `${base.replace(/\/+$/, "")}/app/support/${ticket.id}`;
 }

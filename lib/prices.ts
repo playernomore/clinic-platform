@@ -7,6 +7,7 @@ import { PLANS } from "@/lib/plans";
 import { STUDIO_PLANS } from "@/lib/products/studio";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { isDemoModeEnabled } from "@/lib/tenant";
 
 /**
  * The VELTY price list (028 app_prices), edited on the Control Panel's Plans
@@ -106,15 +107,61 @@ export function defaultPrices(): PriceList {
 export type PriceListMeta = {
   prices: PriceList;
   addons: AddonList;
-  source: "database" | "code";
+  /** velty-admin: the price list from VELTY Admin (api.veltysolutions.com), which now owns prices. */
+  source: "velty-admin" | "database" | "code";
   updatedAt: string | null;
   updatedBy: string | null;
 };
 
 const hasDatabase = () => isSupabaseConfigured() && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
 
+/**
+ * VELTY Admin (controlpanel.veltysolutions.com) now owns the price list and publishes it at
+ * api.veltysolutions.com/v1/prices. When it answers, its prices win; otherwise this app keeps using
+ * its own 028 table, then the rate card in code, so billing never stops.
+ */
+type VeltyFeed = {
+  care?: Record<string, { monthly?: unknown; annual?: unknown }>;
+  studio?: Record<string, { monthly?: unknown; annual?: unknown }>;
+  erp?: Record<string, { monthly?: unknown; annual?: unknown }>;
+  addons?: Partial<Record<AddonProduct, { code?: unknown; name?: unknown; note?: unknown; billing?: unknown; price?: unknown; priceMax?: unknown }[]>>;
+  updatedAt?: unknown;
+};
+const VELTY_PRICES_URL = () => process.env.VELTY_PRICES_URL || "https://api.veltysolutions.com/v1/prices";
+const wholePeso = (n: unknown): number | null => (typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= 1_000_000 ? n : null);
+
+const readVeltyFeed = cache(async (): Promise<VeltyFeed | null> => {
+  // Demo builds and local development use this app's own prices.
+  if (isDemoModeEnabled() || process.env.NODE_ENV !== "production") return null;
+  try {
+    const res = await fetch(VELTY_PRICES_URL(), { signal: AbortSignal.timeout(3000), redirect: "error" });
+    if (!res.ok || !(res.headers.get("content-type") ?? "").includes("application/json")) return null;
+    const feed = (await res.json()) as VeltyFeed;
+    return feed && typeof feed === "object" && feed.care ? feed : null;
+  } catch {
+    return null;
+  }
+});
+
+function feedAddons(feed: VeltyFeed): AddonList | null {
+  if (!feed.addons) return null;
+  const out: AddonList = { care: [], studio: [], erp: [], all: [] };
+  for (const product of ["care", "studio", "erp", "all"] as const) {
+    for (const row of feed.addons[product] ?? []) {
+      const price = wholePeso(row.price);
+      const billing = row.billing === "monthly" || row.billing === "prepaid" || row.billing === "one_time" ? row.billing : null;
+      if (typeof row.code !== "string" || typeof row.name !== "string" || price === null || !billing) continue;
+      out[product].push(a(row.code, row.name, billing, price, typeof row.note === "string" ? row.note : null, wholePeso(row.priceMax)));
+    }
+  }
+  return out;
+}
+
 export const getAddonList = cache(async (): Promise<AddonList> => {
   const list = defaultAddons();
+  const feed = await readVeltyFeed();
+  const fromVelty = feed ? feedAddons(feed) : null;
+  if (fromVelty) return fromVelty;
   if (!hasDatabase()) return list;
   try {
     const { data, error } = await createAdminClient().from("app_addon_prices").select("*").order("sort_order");
@@ -145,6 +192,19 @@ export async function addonPrice(code: string): Promise<number | null> {
 export const getPriceListWithMeta = cache(async (): Promise<PriceListMeta> => {
   const prices = defaultPrices();
   const addons = await getAddonList();
+  const feed = await readVeltyFeed();
+  if (feed) {
+    for (const product of ["care", "studio", "erp"] as const) {
+      const table = prices[product] as Record<string, Price>;
+      for (const tier of Object.keys(table)) {
+        const monthly = wholePeso(feed[product]?.[tier]?.monthly);
+        const annual = wholePeso(feed[product]?.[tier]?.annual);
+        if (monthly && annual) table[tier] = { monthly, annual };
+      }
+    }
+    const updatedAt = typeof feed.updatedAt === "string" ? feed.updatedAt : null;
+    return { prices, addons, source: "velty-admin", updatedAt, updatedBy: "VELTY Admin" };
+  }
   if (!hasDatabase()) return { prices, addons, source: "code", updatedAt: null, updatedBy: null };
   try {
     const { data, error } = await createAdminClient().from("app_prices").select("*");

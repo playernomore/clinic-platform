@@ -32,9 +32,15 @@ export default function AdminPlansPage() {
 async function Plans() {
   const admin = await requirePlatformAdmin();
   const { prices, addons, source, updatedAt, updatedBy } = await getPriceListWithMeta();
-  const readOnly = admin.mode === "demo" || source === "code";
+  const readOnly = admin.mode === "demo" || source === "code" || source === "velty-admin";
   return (
     <>
+      {source === "velty-admin" && (
+        <p className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
+          Prices are now set in VELTY Admin (Plans page) and shown here read-only. The Clinic app, the Photo Studio app,
+          the Business app and veltysolutions.com all use that one price list.
+        </p>
+      )}
       {source === "code" && (
         <p className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
           Showing the rate card built into the apps. Run migration 028 on the Clinic database to edit prices here.

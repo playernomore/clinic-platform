@@ -40,7 +40,7 @@ export function SalesDemoBar({ activeSlug, trialDays }: Props) {
         <div className="flex flex-wrap items-center gap-2 p-2 sm:flex-nowrap">
           <span className="flex items-center gap-1.5 px-2 text-xs font-semibold text-muted-foreground">
             <Presentation className="size-4" aria-hidden />
-            Sales demo
+            Demo Sandbox — Sample Data Only
           </span>
 
           <div className="flex flex-1 gap-1" role="group" aria-label="Switch demo package">
