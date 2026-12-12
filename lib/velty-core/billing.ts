@@ -149,3 +149,24 @@ export async function reportCardPayment(report: CardPaymentReport, fetcher: type
   if (answer.status !== 401) console.error("velty core /v1/card-payments failed:", answer.status, answer.ok ? "" : (answer.message ?? ""));
   return { sent: false, reason: "refused" };
 }
+
+/**
+ * POST /v1/online-payments (VELTY Admin 0021): whether this clinic's own PayMongo is connected for the
+ * Online payments add-on, and when a patient last paid through it. Status only: no keys, amounts or
+ * patient details ever go to VELTY Admin. Never throws.
+ */
+export async function reportOnlinePayments(
+  report: { clinicId: string; status: "off" | "test" | "live"; lastPaidAt?: Date | null },
+  fetcher: typeof fetch = fetch,
+): Promise<boolean> {
+  const answer = await callCore<{ status?: string }>(
+    "/v1/online-payments",
+    {
+      tenant_id: report.clinicId,
+      status: report.status,
+      ...(report.lastPaidAt ? { last_paid_at: report.lastPaidAt.toISOString() } : {}),
+    },
+    fetcher,
+  );
+  return answer.ok;
+}

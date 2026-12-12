@@ -49,6 +49,7 @@ export type ClinicFlags = {
   has_staff_chat: boolean;
   reports_addon_enabled: boolean;
   billing_addon_enabled: boolean;
+  has_online_payments: boolean;
 };
 
 /** An on/off add-on the clinic already has (bought, or included in its package). */
@@ -66,6 +67,8 @@ export function alreadyOn(code: UpgradeCode, clinic: ClinicFlags): boolean {
       return clinic.reports_addon_enabled;
     case "addon_billing":
       return clinic.billing_addon_enabled;
+    case "addon_online_payments":
+      return clinic.has_online_payments;
     default:
       return false;
   }

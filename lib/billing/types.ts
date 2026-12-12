@@ -38,6 +38,7 @@ export function parseBillFilter(raw: unknown): BillFilter {
 }
 
 export function methodLabel(method: PaymentMethod): string {
+  if (method === "online") return "Paid online";
   return PAYMENT_METHODS.find((m) => m.id === method)?.label ?? method;
 }
 

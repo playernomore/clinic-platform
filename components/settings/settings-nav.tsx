@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CloudUpload, FileSignature, Globe, Lock, PackagePlus, ShieldCheck, UserCog, UserRound } from "lucide-react";
+import { CloudUpload, CreditCard, FileSignature, Globe, Lock, PackagePlus, ShieldCheck, UserCog, UserRound } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -20,6 +20,7 @@ const PAGES = [
   { href: "/app/settings/audit", label: "Audit log", icon: ShieldCheck, roles: ["owner"] },
   { href: "/app/settings/privacy", label: "Privacy", icon: Lock, roles: ["owner"] },
   { href: "/app/settings/backup", label: "Backup", icon: CloudUpload, roles: ["owner"] },
+  { href: "/app/settings/payments", label: "Online payments", icon: CreditCard, roles: ["owner"] },
   { href: "/app/settings/addons", label: "Add-ons", icon: PackagePlus, roles: ["owner", "clinician", "staff"] },
 ] as const;
 

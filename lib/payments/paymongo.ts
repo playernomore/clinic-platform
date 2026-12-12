@@ -54,7 +54,8 @@ export class PayMongoError extends Error {
 
 type Fetcher = typeof fetch;
 
-async function call<T>(secretKey: string, method: "GET" | "POST", path: string, body?: unknown, fetcher: Fetcher = fetch): Promise<T> {
+/** One PayMongo API call with a secret key (VELTY's, or a clinic's own for Online payments, 035). */
+export async function call<T>(secretKey: string, method: "GET" | "POST", path: string, body?: unknown, fetcher: Fetcher = fetch): Promise<T> {
   const response = await fetcher(`${API}${path}`, {
     method,
     headers: {

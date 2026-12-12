@@ -33,6 +33,7 @@ export type StaffClinic = Pick<
   | "has_custom_templates"
   | "has_audit_logs"
   | "has_staff_chat"
+  | "has_online_payments"
   | "sms_credits_balance"
   | "max_branches"
   | "rx_logo_path"
@@ -89,7 +90,7 @@ export const getStaffContext = cache(async (): Promise<StaffContext | null> => {
   const { data: clinics } = await supabase
     .from("clinics")
     .select(
-      "id, slug, name, plan_tier, max_doctors, max_staff, storage_quota_bytes, storage_used_bytes, drive_sync_enabled, reports_addon_enabled, billing_addon_enabled, billing_vat_registered, has_dispensary, has_custom_templates, has_audit_logs, has_staff_chat, sms_credits_balance, max_branches, rx_logo_path, clinic_address, clinic_phone, theme_config, status, trial_ends_at, paid_until, billing_cycle",
+      "id, slug, name, plan_tier, max_doctors, max_staff, storage_quota_bytes, storage_used_bytes, drive_sync_enabled, reports_addon_enabled, billing_addon_enabled, billing_vat_registered, has_dispensary, has_custom_templates, has_audit_logs, has_staff_chat, has_online_payments, sms_credits_balance, max_branches, rx_logo_path, clinic_address, clinic_phone, theme_config, status, trial_ends_at, paid_until, billing_cycle",
     )
     .in(
       "id",

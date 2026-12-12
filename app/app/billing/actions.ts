@@ -1,10 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import QRCode from "qrcode";
 
 import { parsePeso } from "@/lib/billing/compute";
 import { billError, recordBill, setClaimStatus, setVatRegistered, voidBill } from "@/lib/billing/data";
-import { PAYMENT_METHODS } from "@/lib/billing/types";
+import { PAYMENT_METHODS, peso } from "@/lib/billing/types";
+import { createPayLink } from "@/lib/payments/online";
 import { isUuid } from "@/lib/records/rules";
 import { getStaffContext } from "@/lib/staff/context";
 import { currentTime } from "@/lib/time";
@@ -89,4 +91,18 @@ export async function setVatAction(enabled: boolean): Promise<BillActionResult> 
   if (!result.ok) return { ok: false, message: billError(result.reason) };
   revalidatePath("/app/billing");
   return { ok: true, message: enabled ? "Saved: Senior/PWD bills now also remove the 12% VAT." : "Saved: clinic is not VAT-registered." };
+}
+
+export type PayLinkActionResult = { ok: true; url: string; qr: string; amount: string; test: boolean } | { ok: false; message: string };
+
+/** 035: a "Pay online" link (PayMongo Checkout on the clinic's own account) for what is still due. */
+export async function createPayLinkAction(billId: string): Promise<PayLinkActionResult> {
+  if (!isUuid(billId)) return { ok: false, message: billError("not_found") };
+  const ctx = await getStaffContext();
+  if (!ctx) return { ok: false, message: billError("not_found") };
+  const result = await createPayLink(ctx, billId);
+  if (!result.ok) return result;
+  const qr = await QRCode.toDataURL(result.url, { margin: 1, width: 240 });
+  revalidatePath("/app/billing");
+  return { ok: true, url: result.url, qr, amount: peso(result.amountPhp), test: result.mode === "test" };
 }
