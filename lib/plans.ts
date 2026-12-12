@@ -8,6 +8,7 @@ export type Plan = {
   /** Monthly equivalent when billed yearly (about 15% off). */
   annualPricePhp: number;
   setupFeePhp: number;
+  /** Same on every package: no contract, cancel anytime (decided 2026-12-12). */
   term: string;
   maxDoctors: number;
   maxStaff: number;
@@ -26,6 +27,9 @@ export type Plan = {
  * veltysolutions.com/pricing. Keep limits in sync with supabase/seed.sql and
  * plan_max_branches() (027).
  */
+/** Shown beside every package: no lock-in term on any plan. */
+export const NO_CONTRACT = "No contract · Cancel anytime";
+
 export const PLANS: Record<PlanTier, Plan> = {
   A: {
     tier: "A",
@@ -33,7 +37,7 @@ export const PLANS: Record<PlanTier, Plan> = {
     launchPricePhp: 1490,
     annualPricePhp: 1265,
     setupFeePhp: 0,
-    term: "Month-to-month",
+    term: NO_CONTRACT,
     maxDoctors: 1,
     maxStaff: 2,
     branches: "1 branch",
@@ -55,7 +59,7 @@ export const PLANS: Record<PlanTier, Plan> = {
     launchPricePhp: 4990,
     annualPricePhp: 4240,
     setupFeePhp: 0,
-    term: "6-month term",
+    term: NO_CONTRACT,
     maxDoctors: 5,
     maxStaff: 8,
     branches: "1 branch",
@@ -77,7 +81,7 @@ export const PLANS: Record<PlanTier, Plan> = {
     launchPricePhp: 9990,
     annualPricePhp: 8490,
     setupFeePhp: 0,
-    term: "12-month term",
+    term: NO_CONTRACT,
     maxDoctors: 999,
     maxStaff: 999,
     branches: "Up to 3 branches",

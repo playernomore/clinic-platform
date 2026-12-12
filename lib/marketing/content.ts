@@ -26,6 +26,7 @@ export const SALES_ADDONS = [
 ] as const;
 
 export const PRICING_NOTES = [
+  "No contract on any package: pay monthly or yearly, and cancel anytime.",
   "₱0 setup fee on every package.",
   "Add-ons work with every package, Package C included, and can be switched on or off anytime.",
   "Email booking confirmations and reminders are free on every package.",
