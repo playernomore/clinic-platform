@@ -79,6 +79,33 @@ async function post(path: string, payload: unknown, signed: boolean, fetcher: ty
   }
 }
 
+/** True when VELTY_INTAKE_SECRET is set, so signed calls to VELTY Admin can be made. */
+export function intakeConfigured(): boolean {
+  return (process.env.VELTY_INTAKE_SECRET?.trim().length ?? 0) >= 32;
+}
+
+export type CoreAnswer<T> = { ok: true; status: number; data: T } | { ok: false; status: number; message: string | null };
+
+/** A signed JSON call to VELTY Admin that returns its answer. Never throws. */
+export async function callCore<T>(path: string, payload: unknown, fetcher: typeof fetch = fetch, timeoutMs = 15_000): Promise<CoreAnswer<T>> {
+  const secret = process.env.VELTY_INTAKE_SECRET?.trim();
+  if (!secret) return { ok: false, status: 0, message: null };
+  try {
+    const body = JSON.stringify(payload);
+    const headers = { "Content-Type": "application/json", ...(await signIntake(secret, APP, Date.now() / 1000, body)) };
+    const response = await fetcher(`${coreApiUrl()}${path}`, { method: "POST", headers, body, signal: AbortSignal.timeout(timeoutMs) });
+    const json = (await response.json().catch(() => null)) as (T & { error?: string }) | null;
+    if (!response.ok || !json) {
+      if (response.status === 401) console.error(`velty core ${path}: signature refused (VELTY_INTAKE_SECRET differs)`);
+      return { ok: false, status: response.status, message: typeof json?.error === "string" ? json.error : null };
+    }
+    return { ok: true, status: response.status, data: json };
+  } catch (error) {
+    console.error(`velty core ${path} failed:`, error instanceof Error ? error.name : "unknown");
+    return { ok: false, status: 0, message: null };
+  }
+}
+
 export type TrialReport = {
   clinicId: string;
   clinicName: string;

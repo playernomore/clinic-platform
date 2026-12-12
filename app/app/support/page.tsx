@@ -10,7 +10,7 @@ import { formatManilaDate, formatManilaTime } from "@/lib/format";
 import { careSupportCaller } from "@/lib/support/care-staff";
 import { SUPPORT_ADDRESS } from "@/lib/support/email";
 import { categoryLabel } from "@/lib/support/rules";
-import { listTenantTickets } from "@/lib/support/store";
+import { listTenantTickets } from "@/lib/support/customer";
 import { requireStaffContext } from "@/lib/staff/context";
 
 import { createSupportTicketAction } from "./actions";
@@ -48,7 +48,7 @@ async function Support() {
       </Card>
     );
   }
-  const tickets = await listTenantTickets(who.mode, who.tenant, who.onlyOwnTickets);
+  const tickets = await listTenantTickets(who.mode, who.tenant, who.requester, who.onlyOwnTickets);
 
   return (
     <>
