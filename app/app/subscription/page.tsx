@@ -102,7 +102,7 @@ async function Subscription({ searchParams }: { searchParams: Promise<Record<str
     listPayments(ctx.clinic.id),
   ]);
   const options: CycleOption[] = [
-    { id: "monthly", label: "Monthly", total: formatPhp(monthly.total), detail: "1 month. Renew each month." },
+    { id: "monthly", label: "Monthly", total: formatPhp(monthly.total), detail: "1 month. Renew each month, stop anytime." },
     { id: "annual", label: "Yearly", total: formatPhp(annual.total), detail: `12 months, about 15% off the package (${formatPhp(Math.round(annual.total / 12))}/mo).` },
   ];
   const justPaid = typeof query.paid === "string";
@@ -160,7 +160,8 @@ async function Subscription({ searchParams }: { searchParams: Promise<Record<str
             </p>
           )}
           <p className="text-xs text-muted-foreground">
-            Want to change package or add features? See{" "}
+            No contract: pay monthly or yearly, and cancel anytime by not renewing. Want to change package or add
+            features? See{" "}
             <Link href="/app/settings/addons" className="underline">
               Add-ons
             </Link>{" "}

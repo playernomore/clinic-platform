@@ -51,7 +51,7 @@ export default function PricingPage() {
           <SectionHeading
             eyebrow="Packages"
             title="Pick the package that fits your clinic today"
-            text="Monthly or yearly (save 15%). 14-day free trial, ₱0 setup, and you can upgrade any time."
+            text="No contract and cancel anytime. Pay monthly or yearly (save 15%). 14-day free trial, ₱0 setup, and you can upgrade any time."
           />
           <div className="mt-12 grid gap-6 lg:grid-cols-3">
             {PLAN_LIST.map((plan) => {
