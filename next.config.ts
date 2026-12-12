@@ -19,6 +19,9 @@ const nextConfig: NextConfig = {
       { source: "/admin/growth", destination: "/admin/sales", permanent: true },
       // 032: the audit log moved under Settings (the query string, i.e. the filters, is kept).
       { source: "/app/audit", destination: "/app/settings/audit", permanent: true },
+      // Card only (2026-12-12): the GCash/bank proof page is gone; paying happens on Subscription.
+      { source: "/app/settings/billing", destination: "/app/subscription", permanent: false },
+      { source: "/settings/billing", destination: "/app/subscription", permanent: false },
       { source: "/demo", has: [{ type: "host", value: DEMO_HOST }], destination: "/", permanent: false },
       { source: "/demo", missing: [{ type: "host", value: DEMO_HOST }], destination: `https://${DEMO_HOST}/`, permanent: false },
     ];
