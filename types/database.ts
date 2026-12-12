@@ -269,6 +269,42 @@ export type ClinicMemberRow = {
   s2_number?: string | null;
   specialty?: string | null;
   signature_path?: string | null;
+  /** 033: staff photo in clinic-branding, shown to the whole clinic. */
+  photo_path?: string | null;
+};
+
+/** 033: contact details only the owner and the person themself can read. */
+export type ClinicMemberPrivateRow = {
+  member_id: string;
+  clinic_id: string;
+  contact_email: string | null;
+  mobile: string | null;
+  home_address: string | null;
+  birthday: string | null;
+  consent_at: string | null;
+  consent_by: string | null;
+  updated_at: string;
+};
+
+/** 032: an owner's cart of add-ons, paid with one proof. Its lines are a sales_invoice. */
+export type AddonOrderStatus = "pending" | "paid" | "rejected" | "cancelled";
+export type AddonOrderRow = {
+  id: string;
+  clinic_id: string;
+  invoice_id: string;
+  status: AddonOrderStatus;
+  amount_php: number;
+  method: string;
+  reference: string;
+  paid_on: string;
+  note: string | null;
+  proof_path: string;
+  submitted_by: string | null;
+  core_request_id: string | null;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  rejection_reason: string | null;
+  created_at: string;
 };
 
 export type PatientRow = {
@@ -654,6 +690,8 @@ export type Database = {
         Omit<SalesInvoiceItemRow, "amount_php"> & { amount_php?: number },
         "invoice_id" | "description" | "billing_type" | "unit_price_php"
       >;
+      addon_orders: Table<AddonOrderRow, "clinic_id" | "invoice_id" | "amount_php" | "method" | "reference" | "paid_on" | "proof_path">;
+      clinic_member_private: Table<ClinicMemberPrivateRow, "member_id" | "clinic_id">;
       sms_credit_ledger: Table<SmsCreditLedgerRow, "clinic_id" | "delta" | "balance_after" | "reason">;
       dispensary_batches: Table<DispensaryBatchRow, "clinic_id" | "medicine_name">;
       dispensary_sales: Table<DispensarySaleRow, "clinic_id">;
@@ -822,6 +860,18 @@ export type Database = {
       is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       plan_max_branches: { Args: { p_tier: PlanTier }; Returns: number };
       update_clinic_site: { Args: { p_clinic_id: string; p_theme: Json }; Returns: Json };
+      save_member_profile: {
+        Args: {
+          p_member_id: string;
+          p_display_name: string | null;
+          p_contact_email: string | null;
+          p_mobile: string | null;
+          p_home_address: string | null;
+          p_birthday: string | null;
+          p_consent?: boolean;
+        };
+        Returns: undefined;
+      };
       get_clinic_members: { Args: { p_clinic_id: string }; Returns: ClinicMemberWithEmail[] };
       submit_sales_lead: {
         Args: {

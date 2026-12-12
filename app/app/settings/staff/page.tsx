@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { DEMO_SALES_EMAIL } from "@/lib/demo/clinic-registry";
 import { formatLimit } from "@/lib/plans";
 import { listStaff } from "@/lib/settings/data";
+import { listMemberBasics } from "@/lib/settings/profiles";
 import { seatCounts } from "@/lib/settings/limits";
 import { requireStaffContext } from "@/lib/staff/context";
 import { cn } from "@/lib/utils";
@@ -18,7 +19,8 @@ export default function StaffSettingsPage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Staff</h1>
         <p className="mt-1 text-muted-foreground">
-          Invite doctors and front desk staff, change roles, or switch off an account when someone leaves.
+          Invite doctors and front desk staff, change roles, keep each person&apos;s profile, or switch off an account when
+          someone leaves.
         </p>
       </div>
       <Suspense fallback={<p className="text-muted-foreground">Loading staff…</p>}>
@@ -37,7 +39,8 @@ async function Staff() {
       </Card>
     );
   }
-  const members = await listStaff(ctx);
+  const [members, basics] = await Promise.all([listStaff(ctx), listMemberBasics(ctx)]);
+  const byId = new Map(basics.map((member) => [member.id, member]));
   const seats = seatCounts(members);
   const doctorsFull = seats.doctors >= ctx.clinic.max_doctors;
   const staffFull = seats.staff >= ctx.clinic.max_staff;
@@ -79,7 +82,10 @@ async function Staff() {
           <StaffTable
             rows={members.map((member) => ({
               ...member,
-              isYou: ctx.mode === "demo" ? member.email === DEMO_SALES_EMAIL : false,
+              isYou: ctx.mode === "demo" ? member.email === DEMO_SALES_EMAIL : byId.get(member.id)?.user_id === ctx.userId,
+              name: byId.get(member.id)?.display_name ?? null,
+              hasPhoto: !!byId.get(member.id)?.photo_path,
+              profileLink: ctx.mode !== "demo",
             }))}
           />
         </CardContent>

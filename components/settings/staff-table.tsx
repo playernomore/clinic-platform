@@ -2,7 +2,7 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, UserPlus } from "lucide-react";
+import { Loader2, UserPlus, UserRound } from "lucide-react";
 
 import { inviteStaffAction, updateStaffAction, type StaffFormState } from "@/app/app/settings/staff/actions";
 import { Badge } from "@/components/ui/badge";
@@ -21,6 +21,11 @@ export type StaffRow = {
   is_active: boolean;
   invite_pending: boolean;
   isYou: boolean;
+  /** 033: the name from the staff profile, when set. */
+  name?: string | null;
+  hasPhoto?: boolean;
+  /** Profiles are off in the demo. */
+  profileLink?: boolean;
 };
 
 const ROLE_OPTIONS: { value: MemberRole; label: string }[] = [
@@ -51,10 +56,19 @@ export function StaffTable({ rows }: { rows: StaffRow[] }) {
       <ul className="divide-y rounded-lg border">
         {rows.map((row) => (
           <li key={row.id} className={cn("flex flex-wrap items-center gap-3 px-4 py-3", !row.is_active && "bg-muted/40")}>
+            <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-muted">
+              {row.hasPhoto ? (
+                // eslint-disable-next-line @next/next/no-img-element -- private, same-origin image behind sign-in
+                <img src={`/api/staff-photo/${row.id}`} alt="" className="size-full object-cover" />
+              ) : (
+                <UserRound className="size-5 text-muted-foreground" aria-hidden />
+              )}
+            </div>
             <div className="min-w-0 flex-1">
               <p className="truncate font-medium">
-                {row.email} {row.isYou && <span className="text-muted-foreground">(you)</span>}
+                {row.name || row.email} {row.isYou && <span className="text-muted-foreground">(you)</span>}
               </p>
+              {row.name && <p className="truncate text-xs text-muted-foreground">{row.email}</p>}
               <div className="mt-1 flex flex-wrap gap-1.5">
                 {row.invite_pending && <Badge variant="outline">Invite pending</Badge>}
                 {!row.is_active && <Badge variant="secondary">Deactivated</Badge>}
@@ -73,6 +87,11 @@ export function StaffTable({ rows }: { rows: StaffRow[] }) {
                 </option>
               ))}
             </NativeSelect>
+            {row.profileLink && (
+              <Button asChild variant="outline" size="sm">
+                <Link href={`/app/settings/staff/${row.id}`}>Profile</Link>
+              </Button>
+            )}
             <Button
               variant={row.is_active ? "ghost" : "outline"}
               size="sm"

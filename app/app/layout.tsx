@@ -36,6 +36,9 @@ export default function ClinicAppLayout({ children }: LayoutProps<"/app">) {
               <ActiveClinic />
             </Suspense>
             <Suspense fallback={null}>
+              <AddonsLink />
+            </Suspense>
+            <Suspense fallback={null}>
               <HelpLink />
             </Suspense>
             <Button asChild variant="ghost" size="sm">
@@ -180,6 +183,17 @@ async function LowSmsCreditsBanner() {
         Top up
       </Link>
     </div>
+  );
+}
+
+/** 032: owners reach add-ons and their subscription from the header, beside Help and Support. */
+async function AddonsLink() {
+  const ctx = await getStaffContext();
+  if (ctx?.role !== "owner") return null;
+  return (
+    <Button asChild variant="ghost" size="sm">
+      <Link href="/app/settings/addons">Add-ons</Link>
+    </Button>
   );
 }
 

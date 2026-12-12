@@ -3,6 +3,7 @@
  * VELTY_INTAKE_SECRET like the trial and support calls in ./intake.ts:
  *
  *   POST /v1/billing-proofs  a copy of the owner's payment proof, for the founder to review in VELTY Admin
+ *                            (with line_items: one payment for a cart of add-ons, 032)
  *   POST /v1/subscription    where the clinic stands in VELTY Admin, with its last 5 payments
  *
  * Care keeps its own proof, receipt and paid period (030). VELTY Admin only decides: see
@@ -31,6 +32,8 @@ export type ProofCopy = {
   submittedBy: string; // email
   bytes: Uint8Array;
   contentType: "image/png" | "image/jpeg";
+  /** 032: an add-on order. VELTY Admin then files it as one payment for these add-ons (its 0019). */
+  lineItems?: { code: string; name: string; quantity: number; amount_centavos: number }[];
 };
 
 export type ProofCopyResult =
@@ -54,6 +57,7 @@ export async function sendProofToAdmin(copy: ProofCopy, fetcher: typeof fetch = 
     form.set("payment_reference", copy.reference.slice(0, 120));
     form.set("paid_on", manilaDate(copy.paidOn));
     form.set("submitted_by", copy.submittedBy);
+    if (copy.lineItems?.length) form.set("line_items", JSON.stringify(copy.lineItems));
     const ext = copy.contentType === "image/png" ? "png" : "jpg";
     form.set("proof", new Blob([copy.bytes as BlobPart], { type: copy.contentType }), `proof.${ext}`);
 
@@ -85,6 +89,8 @@ export async function sendProofToAdmin(copy: ProofCopy, fetcher: typeof fetch = 
 
 export type AdminPayment = {
   id: string;
+  /** 'addons': an add-on order (VELTY Admin 0019). Missing on older VELTY Admin versions. */
+  kind?: "subscription" | "addons";
   status: "pending" | "under_review" | "approved" | "rejected";
   amount_centavos: number;
   sent_at: string;

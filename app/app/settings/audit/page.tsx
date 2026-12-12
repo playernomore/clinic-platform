@@ -23,7 +23,7 @@ import { upgradePrice } from "@/lib/prices";
 
 export const metadata: Metadata = { title: "Audit log" };
 
-export default function AuditPage({ searchParams }: PageProps<"/app/audit">) {
+export default function AuditPage({ searchParams }: PageProps<"/app/settings/audit">) {
   return (
     <div className="space-y-6">
       <div>

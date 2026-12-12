@@ -160,6 +160,8 @@ export type UpgradeCode =
   | "addon_extra_doctor"
   | "addon_extra_branch"
   | "addon_storage_25gb"
+  | "addon_reports"
+  | "addon_billing"
   | "service_setup_branding"
   | "service_data_encoding"
   | "service_social_booking"
@@ -254,6 +256,24 @@ export const UPGRADE_CATALOG: Record<UpgradeCode, UpgradeItem> = {
     effect: "25 GB more for patient files and website images.",
     stackable: true,
   },
+  addon_reports: {
+    code: "addon_reports",
+    name: "Reports",
+    billingType: "recurring",
+    pricePhp: 990,
+    priceLabel: "₱990/mo",
+    effect: "Visits, no-shows, waiting times, busiest hours, per-doctor numbers and HMO mix for any date range, with CSV.",
+    stackable: false,
+  },
+  addon_billing: {
+    code: "addon_billing",
+    name: "Billing",
+    billingType: "recurring",
+    pricePhp: 990,
+    priceLabel: "₱990/mo",
+    effect: "Bill each visit with OR numbers, automatic Senior/PWD 20% discount, and what each HMO still owes you.",
+    stackable: false,
+  },
   service_setup_branding: {
     code: "service_setup_branding",
     name: "Clinic Portal & Branding Setup",
@@ -318,6 +338,15 @@ export function hasTemplates(clinic: { plan_tier: PlanTier; has_custom_templates
 export function hasStaffChat(clinic: { plan_tier: PlanTier; has_staff_chat: boolean }): boolean {
   return clinic.has_staff_chat || clinic.plan_tier !== "A";
 }
+
+/**
+ * The price list (VELTY Admin, 028) names some Care add-ons without the addon_ prefix.
+ * Maps a catalog code to the code its price is listed under.
+ */
+export const PRICE_LIST_CODE: Partial<Record<UpgradeCode, string>> = {
+  addon_reports: "reports",
+  addon_billing: "billing",
+};
 
 export function upgradeName(code: string): string {
   return isUpgradeCode(code) ? UPGRADE_CATALOG[code].name : code;
