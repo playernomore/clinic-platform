@@ -59,6 +59,8 @@ function status(item: UpgradeItem, ctx: StaffContext, state: ClinicUpgradeState)
       return { on: clinic.reports_addon_enabled, text: clinic.reports_addon_enabled ? "On" : "Off" };
     case "addon_billing":
       return { on: clinic.billing_addon_enabled, text: clinic.billing_addon_enabled ? "On" : "Off" };
+    case "addon_online_payments":
+      return { on: clinic.has_online_payments, text: clinic.has_online_payments ? "On" : "Off" };
     case "addon_sms_500":
       return { on: clinic.sms_credits_balance > 0, text: `${clinic.sms_credits_balance.toLocaleString("en-PH")} credits left` };
     case "addon_extra_doctor":
@@ -211,7 +213,7 @@ async function Addons({ searchParams }: { searchParams: Promise<Record<string, s
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
           {SERVICE_UPGRADES.map((item) => (
-            <div key={item.code} className="flex flex-col gap-3 rounded-xl border p-4">
+            <div key={item.code} id={item.code} className="flex scroll-mt-24 flex-col gap-3 rounded-xl border p-4">
               <div className="flex items-start justify-between gap-2">
                 <p className="font-semibold">{item.name}</p>
                 <Badge variant="outline" className="shrink-0">

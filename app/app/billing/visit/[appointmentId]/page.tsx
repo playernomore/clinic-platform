@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Receipt } from "lucide-react";
 
 import { BillForm } from "@/components/billing/bill-form";
+import { PayOnline } from "@/components/billing/pay-online";
 import { VoidBill } from "@/components/billing/void-bill";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,11 +13,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { billsForAppointment, hasBillingAddon } from "@/lib/billing/data";
 import { CLAIM_LABEL, methodLabel, peso } from "@/lib/billing/types";
 import { formatManilaDate } from "@/lib/format";
+import { linksForBill } from "@/lib/payments/online";
 import { isUuid } from "@/lib/records/rules";
 import { requireStaffContext } from "@/lib/staff/context";
 import { getConsult } from "@/lib/staff/data";
 import { currentTime } from "@/lib/time";
-import type { VisitBillRow } from "@/types/database";
+import type { StaffContext } from "@/lib/staff/context";
+import type { BillPaymentLinkRow, VisitBillRow } from "@/types/database";
 
 export const metadata: Metadata = { title: "Bill visit" };
 
@@ -52,6 +55,7 @@ async function BillVisit({ params }: { params: Promise<{ appointmentId: string }
   if (!visit) notFound();
   const { appointment, patient } = visit;
   const live = bills.find((b) => !b.voided_at) ?? null;
+  const links = live ? await linksForBill(ctx, live.id) : [];
   const voided = bills.filter((b) => b.voided_at);
 
   return (
@@ -72,7 +76,7 @@ async function BillVisit({ params }: { params: Promise<{ appointmentId: string }
       </div>
 
       {live ? (
-        <BillSummary bill={live} />
+        <BillSummary bill={live} ctx={ctx} links={links} />
       ) : !["waiting", "in_consult", "completed"].includes(appointment.status) ? (
         <Card>
           <CardContent className="pt-6 text-sm text-muted-foreground">
@@ -115,7 +119,7 @@ async function BillVisit({ params }: { params: Promise<{ appointmentId: string }
   );
 }
 
-function BillSummary({ bill }: { bill: VisitBillRow }) {
+function BillSummary({ bill, ctx, links }: { bill: VisitBillRow; ctx: StaffContext; links: BillPaymentLinkRow[] }) {
   const rows: [string, string][] = [
     ["Charges", peso(bill.gross_php)],
     ...(bill.hmo_provider && Number(bill.hmo_covered_php) > 0
@@ -148,6 +152,21 @@ function BillSummary({ bill }: { bill: VisitBillRow }) {
             </div>
           ))}
         </dl>
+        {links.some((l) => l.status === "paid") && (
+          <ul className="space-y-1 text-sm">
+            {links
+              .filter((l) => l.status === "paid")
+              .map((l) => (
+                <li key={l.id} className="text-emerald-700">
+                  Paid online {peso(l.paid_php ?? l.amount_php)} on {formatManilaDate(l.paid_at!)}
+                  {l.mode === "test" && " (test)"}
+                </li>
+              ))}
+          </ul>
+        )}
+        {balance > 0 && ctx.clinic.has_online_payments && (
+          <PayOnline billId={bill.id} openUrl={links.find((l) => l.status === "open")?.checkout_url ?? null} />
+        )}
         <VoidBill billId={bill.id} />
       </CardContent>
     </Card>

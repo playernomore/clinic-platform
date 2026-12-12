@@ -150,6 +150,8 @@ export type ClinicRow = {
   has_audit_logs: boolean;
   /** 027: Staff Chat add-on (Package A); B and C have chat included. */
   has_staff_chat: boolean;
+  /** 035: Online payments add-on (patients pay bills to the clinic's own PayMongo). */
+  has_online_payments: boolean;
   sms_credits_balance: number;
   max_branches: number;
   rx_logo_path: string | null;
@@ -288,6 +290,38 @@ export type ClinicMemberPrivateRow = {
 
 /** 032: an owner's cart of add-ons, paid with one proof. Its lines are a sales_invoice. */
 export type AddonOrderStatus = "pending" | "paid" | "rejected" | "cancelled";
+/** 035: the clinic's own PayMongo keys (service role only; secrets encrypted by the app). */
+export type ClinicPaymentAccountRow = {
+  clinic_id: string;
+  mode: "test" | "live";
+  public_key: string;
+  secret_key_enc: string;
+  secret_key_last4: string;
+  webhook_id: string;
+  webhook_secret_enc: string;
+  methods: string[];
+  connected_by: string | null;
+  connected_at: string;
+  last_paid_at: string | null;
+};
+
+/** 035: one PayMongo Checkout for a visit bill ("Pay online" link). */
+export type BillPaymentLinkRow = {
+  id: string;
+  clinic_id: string;
+  bill_id: string;
+  amount_php: number;
+  mode: "test" | "live";
+  checkout_session_id: string;
+  checkout_url: string;
+  status: "open" | "paid" | "cancelled";
+  paymongo_payment_id: string | null;
+  paid_php: number | null;
+  paid_at: string | null;
+  created_by: string | null;
+  created_at: string;
+};
+
 export type AddonOrderRow = {
   id: string;
   clinic_id: string;
@@ -480,7 +514,8 @@ export type ClinicMemberWithEmail = {
   invite_pending: boolean;
 };
 
-export type PaymentMethod = "cash" | "ewallet" | "card" | "hmo" | "mixed" | "unpaid";
+/** "online" is set by a paid Pay online link (035), never picked by staff. */
+export type PaymentMethod = "cash" | "ewallet" | "card" | "hmo" | "mixed" | "unpaid" | "online";
 export type HmoClaimStatus = "pending" | "submitted" | "paid" | "denied";
 
 export type VisitBillRow = {
@@ -694,6 +729,11 @@ export type Database = {
         "invoice_id" | "description" | "billing_type" | "unit_price_php"
       >;
       addon_orders: Table<AddonOrderRow, "clinic_id" | "invoice_id" | "amount_php" | "method" | "reference" | "paid_on">;
+      clinic_payment_accounts: Table<
+        ClinicPaymentAccountRow,
+        "clinic_id" | "mode" | "public_key" | "secret_key_enc" | "secret_key_last4" | "webhook_id" | "webhook_secret_enc"
+      >;
+      bill_payment_links: Table<BillPaymentLinkRow, "clinic_id" | "bill_id" | "amount_php" | "mode" | "checkout_session_id" | "checkout_url">;
       clinic_member_private: Table<ClinicMemberPrivateRow, "member_id" | "clinic_id">;
       sms_credit_ledger: Table<SmsCreditLedgerRow, "clinic_id" | "delta" | "balance_after" | "reason">;
       dispensary_batches: Table<DispensaryBatchRow, "clinic_id" | "medicine_name">;
@@ -897,6 +937,10 @@ export type Database = {
       remove_clinic_addon: {
         Args: { p_clinic_id: string; p_code: string; p_quantity?: number; p_actor?: string | null };
         Returns: ClinicUpgradeRow;
+      };
+      record_online_bill_payment: {
+        Args: { p_checkout_session_id: string; p_payment_id: string; p_paid_php: number };
+        Returns: BillPaymentLinkRow;
       };
       pay_sales_invoice: {
         Args: { p_invoice_id: string; p_reference?: string | null; p_actor?: string | null };

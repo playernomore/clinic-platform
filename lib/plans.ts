@@ -166,11 +166,13 @@ export type UpgradeCode =
   | "addon_storage_25gb"
   | "addon_reports"
   | "addon_billing"
+  | "addon_online_payments"
   | "service_setup_branding"
   | "service_data_encoding"
   | "service_social_booking"
   | "service_privacy_kit"
-  | "service_staff_training";
+  | "service_staff_training"
+  | "service_payment_setup";
 
 export type UpgradeItem = {
   code: UpgradeCode;
@@ -278,6 +280,15 @@ export const UPGRADE_CATALOG: Record<UpgradeCode, UpgradeItem> = {
     effect: "Bill each visit with OR numbers, automatic Senior/PWD 20% discount, and what each HMO still owes you.",
     stackable: false,
   },
+  addon_online_payments: {
+    code: "addon_online_payments",
+    name: "Online payments",
+    billingType: "recurring",
+    pricePhp: 490,
+    priceLabel: "₱490/mo",
+    effect: "Patients pay their bills online by card, GCash or Maya. The money goes straight to your own PayMongo account. Needs Billing.",
+    stackable: false,
+  },
   service_setup_branding: {
     code: "service_setup_branding",
     name: "Clinic Portal & Branding Setup",
@@ -323,6 +334,15 @@ export const UPGRADE_CATALOG: Record<UpgradeCode, UpgradeItem> = {
     effect: "A guided session for your front desk and doctors.",
     stackable: true,
   },
+  service_payment_setup: {
+    code: "service_payment_setup",
+    name: "Done-for-you payment setup",
+    billingType: "one_time",
+    pricePhp: 1500,
+    priceLabel: "₱1,500 one-time",
+    effect: "On a screen-share call we help you open your PayMongo account, connect it, run a test payment and train your front desk.",
+    stackable: false,
+  },
 };
 
 export const UPGRADE_LIST: UpgradeItem[] = Object.values(UPGRADE_CATALOG);
@@ -350,6 +370,7 @@ export function hasStaffChat(clinic: { plan_tier: PlanTier; has_staff_chat: bool
 export const PRICE_LIST_CODE: Partial<Record<UpgradeCode, string>> = {
   addon_reports: "reports",
   addon_billing: "billing",
+  addon_online_payments: "online_payments",
 };
 
 export function upgradeName(code: string): string {
