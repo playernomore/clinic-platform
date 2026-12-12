@@ -250,6 +250,9 @@ async function handlePaidSession(sessionId: string): Promise<WebhookOutcome> {
 
   const applied = await applyPayment(row.id, new Date(), paid[0].id, paid[0].method ?? session.methodUsed);
   await sendReceipt(applied.id).catch((err) => console.error("receipt email failed:", err instanceof Error ? err.message : "unknown"));
+  // VELTY Admin records the card payment as paid and moves its paid period (its 0020).
+  const { reportSubscriptionCardPayment } = await import("./card-report");
+  await reportSubscriptionCardPayment(applied).catch(() => undefined);
   return { status: 200, body: "applied" };
 }
 

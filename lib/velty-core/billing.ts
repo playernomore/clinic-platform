@@ -5,13 +5,14 @@
  *   POST /v1/billing-proofs  a copy of the owner's payment proof, for the founder to review in VELTY Admin
  *                            (with line_items: one payment for a cart of add-ons, 032)
  *   POST /v1/subscription    where the clinic stands in VELTY Admin, with its last 5 payments
+ *   POST /v1/card-payments   a card payment PayMongo confirmed, recorded there as already approved (0020)
  *
  * Care keeps its own proof, receipt and paid period (030). VELTY Admin only decides: see
  * lib/subscription/core-sync.ts, which applies an approval or refusal made there to Care's own proof.
  * Never throws.
  */
 
-import { coreApiUrl, signIntake } from "./intake";
+import { callCore, coreApiUrl, signIntake } from "./intake";
 import type { ProofMethod } from "@/lib/subscription/rules";
 
 const APP = "care";
@@ -111,3 +112,40 @@ export type AdminSubscription =
       paid_until: string | null;
       payments: AdminPayment[];
     };
+
+export type CardPaymentReport = {
+  clinicId: string;
+  amountPhp: number;
+  /** PayMongo's payment id (pay_…). One record per id in VELTY Admin. */
+  reference: string;
+  paidOn: Date;
+  periodStart: Date;
+  periodEnd: Date;
+  /** An add-on order: its lines. A subscription payment has none and moves the paid period there. */
+  lineItems?: { code: string; name: string; quantity: number; amount_centavos: number }[];
+};
+
+/**
+ * POST /v1/card-payments (VELTY Admin 0020): a card payment PayMongo already confirmed, recorded there as
+ * approved with no proof. Safe to send again: the same reference returns the first record. Never throws.
+ */
+export async function reportCardPayment(report: CardPaymentReport, fetcher: typeof fetch = fetch): Promise<ProofCopyResult> {
+  const answer = await callCore<{ billing_request_id?: string }>(
+    "/v1/card-payments",
+    {
+      tenant_id: report.clinicId,
+      amount_centavos: Math.round(report.amountPhp * 100),
+      reference: report.reference,
+      paid_on: manilaDate(report.paidOn),
+      period_start: manilaDate(report.periodStart),
+      period_end: manilaDate(report.periodEnd),
+      ...(report.lineItems?.length ? { line_items: report.lineItems } : {}),
+    },
+    fetcher,
+  );
+  if (answer.ok && answer.data.billing_request_id) return { sent: true, requestId: answer.data.billing_request_id };
+  if (answer.status === 0) return { sent: false, reason: "not_configured" };
+  if (answer.status === 404) return { sent: false, reason: "not_linked" };
+  if (answer.status !== 401) console.error("velty core /v1/card-payments failed:", answer.status, answer.ok ? "" : (answer.message ?? ""));
+  return { sent: false, reason: "refused" };
+}

@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { callCore, intakeConfigured } from "@/lib/velty-core/intake";
 import type { AdminPayment, AdminSubscription } from "@/lib/velty-core/billing";
 import type { AddonOrderRow, SubscriptionPaymentRow } from "@/types/database";
+import { reportUnsentCardPayments } from "./card-report";
 import { approveProof, rejectProof } from "./proofs";
 
 /**
@@ -110,6 +111,8 @@ async function waitingProofs(clinicId: string | null) {
 export async function syncClinicPayments(clinicId: string, timeoutMs = 6_000): Promise<SyncResult> {
   const result: SyncResult = { approved: 0, rejected: 0 };
   try {
+    // Card payments VELTY Admin has not recorded yet (sent when paid; this retries).
+    await reportUnsentCardPayments(clinicId).catch(() => undefined);
     const orders = (await settleOrdersPaidElsewhere(await waitingOrders(clinicId))).filter((o) => o.core_request_id);
     if (!intakeConfigured()) return result;
     const waiting = await waitingProofs(clinicId);
@@ -159,6 +162,7 @@ export async function syncClinicPayments(clinicId: string, timeoutMs = 6_000): P
 /** The daily cron: every clinic with a proof or an add-on order waiting. */
 export async function syncAllPayments(): Promise<SyncResult & { clinics: number }> {
   const total = { approved: 0, rejected: 0, clinics: 0 };
+  await reportUnsentCardPayments(null).catch(() => undefined);
   const clinics = [
     ...new Set([...(await waitingProofs(null)).map((w) => w.clinic_id), ...(await waitingOrders(null)).map((o) => o.clinic_id)]),
   ];
